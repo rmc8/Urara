@@ -7,7 +7,9 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,53 +118,11 @@ class BookmarksViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        val currentLikeUri = post.viewerLikeUri
-        val liked = currentLikeUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerLikeUri = if (liked) null else "pending",
-                likeCount = (it.likeCount + if (liked) -1 else 1).coerceAtLeast(0),
-            )
-        }
-        viewModelScope.launch {
-            runCatching {
-                if (liked) {
-                    atProtoClient.unlikePost(currentLikeUri)
-                    null
-                } else {
-                    atProtoClient.likePost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerLikeUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) { it.copy(viewerLikeUri = currentLikeUri, likeCount = post.likeCount) }
-            }
-        }
+        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun toggleRepost(post: PostUiModel) {
-        val currentRepostUri = post.viewerRepostUri
-        val reposted = currentRepostUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerRepostUri = if (reposted) null else "pending",
-                repostCount = (it.repostCount + if (reposted) -1 else 1).coerceAtLeast(0),
-            )
-        }
-        viewModelScope.launch {
-            runCatching {
-                if (reposted) {
-                    atProtoClient.unrepost(currentRepostUri)
-                    null
-                } else {
-                    atProtoClient.repost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerRepostUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) { it.copy(viewerRepostUri = currentRepostUri, repostCount = post.repostCount) }
-            }
-        }
+        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun clearError() {
@@ -171,11 +131,7 @@ class BookmarksViewModel @Inject constructor(
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
-            state.copy(
-                posts = state.posts.map { post ->
-                    if (post.uri == uri) transform(post) else post
-                },
-            )
+            state.copy(posts = state.posts.replacePost(uri, transform))
         }
     }
 }

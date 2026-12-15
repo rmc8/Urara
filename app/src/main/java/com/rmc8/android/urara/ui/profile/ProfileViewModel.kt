@@ -18,7 +18,9 @@ import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
@@ -399,75 +401,27 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        val currentLikeUri = post.viewerLikeUri
-        val isCurrentlyLiked = currentLikeUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerLikeUri = if (isCurrentlyLiked) null else "pending",
-                likeCount = (it.likeCount + if (isCurrentlyLiked) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyLiked) {
-                    atProtoClient.unlikePost(currentLikeUri)
-                    null
-                } else {
-                    atProtoClient.likePost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerLikeUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerLikeUri = currentLikeUri, likeCount = post.likeCount)
-                }
-            }
-        }
+        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun toggleRepost(post: PostUiModel) {
-        val currentRepostUri = post.viewerRepostUri
-        val isCurrentlyReposted = currentRepostUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerRepostUri = if (isCurrentlyReposted) null else "pending",
-                repostCount = (it.repostCount + if (isCurrentlyReposted) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyReposted) {
-                    atProtoClient.unrepost(currentRepostUri)
-                    null
-                } else {
-                    atProtoClient.repost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerRepostUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerRepostUri = currentRepostUri, repostCount = post.repostCount)
-                }
-            }
-        }
+        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun deletePost(postUri: String) {
-        viewModelScope.launch {
-            runCatching {
-                atProtoClient.deletePost(postUri)
-            }.onSuccess {
+        PostActions.deletePost(
+            postUri = postUri,
+            client = atProtoClient,
+            scope = viewModelScope,
+            onSuccess = {
                 _uiState.update { state ->
                     state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
-                }
-            }
-        }
+            },
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+            },
+        )
     }
 
     fun togglePinPost(post: PostUiModel) {
@@ -882,11 +836,7 @@ class ProfileViewModel @Inject constructor(
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
-            state.copy(
-                posts = state.posts.map { post ->
-                    if (post.uri == uri) transform(post) else post
-                },
-            )
+            state.copy(posts = state.posts.replacePost(uri, transform))
         }
     }
 }

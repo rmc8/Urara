@@ -8,7 +8,9 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,69 +110,43 @@ class PostQuotesViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        viewModelScope.launch {
-            val existingLike = post.viewerLikeUri
-            if (existingLike != null) {
-                updatePost(post.uri) {
-                    it.copy(viewerLikeUri = null, likeCount = (it.likeCount - 1).coerceAtLeast(0))
-                }
-                runCatching { atProtoClient.unlikePost(existingLike) }
-                    .onFailure { error ->
-                        updatePost(post.uri) { post }
-                        _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
-                    }
-            } else {
-                updatePost(post.uri) {
-                    it.copy(viewerLikeUri = "pending", likeCount = it.likeCount + 1)
-                }
-                runCatching { atProtoClient.likePost(post.uri, post.cid) }
-                    .onSuccess { created -> updatePost(post.uri) { it.copy(viewerLikeUri = created.uri) } }
-                    .onFailure { error ->
-                        updatePost(post.uri) { post }
-                        _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
-                    }
-            }
-        }
+        PostActions.toggleLike(
+            post = post,
+            client = atProtoClient,
+            scope = viewModelScope,
+            updatePost = ::updatePost,
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
+            },
+        )
     }
 
     fun toggleRepost(post: PostUiModel) {
-        viewModelScope.launch {
-            val existingRepost = post.viewerRepostUri
-            if (existingRepost != null) {
-                updatePost(post.uri) {
-                    it.copy(viewerRepostUri = null, repostCount = (it.repostCount - 1).coerceAtLeast(0))
-                }
-                runCatching { atProtoClient.unrepost(existingRepost) }
-                    .onFailure { error ->
-                        updatePost(post.uri) { post }
-                        _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
-                    }
-            } else {
-                updatePost(post.uri) {
-                    it.copy(viewerRepostUri = "pending", repostCount = it.repostCount + 1)
-                }
-                runCatching { atProtoClient.repost(post.uri, post.cid) }
-                    .onSuccess { created -> updatePost(post.uri) { it.copy(viewerRepostUri = created.uri) } }
-                    .onFailure { error ->
-                        updatePost(post.uri) { post }
-                        _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
-                    }
-            }
-        }
+        PostActions.toggleRepost(
+            post = post,
+            client = atProtoClient,
+            scope = viewModelScope,
+            updatePost = ::updatePost,
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
+            },
+        )
     }
 
     fun deletePost(postUri: String) {
-        viewModelScope.launch {
-            runCatching { atProtoClient.deletePost(postUri) }
-                .onSuccess {
-                    _uiState.update { state ->
-                        state.copy(posts = state.posts.filterNot { it.uri == postUri })
-                    }
+        PostActions.deletePost(
+            postUri = postUri,
+            client = atProtoClient,
+            scope = viewModelScope,
+            onSuccess = {
+                _uiState.update { state ->
+                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
-                .onFailure { error ->
-                    _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
-                }
-        }
+            },
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_network)) }
+            },
+        )
     }
 
     fun muteAuthor(did: String) {
@@ -207,7 +183,7 @@ class PostQuotesViewModel @Inject constructor(
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
-            state.copy(posts = state.posts.map { if (it.uri == uri) transform(it) else it })
+            state.copy(posts = state.posts.replacePost(uri, transform))
         }
     }
 }
