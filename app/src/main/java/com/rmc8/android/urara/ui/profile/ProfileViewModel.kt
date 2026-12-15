@@ -64,6 +64,7 @@ data class ProfileUiState(
     val isUpdatingModeration: Boolean = false,
     val isLoadingMemberships: Boolean = false,
     val isUpdatingMembership: Boolean = false,
+    val isOpeningMessage: Boolean = false,
     val cursor: String? = null,
     val errorMessage: UiText? = null,
 )
@@ -729,6 +730,28 @@ class ProfileViewModel @Inject constructor(
                             errorMessage = error.toUiText(R.string.error_network),
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun openDirectMessage(onConvoReady: (convoId: String, title: String) -> Unit) {
+        val profile = _uiState.value.profile ?: return
+        if (_uiState.value.isOpeningMessage) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOpeningMessage = true) }
+            runCatching {
+                atProtoClient.getConvoForMembers(profile.did)
+            }.onSuccess { convo ->
+                _uiState.update { it.copy(isOpeningMessage = false) }
+                val title = profile.displayName?.takeIf { it.isNotBlank() } ?: profile.handle
+                onConvoReady(convo.id, title)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isOpeningMessage = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
                 }
             }
         }

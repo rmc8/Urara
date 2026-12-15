@@ -415,6 +415,7 @@ data class ConvoView(
     val members: List<ConvoMember> = emptyList(),
     val lastMessage: JsonObject? = null,
     val muted: Boolean = false,
+    val status: String? = null,
     val unreadCount: Int = 0,
 )
 
@@ -452,6 +453,29 @@ data class SendMessageRequest(
 data class UpdateReadRequest(
     val convoId: String,
     val messageId: String? = null,
+)
+
+@Serializable
+data class ConvoIdRequest(
+    val convoId: String,
+)
+
+@Serializable
+data class MessageReactionRequest(
+    val convoId: String,
+    val messageId: String,
+    val value: String,
+)
+
+@Serializable
+data class DeleteMessageForSelfRequest(
+    val convoId: String,
+    val messageId: String,
+)
+
+@Serializable
+data class ReactionActionResponse(
+    val message: JsonObject,
 )
 
 @Serializable

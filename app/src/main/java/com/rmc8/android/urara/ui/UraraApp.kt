@@ -1064,6 +1064,9 @@ fun UraraApp(
                                 timelineViewModel?.setComposePrefillText(prefill)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onOpenMessage = { convoId, title ->
+                                navController.navigate(ChatConvoRoute(convoId = convoId, title = title))
+                            },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -1125,6 +1128,9 @@ fun UraraApp(
                             onComposeClick = { prefill ->
                                 timelineViewModel?.setComposePrefillText(prefill)
                                 navController.navigate(ComposePostRoute)
+                            },
+                            onOpenMessage = { convoId, title ->
+                                navController.navigate(ChatConvoRoute(convoId = convoId, title = title))
                             },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
