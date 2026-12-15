@@ -3,6 +3,8 @@ package com.rmc8.android.urara.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.LocalMuteRule
+import com.rmc8.android.urara.data.local.LocalMuteStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
@@ -23,6 +25,7 @@ data class ModerationUiState(
     val mutes: List<AuthorProfile> = emptyList(),
     val blocks: List<AuthorProfile> = emptyList(),
     val mutedWords: List<MutedWord> = emptyList(),
+    val localMuteRules: List<LocalMuteRule> = emptyList(),
     val contentPrefs: ContentModerationPrefs = ContentModerationPrefs(),
     val labelers: List<LabelerViewInfo> = emptyList(),
     val isLoading: Boolean = true,
@@ -34,13 +37,29 @@ data class ModerationUiState(
 @HiltViewModel
 class ModerationViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
+    private val localMuteStore: LocalMuteStore? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ModerationUiState())
     val uiState: StateFlow<ModerationUiState> = _uiState.asStateFlow()
 
     init {
+        if (localMuteStore != null) {
+            viewModelScope.launch {
+                localMuteStore.rulesFlow.collect { rules ->
+                    _uiState.update { it.copy(localMuteRules = rules) }
+                }
+            }
+        }
         loadAll()
+    }
+
+    fun addLocalMuteRule(pattern: String, isRegex: Boolean): Boolean {
+        return localMuteStore?.addRule(pattern, isRegex) ?: false
+    }
+
+    fun removeLocalMuteRule(id: String) {
+        localMuteStore?.removeRule(id)
     }
 
     fun loadAll() {

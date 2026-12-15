@@ -419,4 +419,5 @@
     <string name="hashtag_menu_search">このハッシュタグを検索</string>
     <string name="hashtag_menu_mute">このハッシュタグをミュート</string>
     <string name="hashtag_menu_copy">ハッシュタグをコピー</string>
+    <string name="post_menu_select_copy">テキストを選択してコピー</string>
 </resources>
