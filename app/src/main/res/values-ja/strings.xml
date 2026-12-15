@@ -287,4 +287,5 @@
     <string name="language_section_content">コンテンツ言語</string>
     <string name="language_section_content_desc">タイムラインやフィードで優先する言語</string>
     <string name="composer_alt_required_error">投稿する前にすべての画像へAltテキストを入力してください</string>
+    <string name="login_app_password_option">アプリパスワードでサインイン</string>
 </resources>

@@ -287,4 +287,5 @@
     <string name="language_section_content">콘텐츠 언어</string>
     <string name="language_section_content_desc">게시물과 피드에서 선호하는 언어</string>
     <string name="composer_alt_required_error">게시하기 전에 첨부된 모든 이미지에 대체 텍스트를 입력하세요</string>
+    <string name="login_app_password_option">앱 비밀번호로 로그인</string>
 </resources>

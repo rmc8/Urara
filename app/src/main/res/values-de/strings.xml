@@ -287,4 +287,5 @@
     <string name="language_section_content">Inhaltssprachen</string>
     <string name="language_section_content_desc">Bevorzugte Sprachen für Beiträge und Feeds</string>
     <string name="composer_alt_required_error">Bitte füge allen Bildern vor dem Posten einen Alt-Text hinzu</string>
+    <string name="login_app_password_option">Mit App-Passwort anmelden</string>
 </resources>

@@ -290,4 +290,5 @@
     <string name="language_section_content">Content Languages</string>
     <string name="language_section_content_desc">Preferred languages for posts and feeds</string>
     <string name="composer_alt_required_error">Please add alt text to all attached images before posting</string>
+    <string name="login_app_password_option">Sign in with App Password</string>
 </resources>

@@ -2,6 +2,7 @@ package com.rmc8.android.urara.ui.login
 
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,23 +145,7 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(32.dp))
 
-            OutlinedTextField(
-                value = uiState.serviceUrl,
-                onValueChange = viewModel::onServiceUrlChange,
-                label = { Text(stringResource(R.string.login_pds_label)) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.Dns, contentDescription = null)
-                },
-                singleLine = true,
-                enabled = !uiState.isLoading,
-                shape = fieldShape,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+            var showAppPasswordOptions by remember { mutableStateOf(false) }
 
             OutlinedTextField(
                 value = uiState.identifier,
@@ -174,55 +160,8 @@ fun LoginScreen(
                 shape = fieldShape,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            val passwordState = rememberTextFieldState(
-                initialText = if (isAddingAccount) "" else uiState.appPassword,
-            )
-            var passwordHidden by remember { mutableStateOf(true) }
-
-            LaunchedEffect(passwordState.text) {
-                viewModel.onAppPasswordChange(passwordState.text.toString())
-            }
-
-            OutlinedSecureTextField(
-                state = passwordState,
-                label = { Text(stringResource(R.string.login_app_password_label)) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.Lock, contentDescription = null)
-                },
-                enabled = !uiState.isLoading,
-                shape = fieldShape,
-                textObfuscationMode = if (passwordHidden) {
-                    TextObfuscationMode.RevealLastTyped
-                } else {
-                    TextObfuscationMode.Visible
-                },
-                trailingIcon = {
-                    IconButton(onClick = { passwordHidden = !passwordHidden }) {
-                        Icon(
-                            imageVector = if (passwordHidden) {
-                                Icons.Filled.Visibility
-                            } else {
-                                Icons.Filled.VisibilityOff
-                            },
-                            contentDescription = if (passwordHidden) {
-                                stringResource(R.string.cd_show_password)
-                            } else {
-                                stringResource(R.string.cd_hide_password)
-                            },
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-                onKeyboardAction = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -243,10 +182,19 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
-                onClick = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
+                onClick = {
+                    viewModel.startOAuthLogin(
+                        onLaunchCustomTab = { authUrl ->
+                            CustomTabsIntent.Builder()
+                                .build()
+                                .launchUrl(context, Uri.parse(authUrl))
+                        },
+                        onSuccess = onLoginSuccess ?: {},
+                    )
+                },
                 enabled = !uiState.isLoading,
                 shape = fieldShape,
                 modifier = Modifier
@@ -260,8 +208,14 @@ fun LoginScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Language,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.login_sign_in),
+                        text = stringResource(R.string.login_oauth_button),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -282,36 +236,98 @@ fun LoginScreen(
                 )
                 HorizontalDivider(modifier = Modifier.weight(1f))
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
-                onClick = {
-                    viewModel.startOAuthLogin(
-                        onLaunchCustomTab = { authUrl ->
-                            CustomTabsIntent.Builder()
-                                .build()
-                                .launchUrl(context, Uri.parse(authUrl))
-                        },
-                        onSuccess = onLoginSuccess ?: {},
-                    )
-                },
+            TextButton(
+                onClick = { showAppPasswordOptions = !showAppPasswordOptions },
                 enabled = !uiState.isLoading,
-                shape = fieldShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Language,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.login_oauth_button),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
-                )
+                Text(stringResource(R.string.login_app_password_option))
+            }
+
+            AnimatedVisibility(visible = showAppPasswordOptions) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = uiState.serviceUrl,
+                        onValueChange = viewModel::onServiceUrlChange,
+                        label = { Text(stringResource(R.string.login_pds_label)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Outlined.Dns, contentDescription = null)
+                        },
+                        singleLine = true,
+                        enabled = !uiState.isLoading,
+                        shape = fieldShape,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Next,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val passwordState = rememberTextFieldState(
+                        initialText = if (isAddingAccount) "" else uiState.appPassword,
+                    )
+                    var passwordHidden by remember { mutableStateOf(true) }
+
+                    LaunchedEffect(passwordState.text) {
+                        viewModel.onAppPasswordChange(passwordState.text.toString())
+                    }
+
+                    OutlinedSecureTextField(
+                        state = passwordState,
+                        label = { Text(stringResource(R.string.login_app_password_label)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null)
+                        },
+                        enabled = !uiState.isLoading,
+                        shape = fieldShape,
+                        textObfuscationMode = if (passwordHidden) {
+                            TextObfuscationMode.RevealLastTyped
+                        } else {
+                            TextObfuscationMode.Visible
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { passwordHidden = !passwordHidden }) {
+                                Icon(
+                                    imageVector = if (passwordHidden) {
+                                        Icons.Filled.Visibility
+                                    } else {
+                                        Icons.Filled.VisibilityOff
+                                    },
+                                    contentDescription = if (passwordHidden) {
+                                        stringResource(R.string.cd_show_password)
+                                    } else {
+                                        stringResource(R.string.cd_hide_password)
+                                    },
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        onKeyboardAction = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedButton(
+                        onClick = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
+                        enabled = !uiState.isLoading,
+                        shape = fieldShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.login_sign_in),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
             }
         }
     }

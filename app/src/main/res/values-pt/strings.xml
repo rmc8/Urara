@@ -287,4 +287,5 @@
     <string name="language_section_content">Idiomas do conteúdo</string>
     <string name="language_section_content_desc">Idiomas preferidos para publicações e feeds</string>
     <string name="composer_alt_required_error">Adicione texto alternativo a todas as imagens antes de publicar</string>
+    <string name="login_app_password_option">Entrar com senha de aplicativo</string>
 </resources>
