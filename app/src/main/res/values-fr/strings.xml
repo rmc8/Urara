@@ -211,4 +211,6 @@
     <string name="error_no_session">Aucune session de connexion active trouvée.</string>
     <string name="error_session_expired">Votre session a expiré. Veuillez vous reconnecter.</string>
     <string name="error_http_status">Erreur réseau (%1$d)</string>
+    <string name="post_menu_copy_text">Copier le texte</string>
+    <string name="post_menu_share">Partager la publication</string>
 </resources>

@@ -211,4 +211,6 @@
     <string name="error_no_session">Nenhuma sessão ativa encontrada.</string>
     <string name="error_session_expired">Sua sessão expirou. Entre novamente.</string>
     <string name="error_http_status">Erro de rede (%1$d)</string>
+    <string name="post_menu_copy_text">Copiar texto</string>
+    <string name="post_menu_share">Compartilhar publicação</string>
 </resources>

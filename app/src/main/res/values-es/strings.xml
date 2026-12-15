@@ -211,4 +211,6 @@
     <string name="error_no_session">No se encontró una sesión activa.</string>
     <string name="error_session_expired">Tu sesión ha caducado. Inicia sesión de nuevo.</string>
     <string name="error_http_status">Error de red (%1$d)</string>
+    <string name="post_menu_copy_text">Copiar texto</string>
+    <string name="post_menu_share">Compartir publicación</string>
 </resources>

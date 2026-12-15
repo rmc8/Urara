@@ -211,4 +211,6 @@
     <string name="error_no_session">활성 로그인 세션을 찾을 수 없습니다.</string>
     <string name="error_session_expired">세션이 만료되었습니다. 다시 로그인해 주세요.</string>
     <string name="error_http_status">네트워크 오류 (%1$d)</string>
+    <string name="post_menu_copy_text">텍스트 복사</string>
+    <string name="post_menu_share">게시물 공유</string>
 </resources>

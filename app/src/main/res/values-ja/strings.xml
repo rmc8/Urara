@@ -211,4 +211,6 @@
     <string name="error_no_session">ログインセッションが見つかりません</string>
     <string name="error_session_expired">セッションの有効期限が切れました。再ログインしてください。</string>
     <string name="error_http_status">通信エラー (%1$d)</string>
+    <string name="post_menu_copy_text">テキストをコピー</string>
+    <string name="post_menu_share">投稿を共有</string>
 </resources>
