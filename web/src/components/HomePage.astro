@@ -31,64 +31,57 @@ const copy = HOME_COPY[lang];
       })();
     </script>
   )}
-  <main class="mx-auto max-w-4xl px-4 py-12 space-y-12">
-    <nav class="flex flex-wrap items-center justify-between gap-4 text-sm">
-      <div class="flex items-center gap-2 font-semibold">
-        <span>Urara</span>
-        <Badge variant="secondary">Beta</Badge>
-      </div>
-      <div class="flex flex-wrap items-center gap-3 text-muted-foreground">
-        <a href="/blog/" class="hover:text-foreground">{copy.navBlog}</a>
-        <a href="/privacy/" class="hover:text-foreground">{copy.navPrivacy}</a>
-        <span class="text-border">|</span>
-        {SUPPORTED_LOCALES.map((l) => (
-          <a
-            href={l === 'en' ? '/?lang=en' : `/${l}/`}
-            class={l === lang ? 'text-foreground font-semibold' : 'hover:text-foreground'}
-          >
-            {LOCALE_LABELS[l]}
-          </a>
-        ))}
-      </div>
-    </nav>
+  <main class="mx-auto max-w-4xl px-4 py-8 space-y-10 text-slate-100">
+    <div class="flex flex-wrap items-center justify-end gap-3 text-xs text-slate-400">
+      <a href="/blog/" class="hover:text-slate-100">{copy.navBlog}</a>
+      <span>|</span>
+      {SUPPORTED_LOCALES.map((l) => (
+        <a
+          href={l === 'en' ? '/?lang=en' : `/${l}/`}
+          class={l === lang ? 'text-slate-100 font-semibold underline underline-offset-4' : 'hover:text-slate-100'}
+        >
+          {LOCALE_LABELS[l]}
+        </a>
+      ))}
+    </div>
 
-    <section class="space-y-4 py-6">
-      <Badge variant="outline">Material 3 • AT Protocol • GPLv3</Badge>
-      <h1 class="text-4xl font-bold tracking-tight">
+    <section class="space-y-4 py-2">
+      <Badge variant="outline" class="border-slate-700 text-slate-200">Material 3 • AT Protocol • GPLv3</Badge>
+      <h1 class="text-4xl font-bold tracking-tight text-white">
         {copy.heroTitle1}<br />{copy.heroTitle2}
       </h1>
-      <p class="max-w-2xl text-muted-foreground leading-relaxed">
+      <p class="max-w-2xl text-slate-300 leading-relaxed">
         {copy.heroDesc}
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
-        <Button href="https://github.com/rmc8/Urara">{copy.ctaGithub}</Button>
-        <Button variant="outline" href="/blog/">{copy.ctaBlog}</Button>
+        <Button href="https://github.com/rmc8/Urara" class="bg-sky-500 text-slate-950 hover:bg-sky-400">{copy.ctaGithub}</Button>
+        <Button variant="outline" href="/blog/" class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800">{copy.ctaBlog}</Button>
       </div>
     </section>
 
     <section class="grid gap-4 sm:grid-cols-2">
       {copy.cards.map((card) => (
-        <Card>
+        <Card class="border-slate-800 bg-slate-900/70 text-slate-100">
           <CardHeader>
-            <CardTitle>{card.title}</CardTitle>
-            <CardDescription>{card.desc}</CardDescription>
+            <CardTitle class="text-white">{card.title}</CardTitle>
+            <CardDescription class="text-slate-400">{card.desc}</CardDescription>
           </CardHeader>
-          <CardContent class="text-sm text-muted-foreground">
+          <CardContent class="text-sm text-slate-300">
             {card.body}
           </CardContent>
         </Card>
       ))}
     </section>
 
-    <footer class="border-t pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground">
-      <span>© 2026 <a href="https://rmc-8.com/" class="hover:underline">rmc-8.com</a> / Urara Project (GPLv3)</span>
-      <div class="flex gap-4">
-        <a href="/privacy/" class="hover:underline">{copy.footerPrivacy}</a>
-        <a href="https://github.com/rmc8/Urara" class="hover:underline">GitHub</a>
-        <a href="https://github.com/sponsors/rmc8" class="hover:underline">GitHub Sponsors</a>
-        <a href="https://buymeacoffee.com/rmc8" class="hover:underline">Buy Me a Coffee</a>
-        <a href="https://ofuse.me/65e6031f" class="hover:underline">OFUSE</a>
+    <div class="border-t border-slate-800 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
+      <span>© 2026 <a href="https://rmc-8.com/" class="hover:text-slate-200 underline">rmc-8.com</a> / Urara Project (GPLv3)</span>
+      <div class="flex flex-wrap gap-4">
+        <a href="/privacy/" class="hover:text-slate-200">{copy.footerPrivacy}</a>
+        <a href="https://github.com/rmc8/Urara" class="hover:text-slate-200">GitHub</a>
+        <a href="https://github.com/sponsors/rmc8" class="hover:text-slate-200">GitHub Sponsors</a>
+        <a href="https://buymeacoffee.com/rmc8" class="hover:text-slate-200">Buy Me a Coffee</a>
+        <a href="https://ofuse.me/65e6031f" class="hover:text-slate-200">OFUSE</a>
       </div>
-    </footer>
+    </div>
   </main>
 </BaseLayout>
