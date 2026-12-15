@@ -156,6 +156,15 @@ data class LinkCardDraft(
     val isLoading: Boolean = false,
 )
 
+enum class TimelineQuickFilter {
+    MEDIA_ONLY,
+    HIDE_REPOSTS,
+    HIDE_REPLIES,
+    JAPANESE_ONLY,
+}
+
+private val JAPANESE_CHAR_REGEX = Regex("[\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF]")
+
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
     val feeds: List<GeneratorView> = emptyList(),
@@ -173,8 +182,25 @@ data class TimelineUiState(
     val composePrefillText: String? = null,
     val mentionSuggestions: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
+    val activeFilters: Set<TimelineQuickFilter> = emptySet(),
     val errorMessage: UiText? = null,
-)
+) {
+    val visiblePosts: List<PostUiModel>
+        get() = if (activeFilters.isEmpty()) {
+            posts
+        } else {
+            posts.filter { post ->
+                (!activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
+                    post.images.isNotEmpty() || post.hasVideo) &&
+                    (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
+                        post.repostedBy == null) &&
+                    (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
+                        post.replyRootRef == null) &&
+                    (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
+                        JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
+            }
+        }
+}
 
 @HiltViewModel
 class TimelineViewModel @Inject constructor(
@@ -308,6 +334,21 @@ class TimelineViewModel @Inject constructor(
         viewModelScope.launch {
             fetchTimeline(cursor = null, append = false, targetFeedUri = feedUri)
         }
+    }
+
+    fun toggleQuickFilter(filter: TimelineQuickFilter) {
+        _uiState.update { state ->
+            val updated = if (filter in state.activeFilters) {
+                state.activeFilters - filter
+            } else {
+                state.activeFilters + filter
+            }
+            state.copy(activeFilters = updated)
+        }
+    }
+
+    fun clearQuickFilters() {
+        _uiState.update { it.copy(activeFilters = emptySet()) }
     }
 
     fun refresh() {

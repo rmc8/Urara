@@ -411,4 +411,9 @@
     <string name="list_description_label">説明（任意）</string>
     <string name="list_purpose_curated">キュレーション</string>
     <string name="list_purpose_moderation">モデレーション</string>
+    <string name="timeline_filter_all">すべて</string>
+    <string name="timeline_filter_media_only">メディアのみ</string>
+    <string name="timeline_filter_hide_reposts">リポスト除外</string>
+    <string name="timeline_filter_hide_replies">返信除外</string>
+    <string name="timeline_filter_japanese_only">日本語のみ</string>
 </resources>
