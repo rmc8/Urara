@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
@@ -66,6 +68,8 @@ fun TimelineScreen(
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
+    currentAvatarUrl: String? = null,
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
@@ -123,6 +127,21 @@ fun TimelineScreen(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp),
                         )
+                    },
+                    actions = {
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountCircle,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
+                            }
+                        }
                     },
                     scrollBehavior = scrollBehavior,
                 )

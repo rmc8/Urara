@@ -219,9 +219,8 @@ private data class TopLevelTab(
 private val TOP_LEVEL_TABS = listOf(
     TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
     TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
-    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
     TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
-    TopLevelTab(MyProfileRoute, R.string.nav_profile, Icons.Filled.Person, Icons.Outlined.Person),
+    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
 )
 
 @Composable
@@ -269,9 +268,8 @@ fun UraraApp(
             val showBottomBar = currentDest?.let { dest ->
                 dest.hasRoute<TimelineRoute>() ||
                     dest.hasRoute<SearchRoute>() ||
-                    dest.hasRoute<ChatRoute>() ||
                     dest.hasRoute<NotificationsRoute>() ||
-                    dest.hasRoute<MyProfileRoute>()
+                    dest.hasRoute<ChatRoute>()
             } ?: true
 
             val navigateTopLevel: (Any) -> Unit = { route ->
@@ -294,7 +292,7 @@ fun UraraApp(
                                 .fillMaxWidth()
                                 .clickable {
                                     drawerScope.launch { drawerState.close() }
-                                    navigateTopLevel(MyProfileRoute)
+                                    navController.navigate(MyProfileRoute)
                                 }
                                 .padding(horizontal = 20.dp, vertical = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -504,9 +502,8 @@ fun UraraApp(
                                         val selected = when (tab.route) {
                                             TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
                                             SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
-                                            ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
                                             NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
-                                            MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
+                                            ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
                                             else -> false
                                         }
                                         Box(
@@ -533,36 +530,16 @@ fun UraraApp(
                                                     }
                                                 },
                                             ) {
-                                                val avatarUrl = currentProfile?.avatar
-                                                if (tab.route == MyProfileRoute && !avatarUrl.isNullOrBlank()) {
-                                                    Box(
-                                                        modifier = if (selected) {
-                                                            Modifier.border(
-                                                                width = 2.dp,
-                                                                color = MaterialTheme.colorScheme.primary,
-                                                                shape = CircleShape,
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    ) {
-                                                        UserAvatar(
-                                                            avatarUrl = avatarUrl,
-                                                            size = 26.dp,
-                                                        )
-                                                    }
-                                                } else {
-                                                    Icon(
-                                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                        contentDescription = stringResource(tab.labelResId),
-                                                        tint = if (selected) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        },
-                                                        modifier = Modifier.size(24.dp),
-                                                    )
-                                                }
+                                                Icon(
+                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                    contentDescription = stringResource(tab.labelResId),
+                                                    tint = if (selected) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    modifier = Modifier.size(24.dp),
+                                                )
                                             }
                                         }
                                     }
@@ -600,6 +577,11 @@ fun UraraApp(
                                 appViewModel.refreshCurrentProfileIfNeeded()
                                 drawerScope.launch { drawerState.open() }
                             },
+                            onOwnProfileClick = {
+                                appViewModel.refreshCurrentProfileIfNeeded()
+                                navController.navigate(MyProfileRoute)
+                            },
+                            currentAvatarUrl = currentProfile?.avatar,
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -658,8 +640,8 @@ fun UraraApp(
                             }
                         }
                         ProfileScreen(
-                            showBackButton = false,
-                            onBackClick = {},
+                            showBackButton = true,
+                            onBackClick = { navController.popBackStack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -672,7 +654,6 @@ fun UraraApp(
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
                             },
-                            bottomBarPadding = bottomPadding,
                             viewModel = profileViewModel,
                         )
                     }
