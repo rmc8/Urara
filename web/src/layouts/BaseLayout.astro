@@ -191,8 +191,9 @@ const {
           </Select>
           <script is:inline>
             document.addEventListener('starwind-select:change', function (e) {
-              if (e.target && e.target.id === 'urara-lang-select' && e.detail && e.detail.value) {
-                window.location.href = e.detail.value;
+              var val = e && e.detail && e.detail.value;
+              if (typeof val === 'string' && val.startsWith('/')) {
+                window.location.href = val;
               }
             });
           </script>
