@@ -494,39 +494,51 @@ fun UraraApp(
                 gesturesEnabled = showBottomBar,
                 drawerContent = {
                     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
                                     drawerScope.launch { drawerState.close() }
                                     navController.navigate(MyProfileRoute)
                                 }
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             UserAvatar(
                                 avatarUrl = currentProfile?.avatar,
-                                size = 42.dp,
+                                size = 56.dp,
                             )
                             val resolvedHandle = currentProfile?.handle?.takeIf { it.isNotBlank() }
                                 ?: currentUserHandle.orEmpty()
-                            Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (resolvedHandle.isNotBlank()) {
                                 Text(
-                                    text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
-                                        ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
+                                    text = "@$resolvedHandle",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                if (resolvedHandle.isNotBlank()) {
+                            }
+                            val profile = currentProfile
+                            if (profile != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(
-                                        text = "@$resolvedHandle",
+                                        text = "${CountFormatter.formatCompact(profile.followersCount)} ${stringResource(R.string.profile_followers_label)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${CountFormatter.formatCompact(profile.followsCount)} ${stringResource(R.string.profile_following_label)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -1034,6 +1046,9 @@ fun UraraApp(
                     composable<AdvancedSettingsRoute> {
                         AdvancedSettingsScreen(
                             activeSession = activeSession,
+                            currentAvatarUrl = currentProfile?.avatar,
+                            currentDisplayName = currentProfile?.displayName,
+                            currentHandle = currentProfile?.handle ?: currentUserHandle,
                             onModerationClick = { navController.navigate(ModerationRoute) },
                             onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
                             onNotificationSettingsClick = { navController.navigate(NotificationSettingsRoute) },

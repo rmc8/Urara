@@ -48,12 +48,16 @@ import com.rmc8.android.urara.BuildConfig
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AuthType
 import com.rmc8.android.urara.data.local.UserSession
+import com.rmc8.android.urara.ui.components.UserAvatar
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedSettingsScreen(
     activeSession: UserSession?,
+    currentAvatarUrl: String? = null,
+    currentDisplayName: String? = null,
+    currentHandle: String? = null,
     onModerationClick: () -> Unit = {},
     onContentAndMediaClick: () -> Unit = {},
     onNotificationSettingsClick: () -> Unit = {},
@@ -99,6 +103,44 @@ fun AdvancedSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            val resolvedHandle = currentHandle?.takeIf { it.isNotBlank() }
+                ?: activeSession?.handle.orEmpty()
+            val resolvedName = currentDisplayName?.takeIf { it.isNotBlank() }
+                ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                UserAvatar(
+                    avatarUrl = currentAvatarUrl,
+                    size = 42.dp,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = resolvedName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (resolvedHandle.isNotBlank()) {
+                        Text(
+                            text = "@$resolvedHandle",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             Text(
                 text = stringResource(R.string.settings_section_preferences),
                 style = MaterialTheme.typography.titleSmall,
