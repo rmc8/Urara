@@ -144,6 +144,11 @@
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_no_lists">作成済みのリストがありません</string>
     <string name="profile_no_starter_packs">作成済みのスターターパックがありません</string>
+    <string name="composer_allow_quotes">引用ポストを許可</string>
+    <string name="profile_search_title">%s の投稿検索</string>
+    <string name="profile_search_placeholder">このユーザーの投稿を検索</string>
+    <string name="profile_search_hint">キーワードを入力して投稿を検索できます</string>
+    <string name="starter_pack_follow_all">全員をフォロー</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>
     <string name="profile_follows_you">フォローされています</string>

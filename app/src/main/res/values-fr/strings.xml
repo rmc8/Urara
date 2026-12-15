@@ -182,6 +182,11 @@
     <string name="profile_add_to_starter_pack">Ajouter à un pack de démarrage</string>
     <string name="profile_no_lists">Vous n\'avez pas encore de listes</string>
     <string name="profile_no_starter_packs">Vous n\'avez pas encore de packs de démarrage</string>
+    <string name="composer_allow_quotes">Autoriser les citations</string>
+    <string name="profile_search_title">Publications de %s</string>
+    <string name="profile_search_placeholder">Rechercher les publications de cet utilisateur</string>
+    <string name="profile_search_hint">Entrez des mots-clés pour rechercher</string>
+    <string name="starter_pack_follow_all">Tout suivre</string>
     <string name="profile_report">Signaler le compte</string>
     <string name="cd_more_options">Plus d\'options</string>
 

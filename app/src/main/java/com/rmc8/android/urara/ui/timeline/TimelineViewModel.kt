@@ -489,6 +489,7 @@ class TimelineViewModel @Inject constructor(
         linkCard: LinkCardDraft? = null,
         langs: List<String> = emptyList(),
         replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
+        disableQuotes: Boolean = false,
         accountDid: String? = null,
         context: Context? = null,
         onSuccess: () -> Unit,
@@ -544,6 +545,12 @@ class TimelineViewModel @Inject constructor(
                     atProtoClient.createThreadgate(
                         postUri = created.uri,
                         restriction = replyRestriction,
+                        accountDid = accountDid,
+                    )
+                }
+                if (disableQuotes) {
+                    atProtoClient.createPostgateDisableQuotes(
+                        postUri = created.uri,
                         accountDid = accountDid,
                     )
                 }

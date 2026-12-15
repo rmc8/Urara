@@ -54,6 +54,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -145,6 +146,7 @@ fun ComposePostScreen(
         )
     }
     var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
+    var disableQuotes by remember { mutableStateOf(false) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
     val activeMention = remember(textValue.text, textValue.selection) {
@@ -312,6 +314,7 @@ fun ComposePostScreen(
                                     linkCard = linkCard,
                                     langs = listOf(selectedLang),
                                     replyRestriction = replyRestriction,
+                                    disableQuotes = disableQuotes,
                                     accountDid = selectedAccountDid,
                                     context = context,
                                     onSuccess = {
@@ -868,6 +871,8 @@ fun ComposePostScreen(
     if (showReplyControlDialog) {
         ReplyRestrictionDialog(
             selected = replyRestriction,
+            disableQuotes = disableQuotes,
+            onToggleDisableQuotes = { disableQuotes = !disableQuotes },
             onDismiss = { showReplyControlDialog = false },
             onSelect = { restriction ->
                 replyRestriction = restriction
@@ -1212,6 +1217,8 @@ private fun PostLanguageDialog(
 @Composable
 private fun ReplyRestrictionDialog(
     selected: ReplyRestriction,
+    disableQuotes: Boolean,
+    onToggleDisableQuotes: () -> Unit,
     onDismiss: () -> Unit,
     onSelect: (ReplyRestriction) -> Unit,
 ) {
@@ -1237,6 +1244,28 @@ private fun ReplyRestrictionDialog(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleDisableQuotes() }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.composer_allow_quotes),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Switch(
+                        checked = !disableQuotes,
+                        onCheckedChange = { onToggleDisableQuotes() },
+                    )
                 }
             }
         },
