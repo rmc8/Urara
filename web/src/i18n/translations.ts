@@ -61,10 +61,10 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   ja: {
     metaTitle: 'Urara - シンプルで多機能な Android 向け Bluesky クライアント',
-    heroTitle1: 'あなたのペースで使える、',
-    heroTitle2: 'Android 向け Bluesky クライアント。',
+    heroTitle1: 'Android 向け Bluesky クライアント',
+    heroTitle2: '',
     heroDesc:
-      'シンプルな見た目と、必要なときだけ使える拡張機能を備えた Android 向け Bluesky アプリです。',
+      '普段はシンプルに、必要なときだけ拡張機能を使えます。',
     ctaGithub: 'GitHub リポジトリ',
     ctaBlog: 'Blog を読む',
     navBlog: 'Blog',
