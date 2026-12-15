@@ -23,10 +23,21 @@ data class UserSession(
     val serviceUrl: String,
 )
 
+interface SessionStore {
+    val sessionFlow: Flow<UserSession?>
+    suspend fun getSession(): UserSession?
+    suspend fun saveSession(session: UserSession)
+    suspend fun clear()
+
+    companion object {
+        const val DEFAULT_PDS_URL = "https://bsky.social"
+    }
+}
+
 @Singleton
-class SessionStore @Inject constructor(
+class DataStoreSessionStore @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
+) : SessionStore {
     private object Keys {
         val DID = stringPreferencesKey("did")
         val HANDLE = stringPreferencesKey("handle")
@@ -35,12 +46,12 @@ class SessionStore @Inject constructor(
         val SERVICE_URL = stringPreferencesKey("service_url")
     }
 
-    val sessionFlow: Flow<UserSession?> = context.sessionDataStore.data.map { prefs ->
+    override val sessionFlow: Flow<UserSession?> = context.sessionDataStore.data.map { prefs ->
         val did = prefs[Keys.DID]
         val handle = prefs[Keys.HANDLE]
         val accessJwt = prefs[Keys.ACCESS_JWT]
         val refreshJwt = prefs[Keys.REFRESH_JWT]
-        val serviceUrl = prefs[Keys.SERVICE_URL] ?: DEFAULT_PDS_URL
+        val serviceUrl = prefs[Keys.SERVICE_URL] ?: SessionStore.DEFAULT_PDS_URL
 
         if (did != null && handle != null && accessJwt != null && refreshJwt != null) {
             UserSession(
@@ -55,9 +66,9 @@ class SessionStore @Inject constructor(
         }
     }
 
-    suspend fun getSession(): UserSession? = sessionFlow.first()
+    override suspend fun getSession(): UserSession? = sessionFlow.first()
 
-    suspend fun saveSession(session: UserSession) {
+    override suspend fun saveSession(session: UserSession) {
         context.sessionDataStore.edit { prefs ->
             prefs[Keys.DID] = session.did
             prefs[Keys.HANDLE] = session.handle
@@ -67,11 +78,7 @@ class SessionStore @Inject constructor(
         }
     }
 
-    suspend fun clear() {
+    override suspend fun clear() {
         context.sessionDataStore.edit { it.clear() }
-    }
-
-    companion object {
-        const val DEFAULT_PDS_URL = "https://bsky.social"
     }
 }
