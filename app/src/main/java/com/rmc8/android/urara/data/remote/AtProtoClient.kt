@@ -9,6 +9,8 @@ import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.PostThreadResponse
+import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
@@ -74,11 +76,27 @@ class AtProtoClient @Inject constructor(
         }
     }
 
-    suspend fun createPost(text: String): CreateRecordResponse {
+    suspend fun getPostThread(
+        uri: String,
+        depth: Int = 6,
+        parentHeight: Int = 10,
+    ): PostThreadResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getPostThread") {
+                bearerAuth(session.accessJwt)
+                parameter("uri", uri)
+                parameter("depth", depth)
+                parameter("parentHeight", parentHeight)
+            }
+        }
+    }
+
+    suspend fun createPost(text: String, reply: ReplyRef? = null): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             NewPostRecord(
                 text = text,
                 createdAt = Instant.now().toString(),
+                reply = reply,
             ),
         ).jsonObject
 
@@ -95,6 +113,10 @@ class AtProtoClient @Inject constructor(
                 )
             }
         }
+    }
+
+    suspend fun deletePost(postUri: String) {
+        deleteRecord(collection = "app.bsky.feed.post", recordUri = postUri)
     }
 
     suspend fun likePost(uri: String, cid: String): CreateRecordResponse {

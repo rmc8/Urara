@@ -78,6 +78,18 @@ data class PostRecord(
     val text: String = "",
     val createdAt: String = "",
     val facets: List<Facet> = emptyList(),
+    val reply: ReplyRef? = null,
+)
+
+@Serializable
+data class ReplyRef(
+    val root: StrongRef,
+    val parent: StrongRef,
+)
+
+@Serializable
+data class PostThreadResponse(
+    val thread: JsonObject,
 )
 
 @Serializable
@@ -149,4 +161,5 @@ data class NewPostRecord(
     @SerialName($$"$type") val type: String = "app.bsky.feed.post",
     val text: String,
     val createdAt: String,
+    val reply: ReplyRef? = null,
 )
