@@ -74,6 +74,16 @@
     <string name="standard_site_article">記事</string>
     <string name="standard_site_publication">パブリケーション</string>
     <string name="standard_site_read">記事を読む</string>
+    <string name="theme_mode_title">外観</string>
+    <string name="theme_mode_system">システム</string>
+    <string name="theme_mode_light">ライト</string>
+    <string name="theme_mode_dark">ダーク</string>
+    <string name="theme_accent_title">アクセントカラー</string>
+    <string name="theme_accent_dynamic">システム連動</string>
+    <string name="theme_font_size_title">フォントサイズ</string>
+    <string name="theme_font_size_reset">リセット (100%)</string>
+    <string name="theme_preview_title">プレビュー</string>
+    <string name="theme_preview_sample">選択したテーマと文字サイズで投稿がこのように表示されます。</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

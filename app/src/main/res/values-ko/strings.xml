@@ -74,6 +74,16 @@
     <string name="standard_site_article">아티클</string>
     <string name="standard_site_publication">퍼블리케이션</string>
     <string name="standard_site_read">읽기</string>
+    <string name="theme_mode_title">화면 스타일</string>
+    <string name="theme_mode_system">시스템</string>
+    <string name="theme_mode_light">라이트</string>
+    <string name="theme_mode_dark">다크</string>
+    <string name="theme_accent_title">강조 색상</string>
+    <string name="theme_accent_dynamic">동적 색상</string>
+    <string name="theme_font_size_title">글꼴 크기</string>
+    <string name="theme_font_size_reset">초기화 (100%)</string>
+    <string name="theme_preview_title">미리보기</string>
+    <string name="theme_preview_sample">선택한 테마와 글꼴 크기로 게시물이 이렇게 표시됩니다.</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>

@@ -74,6 +74,16 @@
     <string name="standard_site_article">Artículo</string>
     <string name="standard_site_publication">Publicación</string>
     <string name="standard_site_read">Leer</string>
+    <string name="theme_mode_title">Apariencia</string>
+    <string name="theme_mode_system">Sistema</string>
+    <string name="theme_mode_light">Claro</string>
+    <string name="theme_mode_dark">Oscuro</string>
+    <string name="theme_accent_title">Color de énfasis</string>
+    <string name="theme_accent_dynamic">Dinámico</string>
+    <string name="theme_font_size_title">Tamaño de fuente</string>
+    <string name="theme_font_size_reset">Restablecer (100%)</string>
+    <string name="theme_preview_title">Vista previa</string>
+    <string name="theme_preview_sample">Así se ven las publicaciones con el tema y el tamaño de fuente seleccionados.</string>
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>

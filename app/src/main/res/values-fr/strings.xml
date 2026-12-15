@@ -74,6 +74,16 @@
     <string name="standard_site_article">Article</string>
     <string name="standard_site_publication">Publication</string>
     <string name="standard_site_read">Lire</string>
+    <string name="theme_mode_title">Apparence</string>
+    <string name="theme_mode_system">Système</string>
+    <string name="theme_mode_light">Clair</string>
+    <string name="theme_mode_dark">Sombre</string>
+    <string name="theme_accent_title">Couleur d\'accentuation</string>
+    <string name="theme_accent_dynamic">Dynamique</string>
+    <string name="theme_font_size_title">Taille de police</string>
+    <string name="theme_font_size_reset">Réinitialiser (100%)</string>
+    <string name="theme_preview_title">Aperçu</string>
+    <string name="theme_preview_sample">Voici comment les publications apparaissent avec ce thème et cette taille de police.</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>
