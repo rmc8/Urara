@@ -5,7 +5,9 @@
 |------|----------|
 | 単体テストの実行 | `./gradlew testDebugUnitTest --tests "com.rmc8.android.urara.ui.util.RichTextParserTest"` |
 | 全ユニット・UIテストの実行 | `./gradlew testDebugUnitTest` |
+| Android Lintの実行 | `./gradlew lintDebug` |
 | デバッグAPKのビルド | `./gradlew assembleDebug` |
+| CIと同等の確認 | `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` |
 
 - `JAVA_HOME`が未設定の場合はAndroid Studio同梱のJBRを指定してください。
 
@@ -19,7 +21,11 @@
 
 ## 規約
 - 開発はGitHub Flowで行い、`main`から作業ブランチを切ってPR経由でマージしてください。
-- データ境界はインターフェースとFakeでテスト可能に保ち、変更後は`./gradlew testDebugUnitTest`を実行してください。
+- 変更後は`./gradlew testDebugUnitTest lintDebug`を実行してください。CIではデバッグ・リリースAPKもビルドします。
+- データ境界はインターフェースとFakeでテスト可能に保ってください。ViewModel・APIのテストはKtorの`MockEngine`、`FakeSessionStore`、`MainDispatcherRule`を使います。
 - `Mutex`によるトークン更新の直列化と`didDoc`からのPDS URL解決を維持してください。
+- セッションは`SessionCipher`（Android KeystoreのAES-GCM）経由で保存し、JWTやDPoP鍵を平文保存しないでください。`enc:v1:`の旧平文読み込みフォールバックは維持してください。
+- ユーザー向け文字列は`app/src/main/res/values/strings.xml`と全ロケールの`app/src/main/res/values-<locale>/strings.xml`（`de`, `es`, `fr`, `ja`, `ko`, `pt`）に追加してください。翻訳漏れはLintエラーになります。
+- 大きな画面・コンポーネントは単一ファイルを膨らませず、同一パッケージ内の用途別ファイル（例: `ProfileComponents.kt`, `ComposePostComponents.kt`）に分割してください。
 - `.env`、署名鍵、認証情報は絶対にコミットしないでください。
 - Blueskyの商標やプロプライエタリなアセットを含めないでください。

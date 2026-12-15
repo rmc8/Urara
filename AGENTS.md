@@ -5,7 +5,9 @@
 |------|---------|
 | Single unit test | `./gradlew testDebugUnitTest --tests "com.rmc8.android.urara.ui.util.RichTextParserTest"` |
 | All unit & UI tests | `./gradlew testDebugUnitTest` |
+| Android lint | `./gradlew lintDebug` |
 | Build debug APK | `./gradlew assembleDebug` |
+| Full CI check | `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` |
 
 - Set `JAVA_HOME` to Android Studio's bundled JBR if unset.
 
@@ -19,7 +21,11 @@
 
 ## Key Conventions
 - Use GitHub Flow: create short-lived branches from `main` and merge via pull requests.
-- Keep data boundaries testable via interfaces and fakes, and run `./gradlew testDebugUnitTest` after changes.
+- After changes, run `./gradlew testDebugUnitTest lintDebug`; CI also builds debug and release APKs.
+- Keep data boundaries testable via interfaces and fakes. ViewModel and API tests use Ktor `MockEngine`, `FakeSessionStore`, and `MainDispatcherRule`.
 - Preserve `Mutex`-guarded token refresh and `didDoc` PDS URL resolution.
+- Persist sessions through `SessionCipher` (Android Keystore AES-GCM); never store JWTs or DPoP keys as plaintext. Keep the `enc:v1:` legacy-plaintext read fallback.
+- Add user-facing strings to `app/src/main/res/values/strings.xml` and every `app/src/main/res/values-<locale>/strings.xml` (`de`, `es`, `fr`, `ja`, `ko`, `pt`); missing translations fail lint.
+- Keep large screens/components in focused same-package files (e.g. `ProfileComponents.kt`, `ComposePostComponents.kt`) instead of growing a single file.
 - Never commit `.env`, keystores, or credentials.
 - Never include Bluesky trademarks or proprietary assets.
