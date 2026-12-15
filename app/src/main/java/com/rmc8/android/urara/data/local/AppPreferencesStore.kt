@@ -17,12 +17,23 @@ import javax.inject.Singleton
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "urara_app_settings")
 
+enum class ImageLayoutMode(val storageValue: String) {
+    GRID("grid"),
+    HORIZONTAL_SQUARE("horizontal_square");
+
+    companion object {
+        fun fromStorageValue(value: String?): ImageLayoutMode =
+            entries.firstOrNull { it.storageValue == value } ?: GRID
+    }
+}
+
 data class LocalAppSettings(
     val autoplayVideos: Boolean = true,
     val requireAltText: Boolean = false,
     val reduceMotion: Boolean = false,
     val hideReactionCounts: Boolean = false,
     val enableExternalMediaEmbeds: Boolean = true,
+    val imageLayoutMode: ImageLayoutMode = ImageLayoutMode.GRID,
     val primaryPostLanguage: String = Locale.getDefault().language.ifBlank { "en" },
     val contentLanguages: Set<String> = emptySet(),
 )
@@ -34,6 +45,7 @@ interface AppPreferencesStore {
     suspend fun setReduceMotion(enabled: Boolean)
     suspend fun setHideReactionCounts(enabled: Boolean)
     suspend fun setEnableExternalMediaEmbeds(enabled: Boolean)
+    suspend fun setImageLayoutMode(mode: ImageLayoutMode)
     suspend fun setPrimaryPostLanguage(languageCode: String)
     suspend fun setContentLanguages(languageCodes: Set<String>)
 }
@@ -49,6 +61,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val HIDE_REACTION_COUNTS = booleanPreferencesKey("hide_reaction_counts")
         val ENABLE_EXTERNAL_MEDIA_EMBEDS = booleanPreferencesKey("enable_external_media_embeds")
+        val IMAGE_LAYOUT_MODE = stringPreferencesKey("image_layout_mode")
         val PRIMARY_POST_LANGUAGE = stringPreferencesKey("primary_post_language")
         val CONTENT_LANGUAGES = stringSetPreferencesKey("content_languages")
     }
@@ -60,6 +73,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
             reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
             hideReactionCounts = prefs[Keys.HIDE_REACTION_COUNTS] ?: false,
             enableExternalMediaEmbeds = prefs[Keys.ENABLE_EXTERNAL_MEDIA_EMBEDS] ?: true,
+            imageLayoutMode = ImageLayoutMode.fromStorageValue(prefs[Keys.IMAGE_LAYOUT_MODE]),
             primaryPostLanguage = prefs[Keys.PRIMARY_POST_LANGUAGE]
                 ?: Locale.getDefault().language.ifBlank { "en" },
             contentLanguages = prefs[Keys.CONTENT_LANGUAGES] ?: emptySet(),
@@ -84,6 +98,10 @@ class DataStoreAppPreferencesStore @Inject constructor(
 
     override suspend fun setEnableExternalMediaEmbeds(enabled: Boolean) {
         context.appDataStore.edit { it[Keys.ENABLE_EXTERNAL_MEDIA_EMBEDS] = enabled }
+    }
+
+    override suspend fun setImageLayoutMode(mode: ImageLayoutMode) {
+        context.appDataStore.edit { it[Keys.IMAGE_LAYOUT_MODE] = mode.storageValue }
     }
 
     override suspend fun setPrimaryPostLanguage(languageCode: String) {

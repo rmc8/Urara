@@ -114,6 +114,7 @@ import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
 import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
+import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostExtraActions
 import com.rmc8.android.urara.ui.components.ReportReasonDialog
@@ -517,6 +518,7 @@ fun UraraApp(
     UraraTheme(themeSettings = themeSettings) {
     CompositionLocalProvider(
         LocalHideReactionCounts provides localAppSettings.hideReactionCounts,
+        LocalImageLayoutMode provides localAppSettings.imageLayoutMode,
     ) {
     when (authState) {
         AuthState.Loading -> {

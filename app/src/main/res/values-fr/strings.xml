@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">Retirer</string>
     <string name="settings_external_media_embeds">Médias externes intégrés</string>
     <string name="settings_external_media_embeds_desc">Afficher les aperçus des liens multimédias externes</string>
+    <string name="settings_section_image_layout">Disposition des images</string>
+    <string name="settings_image_layout_grid">Grille (par défaut)</string>
+    <string name="settings_image_layout_horizontal_square">Défilement horizontal carré</string>
     <string name="settings_section_interests">Centres d\'intérêt</string>
     <string name="settings_clear_cache">Vider le cache</string>
     <string name="settings_cache_cleared">Cache vidé</string>

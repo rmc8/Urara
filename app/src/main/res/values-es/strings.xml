@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">Quitar</string>
     <string name="settings_external_media_embeds">Medios externos integrados</string>
     <string name="settings_external_media_embeds_desc">Mostrar vistas previas para enlaces de medios externos</string>
+    <string name="settings_section_image_layout">Diseño de imágenes</string>
+    <string name="settings_image_layout_grid">Cuadrícula (predeterminado)</string>
+    <string name="settings_image_layout_horizontal_square">Desplazamiento horizontal cuadrado</string>
     <string name="settings_section_interests">Intereses</string>
     <string name="settings_clear_cache">Borrar caché</string>
     <string name="settings_cache_cleared">Caché borrada</string>

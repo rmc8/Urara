@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">제거</string>
     <string name="settings_external_media_embeds">외부 미디어 임베드</string>
     <string name="settings_external_media_embeds_desc">외부 미디어 링크의 인라인 미리보기를 표시합니다</string>
+    <string name="settings_section_image_layout">이미지 표시 형식</string>
+    <string name="settings_image_layout_grid">그리드(기본값)</string>
+    <string name="settings_image_layout_horizontal_square">정사각형 가로 스크롤</string>
     <string name="settings_section_interests">관심사</string>
     <string name="settings_clear_cache">캐시 지우기</string>
     <string name="settings_cache_cleared">캐시를 지웠습니다</string>

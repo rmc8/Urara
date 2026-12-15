@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,9 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.ImageLayoutMode
 import com.rmc8.android.urara.ui.util.asString
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContentAndMediaSettingsScreen(
     onBackClick: () -> Unit,
@@ -137,6 +135,36 @@ fun ContentAndMediaSettingsScreen(
                     onCheckedChange = viewModel::setEnableExternalMediaEmbeds,
                 )
 
+                SettingsSectionHeader(stringResource(R.string.settings_section_image_layout))
+                val imageLayoutOptions = listOf(
+                    ImageLayoutMode.GRID to stringResource(R.string.settings_image_layout_grid),
+                    ImageLayoutMode.HORIZONTAL_SQUARE to stringResource(R.string.settings_image_layout_horizontal_square),
+                )
+                imageLayoutOptions.forEach { (mode, label) ->
+                    val selected = localSettings.imageLayoutMode == mode
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.setImageLayoutMode(mode) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        RadioButton(
+                            selected = selected,
+                            onClick = null,
+                        )
+                    }
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
+
                 SettingsSectionHeader(stringResource(R.string.settings_section_following_feed))
                 ToggleSettingRow(
                     title = stringResource(R.string.settings_hide_replies),
@@ -201,37 +229,6 @@ fun ContentAndMediaSettingsScreen(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                }
-
-                SettingsSectionHeader(stringResource(R.string.settings_section_interests))
-                val defaultInterestTags = listOf(
-                    "art",
-                    "tech",
-                    "gaming",
-                    "music",
-                    "science",
-                    "books",
-                    "food",
-                    "photography",
-                    "sports",
-                    "news",
-                )
-                val allInterestTags = (defaultInterestTags + uiState.interests).distinct()
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    allInterestTags.forEach { tag ->
-                        FilterChip(
-                            selected = tag in uiState.interests,
-                            onClick = { viewModel.toggleInterest(tag) },
-                            enabled = !uiState.isUpdating,
-                            label = { Text("#$tag") },
-                        )
-                    }
                 }
             }
         }

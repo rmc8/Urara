@@ -332,6 +332,9 @@
     <string name="moderation_labeler_remove">Remove</string>
     <string name="settings_external_media_embeds">External media embeds</string>
     <string name="settings_external_media_embeds_desc">Show inline previews for external media links</string>
+    <string name="settings_section_image_layout">Image layout</string>
+    <string name="settings_image_layout_grid">Grid (Default)</string>
+    <string name="settings_image_layout_horizontal_square">Horizontal square scroll</string>
     <string name="settings_section_interests">Interests</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared</string>

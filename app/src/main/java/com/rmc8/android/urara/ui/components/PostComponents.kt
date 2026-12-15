@@ -8,6 +8,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +27,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,21 +73,29 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -88,6 +105,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.ImageLayoutMode
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -101,6 +119,7 @@ import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 
 val LocalHideReactionCounts = compositionLocalOf { false }
+val LocalImageLayoutMode = compositionLocalOf { ImageLayoutMode.GRID }
 
 data class PostExtraActions(
     val bookmarkedUris: Set<String> = emptySet(),
@@ -583,6 +602,24 @@ fun PostImageGrid(
     images: List<PostImageUiModel>,
     onImageClick: (Int) -> Unit,
 ) {
+    if (LocalImageLayoutMode.current == ImageLayoutMode.HORIZONTAL_SQUARE && images.size > 1) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        ) {
+            images.forEachIndexed { index, image ->
+                GridImageItem(
+                    image = image,
+                    onClick = { onImageClick(index) },
+                    modifier = Modifier.size(168.dp),
+                )
+            }
+        }
+        return
+    }
+
     when (images.size) {
         1 -> {
             GridImageItem(
@@ -933,57 +970,46 @@ fun FullscreenImageDialog(
         initialPage = initialIndex.coerceIn(0, (images.size - 1).coerceAtLeast(0)),
         pageCount = { images.size },
     )
+    var isCurrentPageZoomed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pagerState.currentPage) {
+        isCurrentPageZoomed = false
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .systemBarsPadding(),
+                .background(Color.Black),
         ) {
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = !isCurrentPageZoomed,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
-                val image = images[page]
-                var isFullsizeLoaded by remember(image.fullsizeUrl) { mutableStateOf(false) }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AsyncImage(
-                        model = image.thumbUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    AsyncImage(
-                        model = image.fullsizeUrl,
-                        contentDescription = image.alt.ifEmpty { null },
-                        contentScale = ContentScale.Fit,
-                        onSuccess = { isFullsizeLoaded = true },
-                        onError = { isFullsizeLoaded = true },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    if (!isFullsizeLoaded) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            modifier = Modifier.size(32.dp),
-                        )
-                    }
-                }
+                ZoomableFullscreenImagePage(
+                    image = images[page],
+                    isCurrentPage = page == pagerState.currentPage,
+                    onZoomChanged = { zoomed ->
+                        if (page == pagerState.currentPage) {
+                            isCurrentPageZoomed = zoomed
+                        }
+                    },
+                    onDismiss = onDismiss,
+                )
             }
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
+                    .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -1019,9 +1045,131 @@ fun FullscreenImageDialog(
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .background(Color.Black.copy(alpha = 0.6f))
+                        .navigationBarsPadding()
                         .padding(16.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ZoomableFullscreenImagePage(
+    image: PostImageUiModel,
+    isCurrentPage: Boolean,
+    onZoomChanged: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var isFullsizeLoaded by remember(image.fullsizeUrl) { mutableStateOf(false) }
+    var scale by remember(image.fullsizeUrl) { mutableFloatStateOf(1f) }
+    var offset by remember(image.fullsizeUrl) { mutableStateOf(Offset.Zero) }
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+
+    LaunchedEffect(isCurrentPage) {
+        if (!isCurrentPage && scale > 1f) {
+            scale = 1f
+            offset = Offset.Zero
+        }
+    }
+
+    LaunchedEffect(scale) {
+        onZoomChanged(scale > 1.01f)
+    }
+
+    fun clampOffset(targetOffset: Offset, targetScale: Float): Offset {
+        if (targetScale <= 1.01f || containerSize == IntSize.Zero) return Offset.Zero
+        val maxX = (containerSize.width * (targetScale - 1f)) / 2f
+        val maxY = (containerSize.height * (targetScale - 1f)) / 2f
+        return Offset(
+            x = targetOffset.x.coerceIn(-maxX, maxX),
+            y = targetOffset.y.coerceIn(-maxY, maxY),
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { containerSize = it }
+            .pointerInput(image.fullsizeUrl) {
+                detectTapGestures(
+                    onTap = { onDismiss() },
+                    onDoubleTap = { tapOffset ->
+                        if (scale > 1.01f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            val targetScale = 2.5f
+                            val centerX = containerSize.width / 2f
+                            val centerY = containerSize.height / 2f
+                            val targetOffset = Offset(
+                                x = (centerX - tapOffset.x) * (targetScale - 1f),
+                                y = (centerY - tapOffset.y) * (targetScale - 1f),
+                            )
+                            scale = targetScale
+                            offset = clampOffset(targetOffset, targetScale)
+                        }
+                    },
+                )
+            }
+            .pointerInput(image.fullsizeUrl) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val pointerCount = event.changes.count { it.pressed }
+                        if (pointerCount >= 2 || scale > 1.01f) {
+                            val zoomChange = event.calculateZoom()
+                            val panChange = event.calculatePan()
+                            val newScale = (scale * zoomChange).coerceIn(1f, 4f)
+                            if (newScale <= 1.01f) {
+                                scale = 1f
+                                offset = Offset.Zero
+                            } else {
+                                scale = newScale
+                                offset = clampOffset(offset + panChange, newScale)
+                            }
+                            event.changes.forEach { change ->
+                                if (change.positionChanged()) {
+                                    change.consume()
+                                }
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = image.thumbUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+            AsyncImage(
+                model = image.fullsizeUrl,
+                contentDescription = image.alt.ifEmpty { null },
+                contentScale = ContentScale.Fit,
+                onSuccess = { isFullsizeLoaded = true },
+                onError = { isFullsizeLoaded = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (!isFullsizeLoaded) {
+            CircularProgressIndicator(
+                color = Color.White,
+                modifier = Modifier.size(32.dp),
+            )
         }
     }
 }
@@ -1239,34 +1387,42 @@ fun FullscreenVideoDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .systemBarsPadding(),
+                .background(Color.Black),
         ) {
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        this.player = player
-                        useController = true
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            IconButton(
-                onClick = onDismiss,
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp),
+                    .fillMaxSize()
+                    .systemBarsPadding(),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_close),
-                    tint = Color.White,
+                AndroidView(
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            this.player = player
+                            useController = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
                 )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                        tint = Color.White,
+                    )
+                }
             }
         }
     }

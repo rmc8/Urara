@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">解除</string>
     <string name="settings_external_media_embeds">外部メディアの埋め込み</string>
     <string name="settings_external_media_embeds_desc">外部メディアリンクのインラインプレビューを表示します</string>
+    <string name="settings_section_image_layout">画像の表示形式</string>
+    <string name="settings_image_layout_grid">グリッド表示（デフォルト）</string>
+    <string name="settings_image_layout_horizontal_square">正方形・横スクロール</string>
     <string name="settings_section_interests">興味・関心</string>
     <string name="settings_clear_cache">キャッシュを削除</string>
     <string name="settings_cache_cleared">キャッシュを削除しました</string>

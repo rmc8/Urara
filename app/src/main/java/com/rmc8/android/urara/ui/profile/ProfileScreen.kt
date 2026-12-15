@@ -1,6 +1,7 @@
 package com.rmc8.android.urara.ui.profile
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -191,6 +192,12 @@ fun ProfileScreen(
                                 isUpdatingFollow = uiState.isUpdatingFollow,
                                 onToggleFollow = viewModel::toggleFollow,
                                 onEditProfileClick = onEditProfileClick,
+                                onBannerClick = { bannerUrl ->
+                                    imageViewerState = listOf(PostImageUiModel(bannerUrl, bannerUrl, "")) to 0
+                                },
+                                onAvatarClick = { avatarUrl ->
+                                    imageViewerState = listOf(PostImageUiModel(avatarUrl, avatarUrl, "")) to 0
+                                },
                                 onFollowersClick = { onFollowersClick(profile.did) },
                                 onFollowingClick = { onFollowingClick(profile.did) },
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
@@ -571,6 +578,8 @@ private fun ProfileHeader(
     isUpdatingFollow: Boolean,
     onToggleFollow: () -> Unit,
     onEditProfileClick: () -> Unit,
+    onBannerClick: (String) -> Unit,
+    onAvatarClick: (String) -> Unit,
     onFollowersClick: () -> Unit,
     onFollowingClick: () -> Unit,
     onLinkClick: (String) -> Unit,
@@ -578,16 +587,24 @@ private fun ProfileHeader(
     onTagClick: (String) -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bannerUrl = profile.banner
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(statusBarTop + 120.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .then(
+                    if (!bannerUrl.isNullOrBlank()) {
+                        Modifier.clickable { onBannerClick(bannerUrl) }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
-            if (!profile.banner.isNullOrBlank()) {
+            if (!bannerUrl.isNullOrBlank()) {
                 AsyncImage(
-                    model = profile.banner,
+                    model = bannerUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -606,16 +623,24 @@ private fun ProfileHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
+                val avatarUrl = profile.avatar
                 Box(
                     modifier = Modifier
                         .offset(y = (-24).dp)
                         .size(64.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                        .then(
+                            if (!avatarUrl.isNullOrBlank()) {
+                                Modifier.clickable { onAvatarClick(avatarUrl) }
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     UserAvatar(
-                        avatarUrl = profile.avatar,
+                        avatarUrl = avatarUrl,
                         size = 64.dp,
                     )
                 }
@@ -678,7 +703,7 @@ private fun ProfileHeader(
                 val isCustomDomain = !profile.handle.endsWith(".bsky.social") && profile.handle.contains(".")
                 if (isCustomDomain) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(6.dp),
                     ) {
                         Row(
@@ -689,13 +714,13 @@ private fun ProfileHeader(
                             Icon(
                                 imageVector = Icons.Outlined.Language,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
                                 text = "@${profile.handle}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     }
@@ -783,7 +808,8 @@ private fun ProfileHeader(
                     validLinks.forEach { link ->
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
                                 .clickable { onLinkClick(link.url) },
