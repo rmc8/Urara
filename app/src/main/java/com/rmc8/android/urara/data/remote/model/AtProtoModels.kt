@@ -71,6 +71,18 @@ data class AuthorProfile(
     val handle: String,
     val displayName: String? = null,
     val avatar: String? = null,
+    val banner: String? = null,
+    val description: String? = null,
+    val followersCount: Int = 0,
+    val followsCount: Int = 0,
+    val postsCount: Int = 0,
+    val viewer: ProfileViewerState? = null,
+)
+
+@Serializable
+data class ProfileViewerState(
+    val following: String? = null,
+    val followedBy: String? = null,
 )
 
 @Serializable
@@ -154,6 +166,13 @@ data class LikeRecord(
 data class RepostRecord(
     @SerialName($$"$type") val type: String = "app.bsky.feed.repost",
     val subject: StrongRef,
+    val createdAt: String,
+)
+
+@Serializable
+data class FollowRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.follow",
+    val subject: String,
     val createdAt: String,
 )
 

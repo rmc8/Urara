@@ -47,6 +47,21 @@
     <string name="reply_control_followers">Seus seguidores</string>
     <string name="reply_control_mentioned">Usuários mencionados</string>
     <string name="reply_control_nobody">Ninguém</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">Início</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_notifications">Notificações</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="tab_coming_soon">Em breve em uma atualização</string>
+    <string name="profile_follow">Seguir</string>
+    <string name="profile_following">Seguindo</string>
+    <string name="profile_follows_you">Segue você</string>
+    <string name="profile_followers_label">seguidores</string>
+    <string name="profile_following_label">seguindo</string>
+    <string name="profile_posts_label">publicações</string>
+    <string name="error_profile_load">Falha ao carregar o perfil.</string>
+    <string name="error_follow_update">Falha ao atualizar o status de seguimento.</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

@@ -9,6 +9,7 @@ import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
+import com.rmc8.android.urara.data.remote.model.FollowRecord
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
@@ -89,6 +90,50 @@ class AtProtoClient @Inject constructor(
                 parameter("actor", actor)
             }
         }
+    }
+
+    suspend fun getAuthorFeed(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getAuthorFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun follow(subjectDid: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            FollowRecord(
+                subject = subjectDid,
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.follow",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun unfollow(followUri: String) {
+        deleteRecord(collection = "app.bsky.graph.follow", recordUri = followUri)
     }
 
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {

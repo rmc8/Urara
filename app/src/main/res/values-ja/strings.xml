@@ -47,6 +47,21 @@
     <string name="reply_control_followers">フォロワー</string>
     <string name="reply_control_mentioned">メンションしたユーザー</string>
     <string name="reply_control_nobody">返信不可</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">ホーム</string>
+    <string name="nav_search">検索</string>
+    <string name="nav_notifications">通知</string>
+    <string name="nav_profile">プロフィール</string>
+    <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
+    <string name="profile_follow">フォロー</string>
+    <string name="profile_following">フォロー中</string>
+    <string name="profile_follows_you">フォローされています</string>
+    <string name="profile_followers_label">フォロワー</string>
+    <string name="profile_following_label">フォロー</string>
+    <string name="profile_posts_label">投稿</string>
+    <string name="error_profile_load">プロフィールの取得に失敗しました</string>
+    <string name="error_follow_update">フォローの更新に失敗しました</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>

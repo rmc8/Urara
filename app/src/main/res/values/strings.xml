@@ -50,6 +50,21 @@
     <string name="reply_control_followers">Your followers</string>
     <string name="reply_control_mentioned">Mentioned users</string>
     <string name="reply_control_nobody">Nobody</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_profile">Profile</string>
+    <string name="tab_coming_soon">Coming in a future update</string>
+    <string name="profile_follow">Follow</string>
+    <string name="profile_following">Following</string>
+    <string name="profile_follows_you">Follows you</string>
+    <string name="profile_followers_label">followers</string>
+    <string name="profile_following_label">following</string>
+    <string name="profile_posts_label">posts</string>
+    <string name="error_profile_load">Failed to load profile.</string>
+    <string name="error_follow_update">Failed to update follow status.</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

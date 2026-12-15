@@ -47,6 +47,21 @@
     <string name="reply_control_followers">Vos abonnés</string>
     <string name="reply_control_mentioned">Comptes mentionnés</string>
     <string name="reply_control_nobody">Personne</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_search">Rechercher</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_profile">Profil</string>
+    <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
+    <string name="profile_follow">Suivre</string>
+    <string name="profile_following">Suivi</string>
+    <string name="profile_follows_you">Vous suit</string>
+    <string name="profile_followers_label">abonnés</string>
+    <string name="profile_following_label">abonnements</string>
+    <string name="profile_posts_label">publications</string>
+    <string name="error_profile_load">Impossible de charger le profil.</string>
+    <string name="error_follow_update">Impossible de mettre à jour l\'abonnement.</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

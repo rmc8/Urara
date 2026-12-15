@@ -77,6 +77,7 @@ fun PostItem(
     onExternalLinkClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onReplyClick: () -> Unit = onPostClick,
+    onAuthorClick: ((String) -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
@@ -111,11 +112,20 @@ fun PostItem(
             }
         }
 
+        val canOpenAuthor = onAuthorClick != null && post.authorDid.isNotBlank()
         Row(modifier = Modifier.fillMaxWidth()) {
-            UserAvatar(
-                avatarUrl = post.authorAvatarUrl,
-                size = 42.dp,
-            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = canOpenAuthor) {
+                        onAuthorClick?.invoke(post.authorDid)
+                    },
+            ) {
+                UserAvatar(
+                    avatarUrl = post.authorAvatarUrl,
+                    size = 42.dp,
+                )
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -126,7 +136,11 @@ fun PostItem(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = canOpenAuthor) {
+                                onAuthorClick?.invoke(post.authorDid)
+                            },
                     ) {
                         Text(
                             text = post.authorDisplayName,

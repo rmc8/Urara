@@ -47,6 +47,21 @@
     <string name="reply_control_followers">내 팔로워</string>
     <string name="reply_control_mentioned">언급된 사용자</string>
     <string name="reply_control_nobody">허용 안 함</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">홈</string>
+    <string name="nav_search">검색</string>
+    <string name="nav_notifications">알림</string>
+    <string name="nav_profile">프로필</string>
+    <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
+    <string name="profile_follow">팔로우</string>
+    <string name="profile_following">팔로잉</string>
+    <string name="profile_follows_you">나를 팔로우함</string>
+    <string name="profile_followers_label">팔로워</string>
+    <string name="profile_following_label">팔로잉</string>
+    <string name="profile_posts_label">게시물</string>
+    <string name="error_profile_load">프로필을 불러오지 못했습니다.</string>
+    <string name="error_follow_update">팔로우 상태를 업데이트하지 못했습니다.</string>
     <string name="error_timeline_load">타임라인을 불러오지 못했습니다.</string>
     <string name="error_post_create">게시에 실패했습니다.</string>
     <string name="error_post_delete">게시물을 삭제하지 못했습니다.</string>

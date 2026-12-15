@@ -58,6 +58,8 @@ import kotlinx.coroutines.launch
 fun TimelineScreen(
     onPostClick: (String) -> Unit,
     onComposeClick: () -> Unit,
+    onAuthorClick: (String) -> Unit = {},
+    bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,6 +129,7 @@ fun TimelineScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+                modifier = Modifier.padding(bottom = bottomBarPadding.calculateBottomPadding()),
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
@@ -141,7 +144,8 @@ fun TimelineScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             if (uiState.isInitialLoading && uiState.posts.isEmpty()) {
                 Box(
@@ -174,6 +178,7 @@ fun TimelineScreen(
                             onExternalLinkClick = { uri ->
                                 runCatching { uriHandler.openUri(uri) }
                             },
+                            onAuthorClick = onAuthorClick,
                             isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                             onDeleteClick = { pendingDeleteUri = post.uri },
                         )

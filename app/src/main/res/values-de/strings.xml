@@ -47,6 +47,21 @@
     <string name="reply_control_followers">Deine Follower</string>
     <string name="reply_control_mentioned">Erwähnte Nutzer</string>
     <string name="reply_control_nobody">Niemand</string>
+
+    <!-- Navigation & Profile -->
+    <string name="nav_home">Start</string>
+    <string name="nav_search">Suche</string>
+    <string name="nav_notifications">Mitteilungen</string>
+    <string name="nav_profile">Profil</string>
+    <string name="tab_coming_soon">Kommt in einem zukünftigen Update</string>
+    <string name="profile_follow">Folgen</string>
+    <string name="profile_following">Gefolgt</string>
+    <string name="profile_follows_you">Folgt dir</string>
+    <string name="profile_followers_label">Follower</string>
+    <string name="profile_following_label">Folgt</string>
+    <string name="profile_posts_label">Beiträge</string>
+    <string name="error_profile_load">Profil konnte nicht geladen werden.</string>
+    <string name="error_follow_update">Follow-Status konnte nicht aktualisiert werden.</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
