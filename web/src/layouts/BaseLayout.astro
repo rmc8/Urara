@@ -204,9 +204,9 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
             </SelectContent>
           </Select>
           <script is:inline>
-            document.addEventListener('starwind-select:change', function (e) {
-              var val = e && e.detail && e.detail.value;
-              if (typeof val === 'string' && val.startsWith('/')) {
+            (function () {
+              function go(val) {
+                if (typeof val !== 'string' || !val.startsWith('/')) return;
                 var isPrivacy = /\/privacy\/?$/.test(window.location.pathname);
                 if (isPrivacy) {
                   var langMatch = val.match(/^\/([a-z]{2})\//);
@@ -215,7 +215,24 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
                   window.location.href = val;
                 }
               }
-            });
+              document.addEventListener('starwind-select:change', function (e) {
+                go(e && e.detail && e.detail.value);
+              });
+              var root = document.getElementById('urara-lang-select');
+              if (root) {
+                root.addEventListener('click', function (e) {
+                  var item = e.target && e.target.closest ? e.target.closest('[data-value]') : null;
+                  if (item) {
+                    go(item.getAttribute('data-value'));
+                  }
+                });
+                root.addEventListener('change', function (e) {
+                  if (e.target && e.target.value) {
+                    go(e.target.value);
+                  }
+                });
+              }
+            })();
           </script>
         </nav>
       </header>
