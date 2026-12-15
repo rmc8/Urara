@@ -734,7 +734,11 @@ class AtProtoClient @Inject constructor(
                 }
             }
         } catch (e: AtProtoException) {
-            if (e.reason == AtProtoErrorReason.HTTP_ERROR) null else throw e
+            if (e.reason == AtProtoErrorReason.HTTP_ERROR || e.statusCode == 400 || e.statusCode == 404) {
+                null
+            } else {
+                throw e
+            }
         }
     }
 
@@ -787,12 +791,28 @@ class AtProtoClient @Inject constructor(
                 reason = AtProtoErrorReason.NO_SESSION,
             )
 
-        var response = block(current)
-        if (response.status == HttpStatusCode.Unauthorized) {
-            val refreshed = refreshSession(current.accessJwt)
-            response = block(refreshed)
+        val response = block(current)
+        if (response.status.isSuccess()) {
+            return decodeSuccess(response)
         }
-        return decodeOrThrow(response)
+        val errorBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+        if (shouldRefreshToken(response.status, errorBody)) {
+            val refreshed = refreshSession(current.accessJwt)
+            val retried = block(refreshed)
+            return decodeOrThrow(retried)
+        }
+        throw buildAtProtoException(response.status.value, errorBody)
+    }
+
+    @PublishedApi
+    internal fun shouldRefreshToken(status: HttpStatusCode, rawBody: String): Boolean {
+        if (status == HttpStatusCode.Unauthorized) return true
+        if (status != HttpStatusCode.BadRequest) return false
+        val apiError = runCatching {
+            json.decodeFromString<AtProtoErrorResponse>(rawBody)
+        }.getOrNull()
+        return apiError?.error.equals("ExpiredToken", ignoreCase = true) ||
+            apiError?.message?.contains("expired", ignoreCase = true) == true
     }
 
     private suspend fun refreshSession(expiredAccessJwt: String): UserSession {
@@ -832,23 +852,32 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    private suspend inline fun <reified T> decodeSuccess(response: HttpResponse): T {
+        return if (T::class == Unit::class) {
+            Unit as T
+        } else {
+            response.body()
+        }
+    }
+
     private suspend inline fun <reified T> decodeOrThrow(response: HttpResponse): T {
         if (response.status.isSuccess()) {
-            return if (T::class == Unit::class) {
-                Unit as T
-            } else {
-                response.body()
-            }
+            return decodeSuccess(response)
         }
         val rawBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+        throw buildAtProtoException(response.status.value, rawBody)
+    }
+
+    @PublishedApi
+    internal fun buildAtProtoException(statusCode: Int, rawBody: String): AtProtoException {
         val apiError = runCatching {
             json.decodeFromString<AtProtoErrorResponse>(rawBody)
         }.getOrNull()
         val apiMessage = apiError?.message ?: apiError?.error
-        throw AtProtoException(
-            message = apiMessage ?: "Network error (${response.status.value})",
+        return AtProtoException(
+            message = apiMessage ?: "Network error ($statusCode)",
             errorCode = apiError?.error,
-            statusCode = response.status.value,
+            statusCode = statusCode,
             reason = if (apiMessage == null) AtProtoErrorReason.HTTP_ERROR else null,
         )
     }

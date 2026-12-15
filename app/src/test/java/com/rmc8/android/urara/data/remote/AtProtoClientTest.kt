@@ -127,4 +127,69 @@ class AtProtoClientTest {
         assertEquals("next-1", results[1].cursor)
         assertEquals("new-access-1", sessionStore.getSession()?.accessJwt)
     }
+
+    @Test
+    fun `concurrent 400 ExpiredToken responses trigger refreshSession only once`() = runTest {
+        val refreshCount = AtomicInteger(0)
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            val authHeader = request.headers[HttpHeaders.Authorization]
+            when {
+                path.endsWith("com.atproto.server.refreshSession") -> {
+                    val count = refreshCount.incrementAndGet()
+                    respond(
+                        content = """
+                            {
+                              "did": "did:plc:123",
+                              "handle": "alice.bsky.social",
+                              "accessJwt": "new-access-$count",
+                              "refreshJwt": "new-refresh-$count"
+                            }
+                        """.trimIndent(),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+                authHeader == "Bearer old-access" -> {
+                    respond(
+                        content = """{"error":"ExpiredToken","message":"Token has expired"}""",
+                        status = HttpStatusCode.BadRequest,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+                else -> {
+                    respond(
+                        content = """{"feed":[],"cursor":"next-400"}""",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+            }
+        }
+
+        val sessionStore = FakeSessionStore(
+            UserSession(
+                did = "did:plc:123",
+                handle = "alice.bsky.social",
+                accessJwt = "old-access",
+                refreshJwt = "old-refresh",
+                serviceUrl = "https://pds.example",
+            ),
+        )
+        val client = AtProtoClient(
+            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            sessionStore = sessionStore,
+            json = json,
+        )
+
+        val results = listOf(
+            async { client.getTimeline() },
+            async { client.getTimeline() },
+        ).awaitAll()
+
+        assertEquals(1, refreshCount.get())
+        assertEquals("next-400", results[0].cursor)
+        assertEquals("next-400", results[1].cursor)
+        assertEquals("new-access-1", sessionStore.getSession()?.accessJwt)
+    }
 }
