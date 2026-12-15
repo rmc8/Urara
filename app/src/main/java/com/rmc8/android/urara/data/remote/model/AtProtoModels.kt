@@ -346,6 +346,35 @@ data class ConvoMember(
 )
 
 @Serializable
+data class GetFollowersResponse(
+    val followers: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class GetFollowsResponse(
+    val follows: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class GetLikesResponse(
+    val likes: List<LikeItem> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class LikeItem(
+    val actor: AuthorProfile,
+)
+
+@Serializable
+data class GetRepostedByResponse(
+    val repostedBy: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
 data class NotificationItem(
     val uri: String,
     val cid: String = "",

@@ -74,6 +74,10 @@
     <string name="standard_site_article">아티클</string>
     <string name="standard_site_publication">퍼블리케이션</string>
     <string name="standard_site_read">읽기</string>
+    <string name="actor_list_followers">팔로워</string>
+    <string name="actor_list_following">팔로잉</string>
+    <string name="actor_list_likes">좋아요한 사용자</string>
+    <string name="actor_list_reposts">재게시한 사용자</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>

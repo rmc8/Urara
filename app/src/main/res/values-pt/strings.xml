@@ -74,6 +74,10 @@
     <string name="standard_site_article">Artigo</string>
     <string name="standard_site_publication">Publicação</string>
     <string name="standard_site_read">Ler</string>
+    <string name="actor_list_followers">Seguidores</string>
+    <string name="actor_list_following">Seguindo</string>
+    <string name="actor_list_likes">Curtido por</string>
+    <string name="actor_list_reposts">Repostado por</string>
     <string name="tab_coming_soon">Em breve em uma atualização</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Seguindo</string>

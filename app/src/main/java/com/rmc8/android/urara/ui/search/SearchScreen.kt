@@ -66,6 +66,7 @@ import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.asString
 
 @Composable
@@ -76,6 +77,7 @@ fun SearchScreen(
     onAuthorClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
     onQuoteClick: (PostUiModel) -> Unit = {},
+    onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -280,6 +282,7 @@ fun SearchScreen(
                                         onQuoteClick = {
                                             onQuoteClick(post)
                                         },
+                                        onCollectionClick = onCollectionClick,
                                         onExternalLinkClick = { uri ->
                                             runCatching { uriHandler.openUri(uri) }
                                         },

@@ -15,9 +15,13 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
+import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
+import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
+import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.ListConvosResponse
@@ -337,6 +341,91 @@ class AtProtoClient @Inject constructor(
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActors") {
                 bearerAuth(session.accessJwt)
                 parameter("q", query)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getListFeed(
+        listUri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getListFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("list", listUri)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getFollowers(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetFollowersResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollowers") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getFollows(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetFollowsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollows") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getLikes(
+        uri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetLikesResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getLikes") {
+                bearerAuth(session.accessJwt)
+                parameter("uri", uri)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getRepostedBy(
+        uri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetRepostedByResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getRepostedBy") {
+                bearerAuth(session.accessJwt)
+                parameter("uri", uri)
                 parameter("limit", limit)
                 if (cursor != null) {
                     parameter("cursor", cursor)

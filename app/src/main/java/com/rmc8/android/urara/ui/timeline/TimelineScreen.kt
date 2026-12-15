@@ -67,6 +67,7 @@ fun TimelineScreen(
     onPostClick: (String) -> Unit,
     onComposeClick: () -> Unit,
     onQuoteClick: (PostUiModel) -> Unit = {},
+    onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     onMenuClick: () -> Unit = {},
@@ -261,6 +262,7 @@ fun TimelineScreen(
                             onQuoteClick = {
                                 onQuoteClick(post)
                             },
+                            onCollectionClick = onCollectionClick,
                             onExternalLinkClick = { uri ->
                                 runCatching { uriHandler.openUri(uri) }
                             },
