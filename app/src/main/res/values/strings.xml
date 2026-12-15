@@ -6,6 +6,7 @@
     <string name="cd_close">Close</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
+    <string name="action_retry">Retry</string>
 
     <!-- Login -->
     <string name="login_subtitle">Sign in with your Bluesky App Password</string>
@@ -69,12 +70,23 @@
     <string name="profile_tab_replies">Replies</string>
     <string name="profile_tab_media">Media</string>
     <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_feeds">Feeds</string>
     <string name="profile_tab_lists">Lists</string>
     <string name="profile_tab_starter_packs">Starter Packs</string>
     <string name="profile_empty_tab">Nothing here yet.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_edit_display_name">Display name</string>
     <string name="profile_edit_bio">Bio</string>
+    <string name="profile_edit_pronouns">Pronouns</string>
+    <string name="profile_edit_pronouns_hint">e.g. she/her, he/him, they/them</string>
+    <string name="profile_edit_links">Links</string>
+    <string name="profile_edit_add_link">Add link</string>
+    <string name="profile_edit_link_title">Label</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">Change banner image</string>
+    <string name="profile_edit_change_avatar">Change avatar image</string>
+    <string name="profile_edit_remove_image">Remove image</string>
+    <string name="profile_edit_invalid_url">Please enter a valid URL.</string>
     <string name="profile_share">Share profile</string>
     <string name="profile_mute">Mute account</string>
     <string name="profile_unmute">Unmute account</string>
@@ -97,6 +109,14 @@
     <string name="notif_interacted">%1$s interacted with you</string>
     <string name="notif_empty">No notifications yet.</string>
     <string name="error_notifications_load">Failed to load notifications.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search posts or users…</string>
+    <string name="search_tab_posts">Posts</string>
+    <string name="search_tab_users">Users</string>
+    <string name="search_empty_prompt">Enter keywords, @handle, or #hashtag</string>
+    <string name="search_no_results">No results found.</string>
+    <string name="error_search_load">Search failed.</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

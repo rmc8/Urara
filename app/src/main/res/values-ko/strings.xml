@@ -4,6 +4,7 @@
     <string name="cd_close">닫기</string>
     <string name="action_cancel">취소</string>
     <string name="action_delete">삭제</string>
+    <string name="action_retry">다시 시도</string>
 
     <!-- Login -->
     <string name="login_subtitle">Bluesky 앱 비밀번호로 로그인</string>
@@ -66,12 +67,23 @@
     <string name="profile_tab_replies">답글</string>
     <string name="profile_tab_media">미디어</string>
     <string name="profile_tab_videos">동영상</string>
+    <string name="profile_tab_feeds">피드</string>
     <string name="profile_tab_lists">리스트</string>
     <string name="profile_tab_starter_packs">스타터 팩</string>
     <string name="profile_empty_tab">아직 아무것도 없습니다.</string>
     <string name="profile_edit">프로필 편집</string>
     <string name="profile_edit_display_name">표시 이름</string>
     <string name="profile_edit_bio">소개</string>
+    <string name="profile_edit_pronouns">대명사</string>
+    <string name="profile_edit_pronouns_hint">예: she/her, he/him, they/them</string>
+    <string name="profile_edit_links">링크</string>
+    <string name="profile_edit_add_link">링크 추가</string>
+    <string name="profile_edit_link_title">라벨</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">배너 이미지 변경</string>
+    <string name="profile_edit_change_avatar">프로필 사진 변경</string>
+    <string name="profile_edit_remove_image">이미지 삭제</string>
+    <string name="profile_edit_invalid_url">올바른 URL을 입력해 주세요.</string>
     <string name="profile_share">프로필 공유</string>
     <string name="profile_mute">계정 뮤트</string>
     <string name="profile_unmute">뮤트 해제</string>
@@ -94,6 +106,14 @@
     <string name="notif_interacted">%1$s 님의 알림</string>
     <string name="notif_empty">아직 알림이 없습니다.</string>
     <string name="error_notifications_load">알림을 불러오지 못했습니다.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">게시물 또는 사용자 검색…</string>
+    <string name="search_tab_posts">게시물</string>
+    <string name="search_tab_users">사용자</string>
+    <string name="search_empty_prompt">키워드, @핸들 또는 #해시태그를 입력하세요</string>
+    <string name="search_no_results">검색 결과가 없습니다.</string>
+    <string name="error_search_load">검색에 실패했습니다.</string>
     <string name="error_timeline_load">타임라인을 불러오지 못했습니다.</string>
     <string name="error_post_create">게시에 실패했습니다.</string>
     <string name="error_post_delete">게시물을 삭제하지 못했습니다.</string>

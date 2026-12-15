@@ -7,6 +7,10 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.GeneratorView
+import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
+import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.ListView
 import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -28,6 +32,7 @@ enum class ProfileTab(val feedFilter: String?) {
     REPLIES("posts_with_replies"),
     MEDIA("posts_with_media"),
     VIDEOS("posts_with_video"),
+    FEEDS(null),
     LISTS(null),
     STARTER_PACKS(null),
 }
@@ -36,6 +41,7 @@ data class ProfileUiState(
     val profile: AuthorProfile? = null,
     val selectedTab: ProfileTab = ProfileTab.POSTS,
     val posts: List<PostUiModel> = emptyList(),
+    val feeds: List<GeneratorView> = emptyList(),
     val lists: List<ListView> = emptyList(),
     val starterPacks: List<StarterPackViewBasic> = emptyList(),
     val currentUserDid: String? = null,
@@ -147,38 +153,25 @@ class ProfileViewModel @Inject constructor(
         runCatching {
             coroutineScope {
                 val profileDeferred = async { atProtoClient.getProfile(actor) }
-                when (tab) {
-                    ProfileTab.LISTS -> {
-                        val listsDeferred = async { atProtoClient.getLists(actor = actor, cursor = cursor) }
-                        Triple(profileDeferred.await(), listsDeferred.await(), null)
-                    }
-                    ProfileTab.STARTER_PACKS -> {
-                        val packsDeferred = async { atProtoClient.getActorStarterPacks(actor = actor, cursor = cursor) }
-                        Triple(profileDeferred.await(), null, packsDeferred.await())
-                    }
-                    else -> {
-                        val feedDeferred = async {
-                            atProtoClient.getAuthorFeed(actor = actor, cursor = cursor, filter = tab.feedFilter)
-                        }
-                        profileDeferred.await() to feedDeferred.await()
+                val tabDeferred = async {
+                    when (tab) {
+                        ProfileTab.FEEDS -> atProtoClient.getActorFeeds(actor = actor, cursor = cursor)
+                        ProfileTab.LISTS -> atProtoClient.getLists(actor = actor, cursor = cursor)
+                        ProfileTab.STARTER_PACKS -> atProtoClient.getActorStarterPacks(actor = actor, cursor = cursor)
+                        else -> atProtoClient.getAuthorFeed(actor = actor, cursor = cursor, filter = tab.feedFilter)
                     }
                 }
+                profileDeferred.await() to tabDeferred.await()
             }
-        }.onSuccess { result ->
-            when (result) {
-                is Triple<*, *, *> -> {
-                    val profile = result.first as AuthorProfile
-                    val listsResp = result.second as? com.rmc8.android.urara.data.remote.model.GetListsResponse
-                    val packsResp = result.third as? com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+        }.onSuccess { (profile, tabResult) ->
+            when (tabResult) {
+                is GetActorFeedsResponse -> {
                     _uiState.update { current ->
                         current.copy(
                             profile = profile,
                             isOwnProfile = current.currentUserDid == profile.did,
-                            lists = listsResp?.let { if (append) current.lists + it.lists else it.lists } ?: current.lists,
-                            starterPacks = packsResp?.let {
-                                if (append) current.starterPacks + it.starterPacks else it.starterPacks
-                            } ?: current.starterPacks,
-                            cursor = listsResp?.cursor ?: packsResp?.cursor,
+                            feeds = if (append) current.feeds + tabResult.feeds else tabResult.feeds,
+                            cursor = tabResult.cursor,
                             isInitialLoading = false,
                             isTabLoading = false,
                             isRefreshing = false,
@@ -187,10 +180,42 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
-                is Pair<*, *> -> {
-                    val profile = result.first as AuthorProfile
-                    val feed = result.second as com.rmc8.android.urara.data.remote.model.TimelineResponse
-                    val mappedPosts = filterPostsForTab(tab, feed.feed.map { it.toUiModel() })
+                is GetListsResponse -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            profile = profile,
+                            isOwnProfile = current.currentUserDid == profile.did,
+                            lists = if (append) current.lists + tabResult.lists else tabResult.lists,
+                            cursor = tabResult.cursor,
+                            isInitialLoading = false,
+                            isTabLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = null,
+                        )
+                    }
+                }
+                is GetActorStarterPacksResponse -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            profile = profile,
+                            isOwnProfile = current.currentUserDid == profile.did,
+                            starterPacks = if (append) {
+                                current.starterPacks + tabResult.starterPacks
+                            } else {
+                                tabResult.starterPacks
+                            },
+                            cursor = tabResult.cursor,
+                            isInitialLoading = false,
+                            isTabLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = null,
+                        )
+                    }
+                }
+                is com.rmc8.android.urara.data.remote.model.TimelineResponse -> {
+                    val mappedPosts = filterPostsForTab(tab, tabResult.feed.map { it.toUiModel() })
                     _uiState.update { current ->
                         val existingUris = current.posts.asSequence().map { it.uri }.toHashSet()
                         current.copy(
@@ -201,7 +226,7 @@ class ProfileViewModel @Inject constructor(
                             } else {
                                 mappedPosts
                             },
-                            cursor = feed.cursor,
+                            cursor = tabResult.cursor,
                             isInitialLoading = false,
                             isTabLoading = false,
                             isRefreshing = false,
@@ -232,13 +257,24 @@ class ProfileViewModel @Inject constructor(
     ) {
         runCatching {
             when (tab) {
+                ProfileTab.FEEDS -> atProtoClient.getActorFeeds(actor = actor, cursor = cursor)
                 ProfileTab.LISTS -> atProtoClient.getLists(actor = actor, cursor = cursor)
                 ProfileTab.STARTER_PACKS -> atProtoClient.getActorStarterPacks(actor = actor, cursor = cursor)
                 else -> atProtoClient.getAuthorFeed(actor = actor, cursor = cursor, filter = tab.feedFilter)
             }
         }.onSuccess { result ->
             when (result) {
-                is com.rmc8.android.urara.data.remote.model.GetListsResponse -> {
+                is GetActorFeedsResponse -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            feeds = if (append) current.feeds + result.feeds else result.feeds,
+                            cursor = result.cursor,
+                            isTabLoading = false,
+                            isLoadingMore = false,
+                        )
+                    }
+                }
+                is GetListsResponse -> {
                     _uiState.update { current ->
                         current.copy(
                             lists = if (append) current.lists + result.lists else result.lists,

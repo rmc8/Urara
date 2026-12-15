@@ -4,6 +4,7 @@
     <string name="cd_close">Fermer</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_delete">Supprimer</string>
+    <string name="action_retry">Réessayer</string>
 
     <!-- Login -->
     <string name="login_subtitle">Connectez-vous avec votre mot de passe d\'application Bluesky</string>
@@ -66,12 +67,23 @@
     <string name="profile_tab_replies">Réponses</string>
     <string name="profile_tab_media">Médias</string>
     <string name="profile_tab_videos">Vidéos</string>
+    <string name="profile_tab_feeds">Fils</string>
     <string name="profile_tab_lists">Listes</string>
     <string name="profile_tab_starter_packs">Packs de démarrage</string>
     <string name="profile_empty_tab">Rien ici pour le moment.</string>
     <string name="profile_edit">Modifier le profil</string>
     <string name="profile_edit_display_name">Nom d\'affichage</string>
     <string name="profile_edit_bio">Bio</string>
+    <string name="profile_edit_pronouns">Pronoms</string>
+    <string name="profile_edit_pronouns_hint">ex. : elle, il, iel</string>
+    <string name="profile_edit_links">Liens</string>
+    <string name="profile_edit_add_link">Ajouter un lien</string>
+    <string name="profile_edit_link_title">Libellé</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">Modifier la bannière</string>
+    <string name="profile_edit_change_avatar">Modifier la photo de profil</string>
+    <string name="profile_edit_remove_image">Supprimer l\'image</string>
+    <string name="profile_edit_invalid_url">Veuillez saisir une URL valide.</string>
     <string name="profile_share">Partager le profil</string>
     <string name="profile_mute">Masquer le compte</string>
     <string name="profile_unmute">Ne plus masquer</string>
@@ -94,6 +106,14 @@
     <string name="notif_interacted">%1$s a interagi avec vous</string>
     <string name="notif_empty">Aucune notification pour le moment.</string>
     <string name="error_notifications_load">Impossible de charger les notifications.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Rechercher des publications ou comptes…</string>
+    <string name="search_tab_posts">Publications</string>
+    <string name="search_tab_users">Utilisateurs</string>
+    <string name="search_empty_prompt">Saisissez des mots-clés, @identifiant ou #hashtag</string>
+    <string name="search_no_results">Aucun résultat trouvé.</string>
+    <string name="error_search_load">Échec de la recherche.</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

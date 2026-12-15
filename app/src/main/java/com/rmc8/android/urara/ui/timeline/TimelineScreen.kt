@@ -47,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
+import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
@@ -59,6 +60,7 @@ fun TimelineScreen(
     onPostClick: (String) -> Unit,
     onComposeClick: () -> Unit,
     onAuthorClick: (String) -> Unit = {},
+    onTagClick: (String) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
@@ -155,6 +157,16 @@ fun TimelineScreen(
                 ) {
                     CircularProgressIndicator()
                 }
+            } else if (uiState.posts.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyWithRetryState(
+                        message = stringResource(R.string.profile_empty_tab),
+                        onRetry = viewModel::loadInitial,
+                    )
+                }
             } else {
                 LazyColumn(
                     state = listState,
@@ -180,6 +192,7 @@ fun TimelineScreen(
                                 runCatching { uriHandler.openUri(uri) }
                             },
                             onAuthorClick = onAuthorClick,
+                            onTagClick = onTagClick,
                             isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                             onDeleteClick = { pendingDeleteUri = post.uri },
                         )

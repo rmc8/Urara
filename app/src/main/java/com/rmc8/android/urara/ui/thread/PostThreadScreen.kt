@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -61,6 +62,7 @@ fun PostThreadScreen(
     onBackClick: () -> Unit,
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit = {},
+    onTagClick: (String) -> Unit = {},
     viewModel: PostThreadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -140,11 +142,11 @@ fun PostThreadScreen(
                     bottom = innerPadding.calculateBottomPadding() + 16.dp,
                 ),
             ) {
-                items(
+                itemsIndexed(
                     items = uiState.parents,
-                    key = { "parent_${it.uri}" },
-                    contentType = { it.contentType },
-                ) { parent ->
+                    key = { _, it -> "parent_${it.uri}" },
+                    contentType = { _, it -> it.contentType },
+                ) { index, parent ->
                     PostItem(
                         post = parent,
                         onPostClick = { onPostClick(parent.uri) },
@@ -153,12 +155,11 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
+                        onTagClick = onTagClick,
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == parent.authorDid,
                         onDeleteClick = { pendingDeleteUri = parent.uri },
-                    )
-                    HorizontalDivider(
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        showTopThreadLine = index > 0,
+                        showBottomThreadLine = true,
                     )
                 }
 
@@ -174,9 +175,11 @@ fun PostThreadScreen(
                                 onImageClick = { images, index -> imageViewerState = images to index },
                                 onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                                 onAuthorClick = onAuthorClick,
+                                onTagClick = onTagClick,
                                 isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == focus.authorDid,
                                 onDeleteClick = { pendingDeleteUri = focus.uri },
                                 isFocused = true,
+                                showTopThreadLine = uiState.parents.isNotEmpty(),
                             )
                         }
                         HorizontalDivider(
@@ -199,6 +202,7 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
+                        onTagClick = onTagClick,
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == reply.authorDid,
                         onDeleteClick = { pendingDeleteUri = reply.uri },
                     )

@@ -4,6 +4,7 @@
     <string name="cd_close">Cerrar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_delete">Eliminar</string>
+    <string name="action_retry">Reintentar</string>
 
     <!-- Login -->
     <string name="login_subtitle">Inicia sesión con tu contraseña de aplicación de Bluesky</string>
@@ -66,12 +67,23 @@
     <string name="profile_tab_replies">Respuestas</string>
     <string name="profile_tab_media">Multimedia</string>
     <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_feeds">Feeds</string>
     <string name="profile_tab_lists">Listas</string>
     <string name="profile_tab_starter_packs">Paquetes de inicio</string>
     <string name="profile_empty_tab">Aún no hay nada aquí.</string>
     <string name="profile_edit">Editar perfil</string>
     <string name="profile_edit_display_name">Nombre visible</string>
     <string name="profile_edit_bio">Biografía</string>
+    <string name="profile_edit_pronouns">Pronombres</string>
+    <string name="profile_edit_pronouns_hint">p. ej., ella, él, elle</string>
+    <string name="profile_edit_links">Enlaces</string>
+    <string name="profile_edit_add_link">Añadir enlace</string>
+    <string name="profile_edit_link_title">Etiqueta</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">Cambiar imagen de cabecera</string>
+    <string name="profile_edit_change_avatar">Cambiar imagen de perfil</string>
+    <string name="profile_edit_remove_image">Eliminar imagen</string>
+    <string name="profile_edit_invalid_url">Introduce una URL válida.</string>
     <string name="profile_share">Compartir perfil</string>
     <string name="profile_mute">Silenciar cuenta</string>
     <string name="profile_unmute">Dejar de silenciar</string>
@@ -94,6 +106,14 @@
     <string name="notif_interacted">%1$s interactuó contigo</string>
     <string name="notif_empty">Aún no hay notificaciones.</string>
     <string name="error_notifications_load">No se pudieron cargar las notificaciones.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Buscar publicaciones o usuarios…</string>
+    <string name="search_tab_posts">Publicaciones</string>
+    <string name="search_tab_users">Usuarios</string>
+    <string name="search_empty_prompt">Introduce palabras clave, @usuario o #hashtag</string>
+    <string name="search_no_results">No se encontraron resultados.</string>
+    <string name="error_search_load">Error en la búsqueda.</string>
     <string name="error_timeline_load">No se pudo cargar la cronología.</string>
     <string name="error_post_create">No se pudo publicar.</string>
     <string name="error_post_delete">No se pudo eliminar la publicación.</string>

@@ -30,10 +30,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircleFilled
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Groups
@@ -104,6 +104,8 @@ fun ProfileScreen(
     onBackClick: () -> Unit,
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
+    onTagClick: (String) -> Unit = {},
+    onEditProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -115,7 +117,6 @@ fun ProfileScreen(
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
-    var showEditProfileDialog by remember { mutableStateOf(false) }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -174,10 +175,11 @@ fun ProfileScreen(
                                 isOwnProfile = uiState.isOwnProfile,
                                 isUpdatingFollow = uiState.isUpdatingFollow,
                                 onToggleFollow = viewModel::toggleFollow,
-                                onEditProfileClick = { showEditProfileDialog = true },
+                                onEditProfileClick = onEditProfileClick,
                                 onStatClick = viewModel::notifyComingSoon,
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
                                 onMentionClick = onAuthorClick,
+                                onTagClick = onTagClick,
                             )
                         }
                         item(key = "profile_tabs") {
@@ -233,6 +235,21 @@ fun ProfileScreen(
                                     }
                                 }
                             }
+                            ProfileTab.FEEDS -> {
+                                if (uiState.feeds.isEmpty()) {
+                                    item(key = "profile_empty_feeds") { ProfileEmptyTabState() }
+                                } else {
+                                    items(uiState.feeds, key = { it.uri }) { feed ->
+                                        ProfileCollectionRow(
+                                            title = feed.displayName,
+                                            description = feed.description,
+                                            avatarUrl = feed.avatar,
+                                            fallbackIcon = Icons.Default.RssFeed,
+                                            count = feed.likeCount,
+                                        )
+                                    }
+                                }
+                            }
                             ProfileTab.LISTS -> {
                                 if (uiState.lists.isEmpty()) {
                                     item(key = "profile_empty_lists") { ProfileEmptyTabState() }
@@ -283,6 +300,7 @@ fun ProfileScreen(
                                             },
                                             onExternalLinkClick = { url -> uriHandler.openUri(url) },
                                             onAuthorClick = onAuthorClick,
+                                            onTagClick = onTagClick,
                                             isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
                                             onDeleteClick = { pendingDeleteUri = post.uri },
                                         )
@@ -379,7 +397,14 @@ fun ProfileScreen(
                                         text = { Text(stringResource(R.string.profile_edit)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            showEditProfileDialog = true
+                                            onEditProfileClick()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.cd_sign_out)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.logout()
                                         },
                                     )
                                 } else {
@@ -436,21 +461,6 @@ fun ProfileScreen(
                             }
                         }
                     }
-                    if (!showBackButton && uiState.isOwnProfile) {
-                        IconButton(
-                            onClick = viewModel::logout,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = stringResource(R.string.cd_sign_out),
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -475,19 +485,6 @@ fun ProfileScreen(
             onDismiss = { pendingDeleteUri = null },
         )
     }
-
-    val editingProfile = uiState.profile
-    if (showEditProfileDialog && editingProfile != null) {
-        EditProfileDialog(
-            initialDisplayName = editingProfile.displayName.orEmpty(),
-            initialBio = editingProfile.description.orEmpty(),
-            onDismiss = { showEditProfileDialog = false },
-            onSave = { _, _ ->
-                showEditProfileDialog = false
-                viewModel.notifyComingSoon()
-            },
-        )
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -501,6 +498,7 @@ private fun ProfileHeader(
     onStatClick: () -> Unit,
     onLinkClick: (String) -> Unit,
     onMentionClick: (String) -> Unit,
+    onTagClick: (String) -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -687,7 +685,7 @@ private fun ProfileHeader(
                 val accentColor = MaterialTheme.colorScheme.primary
                 val annotatedBio = remember(bio, accentColor) {
                     val facets = RichTextFacetBuilder.buildSyncFacets(bio)
-                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick)
+                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick, onTagClick = onTagClick)
                 }
                 Text(
                     text = annotatedBio,
@@ -798,6 +796,7 @@ private fun ProfileTabsBar(
                 ProfileTab.REPLIES -> R.string.profile_tab_replies
                 ProfileTab.MEDIA -> R.string.profile_tab_media
                 ProfileTab.VIDEOS -> R.string.profile_tab_videos
+                ProfileTab.FEEDS -> R.string.profile_tab_feeds
                 ProfileTab.LISTS -> R.string.profile_tab_lists
                 ProfileTab.STARTER_PACKS -> R.string.profile_tab_starter_packs
             }
@@ -998,49 +997,4 @@ private fun ProfileCollectionRow(
             color = MaterialTheme.colorScheme.outlineVariant,
         )
     }
-}
-
-@Composable
-private fun EditProfileDialog(
-    initialDisplayName: String,
-    initialBio: String,
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
-) {
-    var displayName by remember(initialDisplayName) { mutableStateOf(initialDisplayName) }
-    var bio by remember(initialBio) { mutableStateOf(initialBio) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profile_edit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = displayName,
-                    onValueChange = { if (it.length <= 64) displayName = it },
-                    label = { Text(stringResource(R.string.profile_edit_display_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = bio,
-                    onValueChange = { if (it.length <= 256) bio = it },
-                    label = { Text(stringResource(R.string.profile_edit_bio)) },
-                    minLines = 3,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(displayName, bio) }) {
-                Text(stringResource(R.string.composer_alt_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
 }

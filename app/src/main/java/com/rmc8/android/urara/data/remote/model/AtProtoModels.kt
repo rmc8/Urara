@@ -90,6 +90,12 @@ data class ProfileLink(
     val icon: String? = null,
 )
 
+data class ProfileLinkUpdate(
+    val existingUri: String? = null,
+    val url: String,
+    val title: String,
+)
+
 @Serializable
 data class VerificationState(
     val verifiedStatus: String? = null,
@@ -152,6 +158,22 @@ data class CreateRecordRequest(
 data class CreateRecordResponse(
     val uri: String,
     val cid: String,
+)
+
+@Serializable
+data class GetRecordResponse(
+    val uri: String,
+    val cid: String? = null,
+    val value: JsonObject,
+)
+
+@Serializable
+data class PutRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String,
+    val record: JsonObject,
+    val swapRecord: String? = null,
 )
 
 @Serializable
@@ -233,6 +255,23 @@ data class GetListsResponse(
 )
 
 @Serializable
+data class GetActorFeedsResponse(
+    val feeds: List<GeneratorView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class GeneratorView(
+    val uri: String,
+    val cid: String = "",
+    val did: String = "",
+    val displayName: String = "",
+    val description: String? = null,
+    val avatar: String? = null,
+    val likeCount: Int? = null,
+)
+
+@Serializable
 data class ListView(
     val uri: String,
     val cid: String = "",
@@ -291,6 +330,18 @@ data class UnreadCountResponse(
 @Serializable
 data class UpdateSeenRequest(
     val seenAt: String,
+)
+
+@Serializable
+data class SearchPostsResponse(
+    val posts: List<PostView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class SearchActorsResponse(
+    val actors: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
 )
 
 @Serializable
