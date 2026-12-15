@@ -82,7 +82,6 @@ class ChatConvoViewModelTest {
         )
 
         val loaded = viewModel.uiState.first { !it.isLoading }
-        testScheduler.advanceUntilIdle()
         assertTrue(markedReadCalled)
         assertEquals(listOf("First", "Second"), loaded.messages.map { it.text })
 

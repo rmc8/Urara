@@ -61,11 +61,11 @@ class ChatConvoViewModel @Inject constructor(
                 atProtoClient.getConvoMessages(convoId)
             }.onSuccess { response ->
                 val parsed = response.messages.mapNotNull(::parseMessage).reversed()
-                _uiState.update { it.copy(messages = parsed, isLoading = false) }
                 val latestId = parsed.lastOrNull()?.id
                 if (latestId != null) {
                     runCatching { atProtoClient.markConvoRead(convoId, latestId) }
                 }
+                _uiState.update { it.copy(messages = parsed, isLoading = false) }
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
