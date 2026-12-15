@@ -62,6 +62,13 @@
     <string name="profile_posts_label">投稿</string>
     <string name="error_profile_load">プロフィールの取得に失敗しました</string>
     <string name="error_follow_update">フォローの更新に失敗しました</string>
+    <string name="profile_tab_posts">投稿</string>
+    <string name="profile_tab_replies">返信</string>
+    <string name="profile_tab_media">メディア</string>
+    <string name="profile_tab_videos">ビデオ</string>
+    <string name="profile_tab_lists">リスト</string>
+    <string name="profile_tab_starter_packs">スターターパック</string>
+    <string name="profile_empty_tab">まだ何もありません</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>

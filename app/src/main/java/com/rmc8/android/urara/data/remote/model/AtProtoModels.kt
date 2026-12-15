@@ -197,6 +197,44 @@ enum class ReplyRestriction {
 }
 
 @Serializable
+data class GetListsResponse(
+    val lists: List<ListView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class ListView(
+    val uri: String,
+    val cid: String = "",
+    val name: String = "",
+    val purpose: String = "",
+    val description: String? = null,
+    val avatar: String? = null,
+    val listItemCount: Int? = null,
+)
+
+@Serializable
+data class GetActorStarterPacksResponse(
+    val starterPacks: List<StarterPackViewBasic> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class StarterPackViewBasic(
+    val uri: String,
+    val cid: String = "",
+    val record: StarterPackRecord = StarterPackRecord(),
+    val listItemCount: Int? = null,
+    val joinedAllTimeCount: Int? = null,
+)
+
+@Serializable
+data class StarterPackRecord(
+    val name: String = "",
+    val description: String? = null,
+)
+
+@Serializable
 data class ResolveHandleResponse(
     val did: String,
 )

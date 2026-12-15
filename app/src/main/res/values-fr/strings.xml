@@ -62,6 +62,13 @@
     <string name="profile_posts_label">publications</string>
     <string name="error_profile_load">Impossible de charger le profil.</string>
     <string name="error_follow_update">Impossible de mettre à jour l\'abonnement.</string>
+    <string name="profile_tab_posts">Publications</string>
+    <string name="profile_tab_replies">Réponses</string>
+    <string name="profile_tab_media">Médias</string>
+    <string name="profile_tab_videos">Vidéos</string>
+    <string name="profile_tab_lists">Listes</string>
+    <string name="profile_tab_starter_packs">Packs de démarrage</string>
+    <string name="profile_empty_tab">Rien ici pour le moment.</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

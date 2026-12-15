@@ -62,6 +62,13 @@
     <string name="profile_posts_label">Beiträge</string>
     <string name="error_profile_load">Profil konnte nicht geladen werden.</string>
     <string name="error_follow_update">Follow-Status konnte nicht aktualisiert werden.</string>
+    <string name="profile_tab_posts">Beiträge</string>
+    <string name="profile_tab_replies">Antworten</string>
+    <string name="profile_tab_media">Medien</string>
+    <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_lists">Listen</string>
+    <string name="profile_tab_starter_packs">Starter-Pakete</string>
+    <string name="profile_empty_tab">Noch nichts vorhanden.</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>

@@ -62,6 +62,13 @@
     <string name="profile_posts_label">publicações</string>
     <string name="error_profile_load">Falha ao carregar o perfil.</string>
     <string name="error_follow_update">Falha ao atualizar o status de seguimento.</string>
+    <string name="profile_tab_posts">Publicações</string>
+    <string name="profile_tab_replies">Respostas</string>
+    <string name="profile_tab_media">Mídia</string>
+    <string name="profile_tab_videos">Vídeos</string>
+    <string name="profile_tab_lists">Listas</string>
+    <string name="profile_tab_starter_packs">Pacotes iniciais</string>
+    <string name="profile_empty_tab">Nada aqui ainda.</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

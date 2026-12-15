@@ -10,6 +10,8 @@ import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
+import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
@@ -96,9 +98,47 @@ class AtProtoClient @Inject constructor(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
+        filter: String? = null,
     ): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getAuthorFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (filter != null) {
+                    parameter("filter", filter)
+                }
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getLists(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetListsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getLists") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getActorStarterPacks(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetActorStarterPacksResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getActorStarterPacks") {
                 bearerAuth(session.accessJwt)
                 parameter("actor", actor)
                 parameter("limit", limit)

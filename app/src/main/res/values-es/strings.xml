@@ -62,6 +62,13 @@
     <string name="profile_posts_label">publicaciones</string>
     <string name="error_profile_load">No se pudo cargar el perfil.</string>
     <string name="error_follow_update">No se pudo actualizar el seguimiento.</string>
+    <string name="profile_tab_posts">Publicaciones</string>
+    <string name="profile_tab_replies">Respuestas</string>
+    <string name="profile_tab_media">Multimedia</string>
+    <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_lists">Listas</string>
+    <string name="profile_tab_starter_packs">Paquetes de inicio</string>
+    <string name="profile_empty_tab">Aún no hay nada aquí.</string>
     <string name="error_timeline_load">No se pudo cargar la cronología.</string>
     <string name="error_post_create">No se pudo publicar.</string>
     <string name="error_post_delete">No se pudo eliminar la publicación.</string>

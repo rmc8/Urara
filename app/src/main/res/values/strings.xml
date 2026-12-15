@@ -65,6 +65,13 @@
     <string name="profile_posts_label">posts</string>
     <string name="error_profile_load">Failed to load profile.</string>
     <string name="error_follow_update">Failed to update follow status.</string>
+    <string name="profile_tab_posts">Posts</string>
+    <string name="profile_tab_replies">Replies</string>
+    <string name="profile_tab_media">Media</string>
+    <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_lists">Lists</string>
+    <string name="profile_tab_starter_packs">Starter Packs</string>
+    <string name="profile_empty_tab">Nothing here yet.</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

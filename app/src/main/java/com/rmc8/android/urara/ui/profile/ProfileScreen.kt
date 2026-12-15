@@ -30,10 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -59,11 +62,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.ListView
+import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
+import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -179,36 +185,77 @@ fun ProfileScreen(
                                 isUpdatingFollow = uiState.isUpdatingFollow,
                                 onToggleFollow = viewModel::toggleFollow,
                             )
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
+                        }
+                        item(key = "profile_tabs") {
+                            ProfileTabsBar(
+                                selectedTab = uiState.selectedTab,
+                                onSelectTab = viewModel::selectTab,
                             )
                         }
                     }
 
-                    items(
-                        items = uiState.posts,
-                        key = { "${it.uri}_${it.repostedBy.orEmpty()}" },
-                        contentType = { it.contentType },
-                    ) { post ->
-                        PostItem(
-                            post = post,
-                            onPostClick = { onPostClick(post.uri) },
-                            onReplyClick = { onPostClick(post.uri) },
-                            onLikeClick = { viewModel.toggleLike(post) },
-                            onRepostClick = { viewModel.toggleRepost(post) },
-                            onImageClick = { images, index ->
-                                imageViewerState = images to index
-                            },
-                            onExternalLinkClick = { url -> uriHandler.openUri(url) },
-                            onAuthorClick = onAuthorClick,
-                            isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
-                            onDeleteClick = { pendingDeleteUri = post.uri },
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                    if (uiState.isTabLoading) {
+                        item(key = "profile_tab_loading") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    } else {
+                        when (uiState.selectedTab) {
+                            ProfileTab.LISTS -> {
+                                if (uiState.lists.isEmpty()) {
+                                    item(key = "profile_empty_lists") { ProfileEmptyTabState() }
+                                } else {
+                                    items(uiState.lists, key = { it.uri }) { list ->
+                                        ProfileListCard(list = list)
+                                    }
+                                }
+                            }
+                            ProfileTab.STARTER_PACKS -> {
+                                if (uiState.starterPacks.isEmpty()) {
+                                    item(key = "profile_empty_packs") { ProfileEmptyTabState() }
+                                } else {
+                                    items(uiState.starterPacks, key = { it.uri }) { pack ->
+                                        ProfileStarterPackCard(pack = pack)
+                                    }
+                                }
+                            }
+                            else -> {
+                                if (uiState.posts.isEmpty()) {
+                                    item(key = "profile_empty_posts") { ProfileEmptyTabState() }
+                                } else {
+                                    items(
+                                        items = uiState.posts,
+                                        key = { "${uiState.selectedTab.name}_${it.uri}_${it.repostedBy.orEmpty()}" },
+                                        contentType = { it.contentType },
+                                    ) { post ->
+                                        PostItem(
+                                            post = post,
+                                            onPostClick = { onPostClick(post.uri) },
+                                            onReplyClick = { onPostClick(post.uri) },
+                                            onLikeClick = { viewModel.toggleLike(post) },
+                                            onRepostClick = { viewModel.toggleRepost(post) },
+                                            onImageClick = { images, index ->
+                                                imageViewerState = images to index
+                                            },
+                                            onExternalLinkClick = { url -> uriHandler.openUri(url) },
+                                            onAuthorClick = onAuthorClick,
+                                            isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
+                                            onDeleteClick = { pendingDeleteUri = post.uri },
+                                        )
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     if (uiState.isLoadingMore) {
@@ -376,7 +423,7 @@ private fun StatText(count: Int, label: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "$count",
+            text = CountFormatter.formatCompact(count),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -385,5 +432,112 @@ private fun StatText(count: Int, label: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun ProfileTabsBar(
+    selectedTab: ProfileTab,
+    onSelectTab: (ProfileTab) -> Unit,
+) {
+    PrimaryScrollableTabRow(
+        selectedTabIndex = selectedTab.ordinal,
+        edgePadding = 12.dp,
+    ) {
+        ProfileTab.entries.forEach { tab ->
+            val labelRes = when (tab) {
+                ProfileTab.POSTS -> R.string.profile_tab_posts
+                ProfileTab.REPLIES -> R.string.profile_tab_replies
+                ProfileTab.MEDIA -> R.string.profile_tab_media
+                ProfileTab.VIDEOS -> R.string.profile_tab_videos
+                ProfileTab.LISTS -> R.string.profile_tab_lists
+                ProfileTab.STARTER_PACKS -> R.string.profile_tab_starter_packs
+            }
+            Tab(
+                selected = tab == selectedTab,
+                onClick = { onSelectTab(tab) },
+                text = { Text(stringResource(labelRes), maxLines = 1) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileEmptyTabState() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.profile_empty_tab),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ProfileListCard(list: ListView) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = list.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!list.description.isNullOrBlank()) {
+                Text(
+                    text = list.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStarterPackCard(pack: StarterPackViewBasic) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = pack.record.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!pack.record.description.isNullOrBlank()) {
+                Text(
+                    text = pack.record.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
