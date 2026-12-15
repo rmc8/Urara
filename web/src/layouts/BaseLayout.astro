@@ -2,17 +2,31 @@
 import "@/styles/starwind.css";
 import { ThemeToggle } from '@/components/starwind/theme-toggle';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/starwind/select';
+import { SUPPORTED_LOCALES, type Locale } from '@/i18n/translations';
 interface Props {
   title: string;
   description?: string;
-  lang?: string;
+  lang?: Locale;
 }
 
 const {
   title,
-  description = 'Urara — AT Protocol をシンプルかつ軽快に使える Android クライアント',
-  lang = 'ja',
+  description = 'Open-source AT Protocol client for Android',
+  lang = 'en',
 } = Astro.props;
+
+const NAV_LABELS: Record<Locale, { home: string; privacy: string }> = {
+  en: { home: 'Home', privacy: 'Privacy' },
+  ja: { home: 'ホーム', privacy: 'プライバシー' },
+  de: { home: 'Start', privacy: 'Datenschutz' },
+  es: { home: 'Inicio', privacy: 'Privacidad' },
+  fr: { home: 'Accueil', privacy: 'Confidentialité' },
+  ko: { home: '홈', privacy: '개인정보' },
+  pt: { home: 'Início', privacy: 'Privacidade' },
+};
+const navCopy = NAV_LABELS[lang] ?? NAV_LABELS.en;
+const homeHref = lang === 'en' ? '/?lang=en' : `/${lang}/`;
+const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
 ---
 
 <!doctype html>
@@ -170,9 +184,9 @@ const {
           <span>Urara</span>
         </a>
         <nav class="site-nav" aria-label="メインナビゲーション">
-          <a href="/">ホーム</a>
+          <a href={homeHref}>{navCopy.home}</a>
           <a href="/blog/">Blog</a>
-          <a href="/privacy">プライバシー</a>
+          <a href={privacyHref}>{navCopy.privacy}</a>
           <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub</a>
           <ThemeToggle class="h-9 w-9 border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800" />
           <Select id="urara-lang-select" class="w-32">

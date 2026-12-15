@@ -11,7 +11,7 @@ const { lang } = Astro.props;
 const copy = HOME_COPY[lang];
 ---
 
-<BaseLayout title={copy.metaTitle}>
+<BaseLayout title={copy.metaTitle} lang={lang}>
   {lang === 'en' && (
     <script is:inline>
       (function () {
