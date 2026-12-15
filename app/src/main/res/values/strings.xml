@@ -340,4 +340,26 @@
     <string name="sign_out_confirm_title">Sign out?</string>
     <string name="sign_out_confirm_message">You will be signed out of your active session.</string>
     <string name="notif_and_others">%1$s and %2$d others</string>
+    <string name="notif_tab_all">All</string>
+    <string name="notif_tab_mentions">Mentions</string>
+    <string name="drawer_bookmarks">Bookmarks</string>
+    <string name="bookmarks_empty">No bookmarked posts yet</string>
+    <string name="bookmark_added">Bookmarked</string>
+    <string name="bookmark_removed">Removed from bookmarks</string>
+    <string name="post_menu_bookmark">Bookmark</string>
+    <string name="post_menu_remove_bookmark">Remove bookmark</string>
+    <string name="post_menu_report">Report post</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_violation">Rule violation</string>
+    <string name="report_reason_misleading">Misleading</string>
+    <string name="report_reason_sexual">Sexual content</string>
+    <string name="report_reason_rude">Harassment / Rude</string>
+    <string name="report_reason_other">Other</string>
+    <string name="report_note_label">Details (optional)</string>
+    <string name="report_submit">Submit report</string>
+    <string name="report_submitted">Report submitted</string>
+    <string name="composer_save_draft">Save draft</string>
+    <string name="composer_draft_saved">Draft saved</string>
+    <string name="composer_drafts_count">Drafts (%1$d)</string>
+    <string name="composer_drafts_title">Drafts</string>
 </resources>

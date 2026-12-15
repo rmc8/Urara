@@ -55,6 +55,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,6 +101,15 @@ import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 
 val LocalHideReactionCounts = compositionLocalOf { false }
+
+data class PostExtraActions(
+    val bookmarkedUris: Set<String> = emptySet(),
+    val onToggleBookmark: ((PostUiModel) -> Unit)? = null,
+    val onReportPost: ((PostUiModel) -> Unit)? = null,
+)
+
+val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
+val LocalAccountReportAction = compositionLocalOf<((did: String, reasonType: String, note: String) -> Unit)?> { null }
 
 @Composable
 fun PostItem(
@@ -444,6 +455,8 @@ fun PostItem(
                     )
                     var showMoreMenu by remember { mutableStateOf(false) }
                     val context = LocalContext.current
+                    val extraActions = LocalPostExtraActions.current
+                    val isBookmarked = post.uri in extraActions.bookmarkedUris
                     Box {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -494,6 +507,34 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         onQuoteClick()
+                                    },
+                                )
+                            }
+                            if (extraActions.onToggleBookmark != null) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                if (isBookmarked) {
+                                                    R.string.post_menu_remove_bookmark
+                                                } else {
+                                                    R.string.post_menu_bookmark
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onToggleBookmark.invoke(post)
+                                    },
+                                )
+                            }
+                            if (!isOwnPost && extraActions.onReportPost != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_report)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onReportPost.invoke(post)
                                     },
                                 )
                             }
@@ -1229,4 +1270,65 @@ fun FullscreenVideoDialog(
             }
         }
     }
+}
+
+@Composable
+fun ReportReasonDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onSubmit: (reasonType: String, note: String) -> Unit,
+) {
+    val reasons = listOf(
+        "com.atproto.moderation.defs#reasonSpam" to stringResource(R.string.report_reason_spam),
+        "com.atproto.moderation.defs#reasonViolation" to stringResource(R.string.report_reason_violation),
+        "com.atproto.moderation.defs#reasonMisleading" to stringResource(R.string.report_reason_misleading),
+        "com.atproto.moderation.defs#reasonSexual" to stringResource(R.string.report_reason_sexual),
+        "com.atproto.moderation.defs#reasonRude" to stringResource(R.string.report_reason_rude),
+        "com.atproto.moderation.defs#reasonOther" to stringResource(R.string.report_reason_other),
+    )
+    var selectedReason by remember { mutableStateOf(reasons.first().first) }
+    var note by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                reasons.forEach { (key, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedReason = key }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = selectedReason == key,
+                            onClick = null,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.report_note_label)) },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSubmit(selectedReason, note.trim()) }) {
+                Text(stringResource(R.string.report_submit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }

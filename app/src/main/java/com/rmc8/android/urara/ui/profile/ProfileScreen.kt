@@ -90,7 +90,9 @@ import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
+import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.components.ReportReasonDialog
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -126,6 +128,9 @@ fun ProfileScreen(
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
+    var pendingReportAccountDid by remember { mutableStateOf<String?>(null) }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+    val accountReportAction = LocalAccountReportAction.current
     var showOverflowMenu by remember { mutableStateOf(false) }
 
     val shouldLoadMore by remember {
@@ -422,7 +427,7 @@ fun ProfileScreen(
                                         text = { Text(stringResource(R.string.cd_sign_out)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            viewModel.logout()
+                                            showSignOutConfirm = true
                                         },
                                     )
                                 } else {
@@ -452,6 +457,13 @@ fun ProfileScreen(
                                         onClick = {
                                             showOverflowMenu = false
                                             viewModel.toggleBlock()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_report)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            pendingReportAccountDid = activeProfile.did
                                         },
                                     )
                                     DropdownMenuItem(
@@ -509,6 +521,44 @@ fun ProfileScreen(
                 viewModel.deletePost(deleteTarget)
             },
             onDismiss = { pendingDeleteUri = null },
+        )
+    }
+
+    val reportDid = pendingReportAccountDid
+    if (reportDid != null && accountReportAction != null) {
+        ReportReasonDialog(
+            title = stringResource(R.string.profile_report),
+            onDismiss = { pendingReportAccountDid = null },
+            onSubmit = { reasonType, note ->
+                pendingReportAccountDid = null
+                accountReportAction(reportDid, reasonType, note)
+            },
+        )
+    }
+
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            title = { Text(stringResource(R.string.sign_out_confirm_title)) },
+            text = { Text(stringResource(R.string.sign_out_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSignOutConfirm = false
+                        viewModel.logout()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.cd_sign_out),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 }

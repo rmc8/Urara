@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -35,8 +37,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -44,7 +48,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,9 +79,29 @@ fun NotificationsScreen(
     viewModel: NotificationsViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val allListState = rememberLazyListState()
+    val mentionsListState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = listOf(
+        stringResource(R.string.notif_tab_all),
+        stringResource(R.string.notif_tab_mentions),
+    )
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab,
+        pageCount = { tabs.size },
+    )
+    LaunchedEffect(selectedTab) {
+        if (pagerState.currentPage != selectedTab) {
+            pagerState.animateScrollToPage(selectedTab)
+        }
+    }
+    LaunchedEffect(pagerState.settledPage) {
+        if (selectedTab != pagerState.settledPage) {
+            selectedTab = pagerState.settledPage
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadInitial()
@@ -82,8 +109,9 @@ fun NotificationsScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val total = listState.layoutInfo.totalItemsCount
+            val activeState = if (selectedTab == 0) allListState else mentionsListState
+            val lastVisible = activeState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
     }
@@ -137,10 +165,15 @@ fun NotificationsScreen(
                         }
                     },
                 )
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                SecondaryTabRow(selectedTabIndex = selectedTab) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -174,42 +207,66 @@ fun NotificationsScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 16.dp),
+                    HorizontalPager(
+                        state = pagerState,
                         modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(
-                            items = uiState.groupedNotifications,
-                            key = { it.id },
-                        ) { item ->
-                            val primaryDid = item.actors.firstOrNull()?.did.orEmpty()
-                            NotificationRow(
-                                item = item,
-                                onClick = {
-                                    if (item.reason == "follow" || item.targetPostUri == null) {
-                                        if (primaryDid.isNotBlank()) onAuthorClick(primaryDid)
-                                    } else {
-                                        onPostClick(item.targetPostUri)
-                                    }
-                                },
-                                onAuthorClick = onAuthorClick,
-                            )
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
+                    ) { page ->
+                        val itemsForPage = if (page == 0) {
+                            uiState.groupedNotifications
+                        } else {
+                            uiState.groupedNotifications.filter {
+                                it.reason in setOf("reply", "mention", "quote")
+                            }
                         }
+                        if (itemsForPage.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                EmptyWithRetryState(
+                                    message = stringResource(R.string.notif_empty),
+                                    onRetry = viewModel::loadInitial,
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                state = if (page == 0) allListState else mentionsListState,
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(
+                                    items = itemsForPage,
+                                    key = { "${page}_${it.id}" },
+                                ) { item ->
+                                    val primaryDid = item.actors.firstOrNull()?.did.orEmpty()
+                                    NotificationRow(
+                                        item = item,
+                                        onClick = {
+                                            if (item.reason == "follow" || item.targetPostUri == null) {
+                                                if (primaryDid.isNotBlank()) onAuthorClick(primaryDid)
+                                            } else {
+                                                onPostClick(item.targetPostUri)
+                                            }
+                                        },
+                                        onAuthorClick = onAuthorClick,
+                                    )
+                                    HorizontalDivider(
+                                        thickness = 0.5.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                    )
+                                }
 
-                        if (uiState.isLoadingMore) {
-                            item(key = "notif_loading_more") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                if (uiState.isLoadingMore) {
+                                    item(key = "notif_loading_more_$page") {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                        }
+                                    }
                                 }
                             }
                         }

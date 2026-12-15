@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DataStoreAppPreferencesStore
+import com.rmc8.android.urara.data.local.DataStoreDraftStore
 import com.rmc8.android.urara.data.local.DataStoreSessionStore
+import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.DataStoreThemePreferencesStore
 import com.rmc8.android.urara.data.local.RoomTimelineCacheStore
 import com.rmc8.android.urara.data.local.SessionStore
@@ -35,6 +37,10 @@ abstract class StorageModule {
     @Binds
     @Singleton
     abstract fun bindAppPreferencesStore(impl: DataStoreAppPreferencesStore): AppPreferencesStore
+
+    @Binds
+    @Singleton
+    abstract fun bindDraftStore(impl: DataStoreDraftStore): DraftStore
 
     @Binds
     @Singleton

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MailOutline
@@ -99,16 +100,23 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.LocalAppSettings
+import com.rmc8.android.urara.data.local.PostDraft
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.ui.bookmarks.BookmarksScreen
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
+import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
+import com.rmc8.android.urara.ui.components.LocalPostExtraActions
+import com.rmc8.android.urara.ui.components.PostExtraActions
+import com.rmc8.android.urara.ui.components.ReportReasonDialog
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.feeds.FeedsScreen
 import com.rmc8.android.urara.ui.login.LoginScreen
@@ -161,6 +169,7 @@ class AppViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
     private val themePreferencesStore: ThemePreferencesStore,
     private val appPreferencesStore: AppPreferencesStore,
+    private val draftStore: DraftStore,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -185,6 +194,16 @@ class AppViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = LocalAppSettings(),
         )
+
+    val drafts: StateFlow<List<PostDraft>> = draftStore.draftsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    private val _bookmarkedUris = MutableStateFlow<Set<String>>(emptySet())
+    val bookmarkedUris: StateFlow<Set<String>> = _bookmarkedUris.asStateFlow()
 
     val currentUserDid: StateFlow<String?> = sessionStore.sessionFlow
         .map { it?.did }
@@ -311,6 +330,78 @@ class AppViewModel @Inject constructor(
             themePreferencesStore.setFontScale(scale)
         }
     }
+
+    fun saveDraft(draft: PostDraft) {
+        viewModelScope.launch { draftStore.saveDraft(draft) }
+    }
+
+    fun deleteDraft(id: String) {
+        viewModelScope.launch { draftStore.deleteDraft(id) }
+    }
+
+    fun refreshBookmarks() {
+        viewModelScope.launch {
+            runCatching { atProtoClient.getBookmarks(limit = 50).first.map { it.uri }.toSet() }
+                .onSuccess { _bookmarkedUris.value = it }
+        }
+    }
+
+    fun toggleBookmark(
+        post: PostUiModel,
+        onResult: (added: Boolean, success: Boolean) -> Unit,
+    ) {
+        val wasBookmarked = post.uri in _bookmarkedUris.value
+        _bookmarkedUris.value = if (wasBookmarked) {
+            _bookmarkedUris.value - post.uri
+        } else {
+            _bookmarkedUris.value + post.uri
+        }
+        viewModelScope.launch {
+            val result = runCatching {
+                if (wasBookmarked) {
+                    atProtoClient.deleteBookmark(post.uri)
+                } else {
+                    atProtoClient.createBookmark(post.uri, post.cid)
+                }
+            }
+            if (result.isFailure) {
+                _bookmarkedUris.value = if (wasBookmarked) {
+                    _bookmarkedUris.value + post.uri
+                } else {
+                    _bookmarkedUris.value - post.uri
+                }
+            }
+            onResult(!wasBookmarked, result.isSuccess)
+        }
+    }
+
+    fun reportPost(
+        post: PostUiModel,
+        reasonType: String,
+        note: String,
+        onResult: (Boolean) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                atProtoClient.createPostReport(post.uri, post.cid, reasonType, note)
+            }.isSuccess
+            onResult(ok)
+        }
+    }
+
+    fun reportAccount(
+        did: String,
+        reasonType: String,
+        note: String,
+        onResult: (Boolean) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                atProtoClient.createAccountReport(did, reasonType, note)
+            }.isSuccess
+            onResult(ok)
+        }
+    }
 }
 
 @Serializable
@@ -365,6 +456,9 @@ data object AdvancedSettingsRoute
 data object FeedsRoute
 
 @Serializable
+data object BookmarksRoute
+
+@Serializable
 data class AddAccountRoute(
     val prefillHandle: String? = null,
     val prefillServiceUrl: String? = null,
@@ -417,6 +511,8 @@ fun UraraApp(
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
     val localAppSettings by appViewModel.localAppSettings.collectAsStateWithLifecycle()
+    val drafts by appViewModel.drafts.collectAsStateWithLifecycle()
+    val bookmarkedUris by appViewModel.bookmarkedUris.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
     CompositionLocalProvider(
@@ -461,8 +557,15 @@ fun UraraApp(
             val drawerScope = rememberCoroutineScope()
             var showAccountSwitcher by remember { mutableStateOf(false) }
             var showSignOutConfirm by remember { mutableStateOf(false) }
+            var pendingReportPost by remember { mutableStateOf<PostUiModel?>(null) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
+
+            LaunchedEffect(currentUserDid) {
+                if (currentUserDid != null) {
+                    appViewModel.refreshBookmarks()
+                }
+            }
             val comingSoonText = stringResource(R.string.tab_coming_soon)
             val followersTitle = stringResource(R.string.actor_list_followers)
             val followingTitle = stringResource(R.string.actor_list_following)
@@ -613,6 +716,20 @@ fun UraraApp(
                                 },
                                 onClick = {
                                     navigateFromDrawer(FeedsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_bookmarks)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.BookmarkBorder,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(BookmarksRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -775,6 +892,38 @@ fun UraraApp(
                         )
                     }
                 }
+                CompositionLocalProvider(
+                    LocalPostExtraActions provides PostExtraActions(
+                        bookmarkedUris = bookmarkedUris,
+                        onToggleBookmark = { post ->
+                            appViewModel.toggleBookmark(post) { added, success ->
+                                drawerScope.launch {
+                                    appSnackbarHostState.showSnackbar(
+                                        context.getString(
+                                            when {
+                                                !success -> R.string.error_network
+                                                added -> R.string.bookmark_added
+                                                else -> R.string.bookmark_removed
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                        onReportPost = { post -> pendingReportPost = post },
+                    ),
+                    LocalAccountReportAction provides { did, reasonType, note ->
+                        appViewModel.reportAccount(did, reasonType, note) { ok ->
+                            drawerScope.launch {
+                                appSnackbarHostState.showSnackbar(
+                                    context.getString(
+                                        if (ok) R.string.report_submitted else R.string.error_network,
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                ) {
                 NavHost(
                     navController = navController,
                     startDestination = TimelineRoute,
@@ -1086,6 +1235,23 @@ fun UraraApp(
                             onFeedsUpdated = { timelineViewModel?.refreshSavedFeeds() },
                         )
                     }
+                    composable<BookmarksRoute> {
+                        val timelineEntry = remember(navController.currentBackStackEntry) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
+                        BookmarksScreen(
+                            onBackClick = { safePopBack() },
+                            onPostClick = { postUri -> navController.navigate(PostThreadRoute(postUri)) },
+                            onAuthorClick = { actor -> navController.navigate(ProfileRoute(actor)) },
+                            onTagClick = { tag -> navController.navigate(TagSearchRoute("#$tag")) },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onCollectionClick = openCollection,
+                        )
+                    }
                     composable<ChatRoute> {
                         ChatScreen(
                             showBackButton = false,
@@ -1126,6 +1292,9 @@ fun UraraApp(
                             },
                             defaultPostLanguage = localAppSettings.primaryPostLanguage,
                             requireAltText = localAppSettings.requireAltText,
+                            drafts = drafts,
+                            onSaveDraft = appViewModel::saveDraft,
+                            onDeleteDraft = appViewModel::deleteDraft,
                             viewModel = timelineViewModel,
                         )
                     }
@@ -1203,6 +1372,7 @@ fun UraraApp(
                             onCollectionClick = openCollection,
                         )
                     }
+                }
                 }
             }
             }
@@ -1292,6 +1462,25 @@ fun UraraApp(
                     dismissButton = {
                         TextButton(onClick = { showSignOutConfirm = false }) {
                             Text(stringResource(R.string.action_cancel))
+                        }
+                    },
+                )
+            }
+            val reportPostTarget = pendingReportPost
+            if (reportPostTarget != null) {
+                ReportReasonDialog(
+                    title = stringResource(R.string.post_menu_report),
+                    onDismiss = { pendingReportPost = null },
+                    onSubmit = { reasonType, note ->
+                        pendingReportPost = null
+                        appViewModel.reportPost(reportPostTarget, reasonType, note) { ok ->
+                            drawerScope.launch {
+                                appSnackbarHostState.showSnackbar(
+                                    context.getString(
+                                        if (ok) R.string.report_submitted else R.string.error_network,
+                                    ),
+                                )
+                            }
                         }
                     },
                 )
