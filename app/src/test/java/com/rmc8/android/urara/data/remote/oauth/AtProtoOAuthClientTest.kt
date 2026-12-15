@@ -188,4 +188,39 @@ class AtProtoOAuthClientTest {
         assertEquals("DPoP oauth-access-1", capturedPdsAuthHeader)
         assertNotNull(capturedPdsDpopHeader)
     }
+
+    @Test
+    fun `startAuthorization falls back to authorization-server when protected-resource is 404`() = runTest {
+        val engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            when (path) {
+                "/.well-known/oauth-protected-resource" -> respond(
+                    content = "Not Found",
+                    status = HttpStatusCode.NotFound,
+                )
+                "/.well-known/oauth-authorization-server" -> respond(
+                    content = """
+                        {
+                          "issuer":"https://bsky.social",
+                          "authorization_endpoint":"https://bsky.social/oauth/authorize",
+                          "token_endpoint":"https://bsky.social/oauth/token",
+                          "pushed_authorization_request_endpoint":"https://bsky.social/oauth/par"
+                        }
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+                "/oauth/par" -> respond(
+                    content = """{"request_uri":"urn:ietf:params:oauth:request_uri:entryway","expires_in":60}""",
+                    status = HttpStatusCode.Created,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+                else -> error("Unexpected request: $path")
+            }
+        }
+        val httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } }
+        val oauthClient = AtProtoOAuthClient(httpClient, json)
+        val authUrl = oauthClient.startAuthorization("https://bsky.social", loginHint = "")
+        assertTrue(authUrl.startsWith("https://bsky.social/oauth/authorize?"))
+    }
 }
