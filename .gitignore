@@ -125,3 +125,8 @@ keystore.properties
 .env
 .env.local
 .env.*.local
+
+# Web (Astro)
+web/node_modules/
+web/dist/
+web/.astro/
