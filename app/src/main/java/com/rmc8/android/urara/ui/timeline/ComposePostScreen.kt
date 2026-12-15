@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +48,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -58,6 +61,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +93,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.PostDraft
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -112,6 +117,8 @@ fun ComposePostScreen(
     drafts: List<PostDraft> = emptyList(),
     onSaveDraft: (PostDraft) -> Unit = {},
     onDeleteDraft: (String) -> Unit = {},
+    pendingSharePayload: SharedPostPayload? = null,
+    onConsumeSharePayload: () -> Unit = {},
     viewModel: TimelineViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -147,10 +154,26 @@ fun ComposePostScreen(
     }
     var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
     var disableQuotes by remember { mutableStateOf(false) }
+    var threadExtras by remember { mutableStateOf<List<ThreadExtraDraft>>(emptyList()) }
+    var activeExtraImageIndex by remember { mutableStateOf<Int?>(null) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
     val activeMention = remember(textValue.text, textValue.selection) {
         extractActiveMentionToken(textValue.text, textValue.selection.end)
+    }
+
+    LaunchedEffect(pendingSharePayload) {
+        val payload = pendingSharePayload ?: return@LaunchedEffect
+        val sharedText = payload.text.take(300)
+        if (sharedText.isNotBlank()) {
+            textValue = TextFieldValue(text = sharedText, selection = TextRange(sharedText.length))
+        }
+        if (payload.imageUris.isNotEmpty()) {
+            attachedImages = payload.imageUris.take(4).map { AttachedImageDraft(it) }
+            attachedVideoUri = null
+            linkCard = null
+        }
+        onConsumeSharePayload()
     }
 
     LaunchedEffect(uiState.composePrefillText) {
@@ -186,6 +209,22 @@ fun ComposePostScreen(
             attachedVideoUri = uri
             attachedImages = emptyList()
             linkCard = null
+        }
+    }
+
+    val extraImagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
+    ) { uris ->
+        val idx = activeExtraImageIndex
+        activeExtraImageIndex = null
+        if (idx != null && uris.isNotEmpty() && idx in threadExtras.indices) {
+            threadExtras = threadExtras.mapIndexed { i, item ->
+                if (i == idx) {
+                    item.copy(images = (item.images + uris.map { AttachedImageDraft(it) }).take(4))
+                } else {
+                    item
+                }
+            }
         }
     }
 
@@ -235,7 +274,8 @@ fun ComposePostScreen(
         }
     }
 
-    val canSubmit = !uiState.isPosting && (
+    val extrasValid = threadExtras.all { it.text.text.isNotBlank() || it.images.isNotEmpty() }
+    val canSubmit = !uiState.isPosting && extrasValid && (
         textValue.text.isNotBlank() ||
             attachedImages.isNotEmpty() ||
             attachedVideoUri != null ||
@@ -315,6 +355,9 @@ fun ComposePostScreen(
                                     langs = listOf(selectedLang),
                                     replyRestriction = replyRestriction,
                                     disableQuotes = disableQuotes,
+                                    extraPosts = threadExtras.map {
+                                        ThreadPostSubmitItem(text = it.text.text, images = it.images)
+                                    },
                                     accountDid = selectedAccountDid,
                                     context = context,
                                     onSuccess = {
@@ -817,6 +860,174 @@ fun ComposePostScreen(
                             )
                         }
                     }
+                }
+            }
+
+            val threadAvatarUrl = selectedAccount?.avatarUrl ?: uiState.currentUserAvatarUrl
+            threadExtras.forEachIndexed { idx, extra ->
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(44.dp),
+                    ) {
+                        VerticalDivider(
+                            thickness = 2.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            modifier = Modifier.height(12.dp),
+                        )
+                        UserAvatar(
+                            avatarUrl = threadAvatarUrl,
+                            size = 36.dp,
+                        )
+                        if (idx < threadExtras.lastIndex) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            VerticalDivider(
+                                thickness = 2.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp, top = 4.dp, bottom = 8.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.composer_thread_post_number, idx + 2),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                val extraRemaining = 300 - extra.text.text.length
+                                Text(
+                                    text = extraRemaining.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (extraRemaining <= 20) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                IconButton(
+                                    onClick = {
+                                        activeExtraImageIndex = idx
+                                        extraImagePickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    },
+                                    enabled = !uiState.isPosting && extra.images.size < 4,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Image,
+                                        contentDescription = stringResource(R.string.cd_attach_image),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        threadExtras = threadExtras.filterIndexed { i, _ -> i != idx }
+                                    },
+                                    enabled = !uiState.isPosting,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.cd_close),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = extra.text,
+                            onValueChange = { updated ->
+                                if (updated.text.length <= 300) {
+                                    threadExtras = threadExtras.mapIndexed { i, item ->
+                                        if (i == idx) item.copy(text = updated) else item
+                                    }
+                                }
+                            },
+                            placeholder = { Text(stringResource(R.string.composer_thread_placeholder)) },
+                            minLines = 2,
+                            enabled = !uiState.isPosting,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedBorderColor = Color.Transparent,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (extra.images.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                itemsIndexed(extra.images) { imgIdx, draft ->
+                                    Box(modifier = Modifier.size(72.dp)) {
+                                        AsyncImage(
+                                            model = draft.uri,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(RoundedCornerShape(8.dp)),
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                threadExtras = threadExtras.mapIndexed { i, item ->
+                                                    if (i == idx) {
+                                                        item.copy(images = item.images.filterIndexed { j, _ -> j != imgIdx })
+                                                    } else {
+                                                        item
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(22.dp)
+                                                .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = stringResource(R.string.cd_close),
+                                                tint = Color.White,
+                                                modifier = Modifier.size(12.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (threadExtras.size < 9 && attachedVideoUri == null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { threadExtras = threadExtras + ThreadExtraDraft() },
+                    enabled = !uiState.isPosting,
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(stringResource(R.string.composer_add_thread_post))
                 }
             }
         }
@@ -1469,6 +1680,12 @@ private fun LinkTextDialog(
         },
     )
 }
+
+private data class ThreadExtraDraft(
+    val id: String = UUID.randomUUID().toString(),
+    val text: TextFieldValue = TextFieldValue(""),
+    val images: List<AttachedImageDraft> = emptyList(),
+)
 
 private fun extractActiveMentionToken(text: String, cursor: Int): Pair<Int, String>? {
     if (cursor <= 0 || cursor > text.length) return null

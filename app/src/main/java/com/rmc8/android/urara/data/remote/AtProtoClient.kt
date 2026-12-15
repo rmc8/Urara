@@ -421,6 +421,75 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    suspend fun muteThread(rootUri: String) {
+        val body = buildJsonObject { put("root", JsonPrimitive(rootUri)) }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.muteThread") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+        }
+    }
+
+    suspend fun unmuteThread(rootUri: String) {
+        val body = buildJsonObject { put("root", JsonPrimitive(rootUri)) }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.unmuteThread") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+        }
+    }
+
+    suspend fun getHiddenPosts(): Set<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        return extractHiddenPosts(response.preferences)
+    }
+
+    suspend fun hidePost(postUri: String): Set<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val updated = (extractHiddenPosts(response.preferences) + postUri).toList()
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#hiddenPostsPref"))
+            put(
+                "items",
+                buildJsonArray {
+                    updated.forEach { add(JsonPrimitive(it)) }
+                },
+            )
+        }
+        val withoutHidden = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#hiddenPostsPref"
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutHidden + newPref))
+            }
+        }
+        return updated.toSet()
+    }
+
+    private fun extractHiddenPosts(preferences: List<JsonObject>): Set<String> {
+        val pref = preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#hiddenPostsPref"
+        } ?: return emptySet()
+        return pref["items"]?.jsonArray.orEmpty().mapNotNull {
+            it.jsonPrimitive.contentOrNull
+        }.toSet()
+    }
+
     suspend fun blockActor(subjectDid: String): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             BlockRecord(

@@ -15,6 +15,7 @@ import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
+import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
@@ -138,6 +139,11 @@ data class PostUiModel(
 data class AttachedImageDraft(
     val uri: Uri,
     val alt: String = "",
+)
+
+data class ThreadPostSubmitItem(
+    val text: String,
+    val images: List<AttachedImageDraft> = emptyList(),
 )
 
 data class LinkCardDraft(
@@ -490,6 +496,7 @@ class TimelineViewModel @Inject constructor(
         langs: List<String> = emptyList(),
         replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
         disableQuotes: Boolean = false,
+        extraPosts: List<ThreadPostSubmitItem> = emptyList(),
         accountDid: String? = null,
         context: Context? = null,
         onSuccess: () -> Unit,
@@ -553,6 +560,30 @@ class TimelineViewModel @Inject constructor(
                         postUri = created.uri,
                         accountDid = accountDid,
                     )
+                }
+                if (extraPosts.isNotEmpty()) {
+                    val rootRef = StrongRef(uri = created.uri, cid = created.cid)
+                    var parentRef = rootRef
+                    extraPosts.forEach { extra ->
+                        val extraText = extra.text.trim()
+                        val extraFacets = RichTextFacetBuilder.buildFacets(extraText, emptyList()) { handle ->
+                            atProtoClient.resolveHandle(handle, accountDid = accountDid)
+                        }
+                        val extraEmbed = if (extra.images.isNotEmpty() && context != null) {
+                            buildImagesEmbed(context, extra.images, accountDid)
+                        } else {
+                            null
+                        }
+                        val nextCreated = atProtoClient.createPost(
+                            text = extraText,
+                            facets = extraFacets,
+                            reply = ReplyRef(root = rootRef, parent = parentRef),
+                            embed = extraEmbed,
+                            langs = langs,
+                            accountDid = accountDid,
+                        )
+                        parentRef = StrongRef(uri = nextCreated.uri, cid = nextCreated.cid)
+                    }
                 }
             }.onSuccess {
                 _uiState.update { it.copy(isPosting = false, quotingPost = null) }

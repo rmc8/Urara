@@ -152,6 +152,15 @@
     <string name="profile_search_placeholder">Search posts by this user</string>
     <string name="profile_search_hint">Enter keywords to search posts</string>
     <string name="starter_pack_follow_all">Follow all</string>
+    <string name="composer_add_thread_post">Add to thread</string>
+    <string name="composer_thread_post_number">Post %1$d</string>
+    <string name="composer_thread_placeholder">Add another post…</string>
+    <string name="post_menu_hide">Hide post for me</string>
+    <string name="post_menu_mute_thread">Mute thread</string>
+    <string name="post_menu_unmute_thread">Unmute thread</string>
+    <string name="post_hidden_notice">Post hidden</string>
+    <string name="thread_muted_notice">Thread muted</string>
+    <string name="thread_unmuted_notice">Thread unmuted</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>
     <string name="profile_follows_you">Follows you</string>

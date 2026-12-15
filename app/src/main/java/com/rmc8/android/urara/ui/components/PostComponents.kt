@@ -135,6 +135,10 @@ data class PostExtraActions(
     val onToggleBookmark: ((PostUiModel) -> Unit)? = null,
     val onReportPost: ((PostUiModel) -> Unit)? = null,
     val onOpenReactions: ((PostUiModel) -> Unit)? = null,
+    val hiddenPostUris: Set<String> = emptySet(),
+    val mutedThreadRoots: Set<String> = emptySet(),
+    val onHidePost: ((PostUiModel) -> Unit)? = null,
+    val onToggleMuteThread: ((PostUiModel) -> Unit)? = null,
     val pinnedPostUri: String? = null,
     val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
 )
@@ -169,6 +173,10 @@ fun PostItem(
     showBottomThreadLine: Boolean = false,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
+    val extraActions = LocalPostExtraActions.current
+    if (!isFocused && post.uri in extraActions.hiddenPostUris) {
+        return
+    }
 
     Column(
         modifier = modifier
@@ -592,6 +600,36 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         extraActions.onToggleBookmark.invoke(post)
+                                    },
+                                )
+                            }
+                            if (!isOwnPost && extraActions.onHidePost != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_hide)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onHidePost.invoke(post)
+                                    },
+                                )
+                            }
+                            if (extraActions.onToggleMuteThread != null) {
+                                val threadRoot = post.replyRootRef?.uri ?: post.uri
+                                val isThreadMuted = threadRoot in extraActions.mutedThreadRoots
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                if (isThreadMuted) {
+                                                    R.string.post_menu_unmute_thread
+                                                } else {
+                                                    R.string.post_menu_mute_thread
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onToggleMuteThread.invoke(post)
                                     },
                                 )
                             }

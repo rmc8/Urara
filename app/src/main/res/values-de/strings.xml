@@ -187,6 +187,15 @@
     <string name="profile_search_placeholder">Beiträge dieses Nutzers suchen</string>
     <string name="profile_search_hint">Suchbegriff eingeben</string>
     <string name="starter_pack_follow_all">Allen folgen</string>
+    <string name="composer_add_thread_post">Zum Thread hinzufügen</string>
+    <string name="composer_thread_post_number">Beitrag %1$d</string>
+    <string name="composer_thread_placeholder">Weiteren Beitrag hinzufügen…</string>
+    <string name="post_menu_hide">Beitrag ausblenden</string>
+    <string name="post_menu_mute_thread">Thread stummschalten</string>
+    <string name="post_menu_unmute_thread">Thread-Stummschaltung aufheben</string>
+    <string name="post_hidden_notice">Beitrag ausgeblendet</string>
+    <string name="thread_muted_notice">Thread stummgeschaltet</string>
+    <string name="thread_unmuted_notice">Thread nicht mehr stumm</string>
     <string name="profile_report">Konto melden</string>
     <string name="cd_more_options">Weitere Optionen</string>
 

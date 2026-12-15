@@ -97,6 +97,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
@@ -242,14 +243,22 @@ class AppViewModel @Inject constructor(
 
     private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
     val currentProfile: StateFlow<AuthorProfile?> = _currentProfile.asStateFlow()
+    private val _hiddenPostUris = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenPostUris: StateFlow<Set<String>> = _hiddenPostUris.asStateFlow()
+    private val _mutedThreadRoots = MutableStateFlow<Set<String>>(emptySet())
+    val mutedThreadRoots: StateFlow<Set<String>> = _mutedThreadRoots.asStateFlow()
 
     init {
         viewModelScope.launch {
             sessionStore.sessionFlow.collect { session ->
                 if (session == null) {
                     _currentProfile.value = null
+                    _hiddenPostUris.value = emptySet()
+                    _mutedThreadRoots.value = emptySet()
                 } else {
                     fetchProfileFor(session.did)
+                    runCatching { atProtoClient.getHiddenPosts() }
+                        .onSuccess { _hiddenPostUris.value = it }
                 }
             }
         }
@@ -315,6 +324,40 @@ class AppViewModel @Inject constructor(
             val current = localAppSettings.value.contentLanguages
             val updated = if (languageCode in current) current - languageCode else current + languageCode
             appPreferencesStore.setContentLanguages(updated)
+        }
+    }
+
+    fun hidePost(post: PostUiModel, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            runCatching { atProtoClient.hidePost(post.uri) }
+                .onSuccess { updated ->
+                    _hiddenPostUris.value = updated
+                    onResult(true)
+                }
+                .onFailure { onResult(false) }
+        }
+    }
+
+    fun toggleMuteThread(post: PostUiModel, onResult: (muted: Boolean, success: Boolean) -> Unit) {
+        val rootUri = post.replyRootRef?.uri ?: post.uri
+        val currentlyMuted = rootUri in _mutedThreadRoots.value
+        viewModelScope.launch {
+            runCatching {
+                if (currentlyMuted) {
+                    atProtoClient.unmuteThread(rootUri)
+                } else {
+                    atProtoClient.muteThread(rootUri)
+                }
+            }.onSuccess {
+                _mutedThreadRoots.value = if (currentlyMuted) {
+                    _mutedThreadRoots.value - rootUri
+                } else {
+                    _mutedThreadRoots.value + rootUri
+                }
+                onResult(!currentlyMuted, true)
+            }.onFailure {
+                onResult(currentlyMuted, false)
+            }
         }
     }
 
@@ -527,12 +570,16 @@ private val TOP_LEVEL_TABS = listOf(
 @Composable
 fun UraraApp(
     appViewModel: AppViewModel = hiltViewModel(),
+    pendingSharePayload: SharedPostPayload? = null,
+    onConsumeSharePayload: () -> Unit = {},
 ) {
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
     val localAppSettings by appViewModel.localAppSettings.collectAsStateWithLifecycle()
     val drafts by appViewModel.drafts.collectAsStateWithLifecycle()
     val bookmarkedUris by appViewModel.bookmarkedUris.collectAsStateWithLifecycle()
+    val hiddenPostUris by appViewModel.hiddenPostUris.collectAsStateWithLifecycle()
+    val mutedThreadRoots by appViewModel.mutedThreadRoots.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
     CompositionLocalProvider(
@@ -581,6 +628,14 @@ fun UraraApp(
             var pendingReportPost by remember { mutableStateOf<PostUiModel?>(null) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
+
+            LaunchedEffect(pendingSharePayload) {
+                if (pendingSharePayload != null) {
+                    navController.navigate(ComposePostRoute) {
+                        launchSingleTop = true
+                    }
+                }
+            }
 
             LaunchedEffect(currentUserDid) {
                 if (currentUserDid != null) {
@@ -934,6 +989,34 @@ fun UraraApp(
                         onReportPost = { post -> pendingReportPost = post },
                         onOpenReactions = { post ->
                             navController.navigate(PostReactionsRoute(post.uri))
+                        },
+                        hiddenPostUris = hiddenPostUris,
+                        mutedThreadRoots = mutedThreadRoots,
+                        onHidePost = { post ->
+                            appViewModel.hidePost(post) { ok ->
+                                drawerScope.launch {
+                                    appSnackbarHostState.showSnackbar(
+                                        context.getString(
+                                            if (ok) R.string.post_hidden_notice else R.string.error_network,
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                        onToggleMuteThread = { post ->
+                            appViewModel.toggleMuteThread(post) { muted, ok ->
+                                drawerScope.launch {
+                                    appSnackbarHostState.showSnackbar(
+                                        context.getString(
+                                            when {
+                                                !ok -> R.string.error_network
+                                                muted -> R.string.thread_muted_notice
+                                                else -> R.string.thread_unmuted_notice
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
                         },
                     ),
                     LocalAccountReportAction provides { did, reasonType, note ->
@@ -1378,6 +1461,8 @@ fun UraraApp(
                             drafts = drafts,
                             onSaveDraft = appViewModel::saveDraft,
                             onDeleteDraft = appViewModel::deleteDraft,
+                            pendingSharePayload = pendingSharePayload,
+                            onConsumeSharePayload = onConsumeSharePayload,
                             viewModel = timelineViewModel,
                         )
                     }
