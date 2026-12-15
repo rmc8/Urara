@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -113,17 +114,10 @@ fun TimelineScreen(
                     expandedHeight = 48.dp,
                     navigationIcon = {
                         IconButton(onClick = onMenuClick) {
-                            if (!currentAvatarUrl.isNullOrBlank()) {
-                                UserAvatar(
-                                    avatarUrl = currentAvatarUrl,
-                                    size = 28.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Person,
-                                    contentDescription = stringResource(R.string.cd_menu),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
+                            )
                         }
                     },
                     title = {
@@ -136,10 +130,17 @@ fun TimelineScreen(
                     },
                     actions = {
                         IconButton(onClick = onOwnProfileClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = stringResource(R.string.nav_profile),
-                            )
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
+                            }
                         }
                     },
                     scrollBehavior = scrollBehavior,
