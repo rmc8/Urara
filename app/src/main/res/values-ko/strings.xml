@@ -310,4 +310,15 @@
     <string name="notif_pref_follows">팔로우</string>
     <string name="notif_pref_everyone">모든 사용자</string>
     <string name="notif_pref_follows_only">팔로우하는 사용자</string>
+    <string name="search_sort_top">인기</string>
+    <string name="search_sort_latest">최신</string>
+    <string name="search_filters">필터</string>
+    <string name="search_filters_count">필터 (%1$d)</string>
+    <string name="search_filters_reset">초기화</string>
+    <string name="search_filters_apply">적용</string>
+    <string name="search_filter_author">작성자 (핸들)</string>
+    <string name="search_filter_lang">언어 코드 (예: ko)</string>
+    <string name="search_filter_domain">도메인</string>
+    <string name="search_filter_since">시작일 (YYYY-MM-DD)</string>
+    <string name="search_filter_until">종료일 (YYYY-MM-DD)</string>
 </resources>

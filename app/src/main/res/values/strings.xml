@@ -313,4 +313,15 @@
     <string name="notif_pref_follows">Follows</string>
     <string name="notif_pref_everyone">Everyone</string>
     <string name="notif_pref_follows_only">People you follow</string>
+    <string name="search_sort_top">Top</string>
+    <string name="search_sort_latest">Latest</string>
+    <string name="search_filters">Filters</string>
+    <string name="search_filters_count">Filters (%1$d)</string>
+    <string name="search_filters_reset">Reset</string>
+    <string name="search_filters_apply">Apply</string>
+    <string name="search_filter_author">From author (handle)</string>
+    <string name="search_filter_lang">Language (code, e.g. en)</string>
+    <string name="search_filter_domain">Domain</string>
+    <string name="search_filter_since">Since (YYYY-MM-DD)</string>
+    <string name="search_filter_until">Until (YYYY-MM-DD)</string>
 </resources>

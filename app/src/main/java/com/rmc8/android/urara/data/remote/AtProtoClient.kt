@@ -784,12 +784,34 @@ class AtProtoClient @Inject constructor(
         query: String,
         cursor: String? = null,
         limit: Int = 30,
+        sort: String = "top",
+        lang: String? = null,
+        author: String? = null,
+        domain: String? = null,
+        since: String? = null,
+        until: String? = null,
     ): SearchPostsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.searchPosts") {
                 applyAuth(session)
                 parameter("q", query)
                 parameter("limit", limit)
+                parameter("sort", sort)
+                if (!lang.isNullOrBlank()) {
+                    parameter("lang", lang.trim())
+                }
+                if (!author.isNullOrBlank()) {
+                    parameter("author", author.trim().removePrefix("@"))
+                }
+                if (!domain.isNullOrBlank()) {
+                    parameter("domain", domain.trim())
+                }
+                if (!since.isNullOrBlank()) {
+                    parameter("since", since.trim())
+                }
+                if (!until.isNullOrBlank()) {
+                    parameter("until", until.trim())
+                }
                 if (cursor != null) {
                     parameter("cursor", cursor)
                 }

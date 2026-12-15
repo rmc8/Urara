@@ -310,4 +310,15 @@
     <string name="notif_pref_follows">フォロー</string>
     <string name="notif_pref_everyone">全員</string>
     <string name="notif_pref_follows_only">フォロー中のユーザー</string>
+    <string name="search_sort_top">話題</string>
+    <string name="search_sort_latest">最新</string>
+    <string name="search_filters">フィルター</string>
+    <string name="search_filters_count">フィルター (%1$d)</string>
+    <string name="search_filters_reset">リセット</string>
+    <string name="search_filters_apply">適用</string>
+    <string name="search_filter_author">投稿者（ハンドル）</string>
+    <string name="search_filter_lang">言語コード（例: ja）</string>
+    <string name="search_filter_domain">ドメイン</string>
+    <string name="search_filter_since">開始日 (YYYY-MM-DD)</string>
+    <string name="search_filter_until">終了日 (YYYY-MM-DD)</string>
 </resources>

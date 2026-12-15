@@ -310,4 +310,15 @@
     <string name="notif_pref_follows">Seguidores</string>
     <string name="notif_pref_everyone">Todos</string>
     <string name="notif_pref_follows_only">Personas que sigues</string>
+    <string name="search_sort_top">Destacados</string>
+    <string name="search_sort_latest">Más recientes</string>
+    <string name="search_filters">Filtros</string>
+    <string name="search_filters_count">Filtros (%1$d)</string>
+    <string name="search_filters_reset">Restablecer</string>
+    <string name="search_filters_apply">Aplicar</string>
+    <string name="search_filter_author">Autor (usuario)</string>
+    <string name="search_filter_lang">Idioma (código, ej. es)</string>
+    <string name="search_filter_domain">Dominio</string>
+    <string name="search_filter_since">Desde (YYYY-MM-DD)</string>
+    <string name="search_filter_until">Hasta (YYYY-MM-DD)</string>
 </resources>
