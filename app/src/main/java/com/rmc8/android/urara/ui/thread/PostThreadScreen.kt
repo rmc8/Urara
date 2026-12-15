@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,22 +75,28 @@ fun PostThreadScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "スレッド",
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "戻る",
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "スレッド",
+                            fontWeight = FontWeight.SemiBold,
                         )
-                    }
-                },
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "戻る",
+                            )
+                        }
+                    },
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
         },
         bottomBar = {
             if (uiState.focusPost != null) {
@@ -118,8 +127,11 @@ fun PostThreadScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                    .consumeWindowInsets(innerPadding),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                ),
             ) {
                 items(
                     items = uiState.parents,
@@ -136,24 +148,32 @@ fun PostThreadScreen(
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == parent.authorDid,
                         onDeleteClick = { pendingDeleteUri = parent.uri },
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
                 }
 
                 val focus = uiState.focusPost
                 if (focus != null) {
                     item(key = "focus_${focus.uri}", contentType = focus.contentType) {
-                        PostItem(
-                            post = focus,
-                            onPostClick = {},
-                            onLikeClick = { viewModel.toggleLike(focus) },
-                            onRepostClick = { viewModel.toggleRepost(focus) },
-                            onImageClick = { images, index -> imageViewerState = images to index },
-                            onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
-                            isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == focus.authorDid,
-                            onDeleteClick = { pendingDeleteUri = focus.uri },
-                            isFocused = true,
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            PostItem(
+                                post = focus,
+                                onPostClick = {},
+                                onLikeClick = { viewModel.toggleLike(focus) },
+                                onRepostClick = { viewModel.toggleRepost(focus) },
+                                onImageClick = { images, index -> imageViewerState = images to index },
+                                onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
+                                isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == focus.authorDid,
+                                onDeleteClick = { pendingDeleteUri = focus.uri },
+                                isFocused = true,
+                            )
+                        }
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
                         )
-                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
 
@@ -172,7 +192,10 @@ fun PostThreadScreen(
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == reply.authorDid,
                         onDeleteClick = { pendingDeleteUri = reply.uri },
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
                 }
             }
         }
@@ -206,9 +229,15 @@ private fun ReplyComposerBar(
     onTextChange: (String) -> Unit,
     onSendClick: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp) {
+    Surface(
+        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column {
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -223,24 +252,25 @@ private fun ReplyComposerBar(
                     placeholder = { Text("返信を入力…") },
                     maxLines = 4,
                     enabled = !isSending,
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
+                FilledIconButton(
                     onClick = onSendClick,
                     enabled = !isSending && text.isNotBlank(),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     if (isSending) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "返信を送信",
-                            tint = if (text.isNotBlank()) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
                         )
                     }
                 }

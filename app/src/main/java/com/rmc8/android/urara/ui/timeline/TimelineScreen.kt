@@ -1,35 +1,45 @@
 package com.rmc8.android.urara.ui.timeline
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -41,9 +51,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +74,7 @@ fun TimelineScreen(
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    var showComposeDialog by remember { mutableStateOf(false) }
+    var showComposeSheet by remember { mutableStateOf(false) }
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
@@ -92,29 +104,41 @@ fun TimelineScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_urara_logo),
-                        contentDescription = "Urara",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
-                    )
-                },
-                actions = {
-                    IconButton(onClick = viewModel::logout) {
+            Column {
+                CenterAlignedTopAppBar(
+                    title = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "サインアウト",
+                            painter = painterResource(R.drawable.ic_urara_logo),
+                            contentDescription = "Urara",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
                         )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+                    },
+                    actions = {
+                        IconButton(onClick = viewModel::logout) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "サインアウト",
+                            )
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showComposeDialog = true }) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "新規投稿")
+            FloatingActionButton(
+                onClick = { showComposeSheet = true },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+            ) {
+                Icon(imageVector = Icons.Default.Edit, contentDescription = "新規投稿")
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -124,7 +148,7 @@ fun TimelineScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(top = innerPadding.calculateTopPadding()),
         ) {
             if (uiState.isInitialLoading && uiState.posts.isEmpty()) {
                 Box(
@@ -137,7 +161,9 @@ fun TimelineScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 88.dp),
+                    contentPadding = PaddingValues(
+                        bottom = innerPadding.calculateBottomPadding() + 88.dp,
+                    ),
                 ) {
                     items(
                         items = uiState.posts,
@@ -158,7 +184,10 @@ fun TimelineScreen(
                             isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                             onDeleteClick = { pendingDeleteUri = post.uri },
                         )
-                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
                     }
 
                     if (uiState.isLoadingMore) {
@@ -178,13 +207,13 @@ fun TimelineScreen(
         }
     }
 
-    if (showComposeDialog) {
-        ComposePostDialog(
+    if (showComposeSheet) {
+        ComposePostBottomSheet(
             isPosting = uiState.isPosting,
-            onDismiss = { showComposeDialog = false },
+            onDismiss = { showComposeSheet = false },
             onSubmit = { text ->
                 viewModel.createPost(text) {
-                    showComposeDialog = false
+                    showComposeSheet = false
                 }
             },
         )
@@ -211,8 +240,9 @@ fun TimelineScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ComposePostDialog(
+private fun ComposePostBottomSheet(
     isPosting: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
@@ -220,48 +250,92 @@ private fun ComposePostDialog(
     var text by remember { mutableStateOf("") }
     val remaining = 300 - text.length
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = { if (!isPosting) onDismiss() },
-        title = { Text("新規投稿") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { if (it.length <= 300) text = it },
-                    placeholder = { Text("いまどうしてる？") },
-                    minLines = 4,
-                    maxLines = 8,
-                    enabled = !isPosting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "残り $remaining 文字",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.End),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSubmit(text) },
-                enabled = !isPosting && text.isNotBlank(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isPosting) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("投稿")
+                TextButton(
+                    onClick = onDismiss,
+                    enabled = !isPosting,
+                ) {
+                    Text("キャンセル")
+                }
+                Text(
+                    text = "新規投稿",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Button(
+                    onClick = { onSubmit(text) },
+                    enabled = !isPosting && text.isNotBlank(),
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    if (isPosting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        Text("投稿")
+                    }
                 }
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = text,
+                onValueChange = { if (it.length <= 300) text = it },
+                placeholder = { Text("いまどうしてる？") },
+                minLines = 5,
+                maxLines = 10,
                 enabled = !isPosting,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("キャンセル")
+                LinearProgressIndicator(
+                    progress = { (text.length / 300f).coerceIn(0f, 1f) },
+                    modifier = Modifier.weight(1f),
+                    color = if (remaining <= 20) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
+                Text(
+                    text = "$remaining",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (remaining <= 20) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
             }
-        },
-    )
+        }
+    }
 }

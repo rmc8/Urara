@@ -1,13 +1,17 @@
 package com.rmc8.android.urara.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,8 +29,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +89,7 @@ fun PostItem(
         if (!post.repostedBy.isNullOrBlank()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 28.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 34.dp, bottom = 6.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Repeat,
@@ -93,7 +100,7 @@ fun PostItem(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "${post.repostedBy} がリポスト",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -102,13 +109,9 @@ fun PostItem(
         }
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            AsyncImage(
-                model = post.authorAvatarUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape),
+            UserAvatar(
+                avatarUrl = post.authorAvatarUrl,
+                size = 42.dp,
             )
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -118,28 +121,35 @@ fun PostItem(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = post.authorDisplayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "@${post.authorHandle}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (post.relativeTime.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Text(
-                            text = " · ${post.relativeTime}",
+                            text = post.authorDisplayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "@${post.authorHandle}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    if (post.relativeTime.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = post.relativeTime,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -183,7 +193,7 @@ fun PostItem(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -192,12 +202,14 @@ fun PostItem(
                 ) {
                     ActionCount(
                         icon = Icons.Default.ChatBubbleOutline,
+                        contentDescription = "返信",
                         count = post.replyCount,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onReplyClick,
                     )
                     ActionCount(
                         icon = Icons.Default.Repeat,
+                        contentDescription = "リポスト",
                         count = post.repostCount,
                         tint = if (post.viewerRepostUri != null) {
                             Color(0xFF00BA7C)
@@ -212,6 +224,7 @@ fun PostItem(
                         } else {
                             Icons.Default.FavoriteBorder
                         },
+                        contentDescription = "いいね",
                         count = post.likeCount,
                         tint = if (post.viewerLikeUri != null) {
                             Color(0xFFF91880)
@@ -221,9 +234,12 @@ fun PostItem(
                         onClick = onLikeClick,
                     )
                     if (isOwnPost && onDeleteClick != null) {
-                        IconButton(
-                            onClick = onDeleteClick,
-                            modifier = Modifier.size(32.dp),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable(onClick = onDeleteClick),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
@@ -233,7 +249,7 @@ fun PostItem(
                             )
                         }
                     } else {
-                        Spacer(modifier = Modifier.width(32.dp))
+                        Spacer(modifier = Modifier.width(48.dp))
                     }
                 }
             }
@@ -334,17 +350,50 @@ fun PostImageGrid(
 }
 
 @Composable
+private fun UserAvatar(
+    avatarUrl: String?,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(size * 0.55f),
+        )
+        if (!avatarUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
 private fun GridImageItem(
     image: PostImageUiModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(12.dp)
     AsyncImage(
         model = image.thumbUrl,
         contentDescription = image.alt.ifEmpty { null },
         contentScale = ContentScale.Crop,
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(onClick = onClick),
     )
 }
@@ -357,6 +406,10 @@ fun ExternalLinkCard(
     OutlinedCard(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
@@ -408,17 +461,17 @@ fun QuotedPostCard(
 ) {
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = quoted.authorAvatarUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape),
+                UserAvatar(
+                    avatarUrl = quoted.authorAvatarUrl,
+                    size = 18.dp,
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -461,23 +514,32 @@ fun QuotedPostCard(
 @Composable
 private fun ActionCount(
     icon: ImageVector,
+    contentDescription: String,
     count: Int,
     tint: Color,
     onClick: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = onClick,
-            modifier = Modifier.size(32.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
+                onClick = onClick,
             )
-        }
+            .padding(horizontal = 8.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
+        )
         if (count > 0) {
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelMedium,
