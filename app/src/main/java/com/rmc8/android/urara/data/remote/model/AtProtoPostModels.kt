@@ -1,0 +1,137 @@
+package com.rmc8.android.urara.data.remote.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+@Serializable
+data class CreateRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String? = null,
+    val record: JsonObject,
+)
+
+@Serializable
+data class CreateRecordResponse(
+    val uri: String,
+    val cid: String,
+)
+
+@Serializable
+data class GetRecordResponse(
+    val uri: String,
+    val cid: String? = null,
+    val value: JsonObject,
+)
+
+@Serializable
+data class PutRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String,
+    val record: JsonObject,
+    val swapRecord: String? = null,
+)
+
+@Serializable
+data class DeleteRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String,
+)
+
+@Serializable
+data class LikeRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.like",
+    val subject: StrongRef,
+    val createdAt: String,
+)
+
+@Serializable
+data class RepostRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.repost",
+    val subject: StrongRef,
+    val createdAt: String,
+)
+
+@Serializable
+data class FollowRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.follow",
+    val subject: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class BlockRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.block",
+    val subject: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class MuteActorRequest(
+    val actor: String,
+)
+
+@Serializable
+data class NewPostRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.post",
+    val text: String,
+    val createdAt: String,
+    val facets: List<Facet>? = null,
+    val reply: ReplyRef? = null,
+    val embed: JsonObject? = null,
+    val langs: List<String>? = null,
+    val via: String = "Urara (Android)",
+)
+
+enum class ReplyRestriction {
+    EVERYONE,
+    FOLLOWING,
+    FOLLOWERS,
+    MENTIONED,
+    NOBODY,
+}
+
+@Serializable
+data class UploadBlobResponse(
+    val blob: JsonObject,
+)
+
+data class LinkPreview(
+    val uri: String,
+    val title: String,
+    val description: String,
+    val thumbUrl: String? = null,
+)
+
+@Serializable
+data class CreateBookmarkRequest(
+    val uri: String,
+    val cid: String,
+)
+
+@Serializable
+data class DeleteBookmarkRequest(
+    val uri: String,
+)
+
+@Serializable
+data class BookmarkViewItem(
+    val createdAt: String? = null,
+    val item: JsonObject? = null,
+)
+
+@Serializable
+data class GetBookmarksResponse(
+    val bookmarks: List<BookmarkViewItem> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class CreateReportRequest(
+    val reasonType: String,
+    val reason: String? = null,
+    val subject: JsonObject,
+)

@@ -27,5 +27,6 @@
 - Persist sessions through `SessionCipher` (Android Keystore AES-GCM); never store JWTs or DPoP keys as plaintext. Keep the `enc:v1:` legacy-plaintext read fallback.
 - Add user-facing strings to `app/src/main/res/values/strings.xml` and every `app/src/main/res/values-<locale>/strings.xml` (`de`, `es`, `fr`, `ja`, `ko`, `pt`); missing translations fail lint.
 - Keep large screens/components in focused same-package files (e.g. `ProfileComponents.kt`, `ComposePostComponents.kt`) instead of growing a single file.
+- `AtProtoClient` is the public facade; domain XRPC calls live in internal `AtProto*Api` classes, shared auth/refresh/error handling in `AtProtoTransport`, and models are split by domain under `data/remote/model/AtProto*Models.kt`.
 - Never commit `.env`, keystores, or credentials.
 - Never include Bluesky trademarks or proprietary assets.

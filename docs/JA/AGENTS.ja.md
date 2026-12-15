@@ -27,5 +27,6 @@
 - セッションは`SessionCipher`（Android KeystoreのAES-GCM）経由で保存し、JWTやDPoP鍵を平文保存しないでください。`enc:v1:`の旧平文読み込みフォールバックは維持してください。
 - ユーザー向け文字列は`app/src/main/res/values/strings.xml`と全ロケールの`app/src/main/res/values-<locale>/strings.xml`（`de`, `es`, `fr`, `ja`, `ko`, `pt`）に追加してください。翻訳漏れはLintエラーになります。
 - 大きな画面・コンポーネントは単一ファイルを膨らませず、同一パッケージ内の用途別ファイル（例: `ProfileComponents.kt`, `ComposePostComponents.kt`）に分割してください。
+- `AtProtoClient`は公開ファサードとし、ドメイン別XRPC呼び出しはinternalな`AtProto*Api`クラス、共通の認証/リフレッシュ/エラー処理は`AtProtoTransport`、モデルは`data/remote/model/AtProto*Models.kt`へ分割してください。
 - `.env`、署名鍵、認証情報は絶対にコミットしないでください。
 - Blueskyの商標やプロプライエタリなアセットを含めないでください。
