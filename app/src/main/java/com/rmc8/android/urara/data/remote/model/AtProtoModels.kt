@@ -347,6 +347,29 @@ data class ConvoMember(
 )
 
 @Serializable
+data class GetMessagesResponse(
+    val messages: List<JsonObject> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class ChatMessageInput(
+    val text: String,
+)
+
+@Serializable
+data class SendMessageRequest(
+    val convoId: String,
+    val message: ChatMessageInput,
+)
+
+@Serializable
+data class UpdateReadRequest(
+    val convoId: String,
+    val messageId: String? = null,
+)
+
+@Serializable
 data class GetFollowersResponse(
     val followers: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,

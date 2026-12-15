@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.TimelineCacheStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
@@ -162,6 +163,7 @@ data class TimelineUiState(
 class TimelineViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
     private val sessionStore: SessionStore,
+    private val timelineCacheStore: TimelineCacheStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimelineUiState())
@@ -228,8 +230,32 @@ class TimelineViewModel @Inject constructor(
 
     fun loadInitial() {
         val targetFeedUri = _uiState.value.selectedFeedUri
+        val key = targetFeedUri ?: FOLLOWING_FEED_KEY
         viewModelScope.launch {
-            _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+            val did = _uiState.value.currentUserDid
+            val cachedResponse = if (did != null) {
+                runCatching { timelineCacheStore.getCachedTimeline(did, key) }.getOrNull()
+            } else {
+                null
+            }
+            if (cachedResponse != null && cachedResponse.feed.isNotEmpty() && _uiState.value.posts.isEmpty()) {
+                val cachedPosts = cachedResponse.feed.map { it.toUiModel() }.distinctBy { it.uri }
+                feedCache[key] = FeedCacheEntry(posts = cachedPosts, cursor = cachedResponse.cursor)
+                _uiState.update { current ->
+                    if (current.selectedFeedUri == targetFeedUri) {
+                        current.copy(
+                            posts = cachedPosts,
+                            cursor = cachedResponse.cursor,
+                            isInitialLoading = false,
+                            errorMessage = null,
+                        )
+                    } else {
+                        current
+                    }
+                }
+            } else {
+                _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+            }
             fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
         }
     }
@@ -330,6 +356,12 @@ class TimelineViewModel @Inject constructor(
                 mapped.distinctBy { it.uri }
             }
             feedCache[key] = FeedCacheEntry(posts = merged, cursor = response.cursor)
+            if (!append) {
+                val did = _uiState.value.currentUserDid
+                if (did != null) {
+                    runCatching { timelineCacheStore.saveTimeline(did, key, response) }
+                }
+            }
 
             _uiState.update { current ->
                 if (current.selectedFeedUri != targetFeedUri) {
@@ -439,6 +471,7 @@ class TimelineViewModel @Inject constructor(
         text: String,
         customLinks: List<CustomLinkSpan> = emptyList(),
         images: List<AttachedImageDraft> = emptyList(),
+        videoUri: Uri? = null,
         linkCard: LinkCardDraft? = null,
         langs: List<String> = emptyList(),
         replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
@@ -457,7 +490,7 @@ class TimelineViewModel @Inject constructor(
             it.startsWith("http://") || it.startsWith("https://")
         }
         val quoteTarget = _uiState.value.quotingPost
-        if (trimmed.isEmpty() && images.isEmpty() && normalizedLinkUri == null && quoteTarget == null) return
+        if (trimmed.isEmpty() && images.isEmpty() && videoUri == null && normalizedLinkUri == null && quoteTarget == null) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isPosting = true, errorMessage = null) }
@@ -466,6 +499,7 @@ class TimelineViewModel @Inject constructor(
                     atProtoClient.resolveHandle(handle, accountDid = accountDid)
                 }
                 val mediaEmbed = when {
+                    videoUri != null && context != null -> buildVideoEmbed(context, videoUri, accountDid)
                     images.isNotEmpty() && context != null -> buildImagesEmbed(context, images, accountDid)
                     normalizedLinkUri != null -> buildExternalEmbed(
                         uri = normalizedLinkUri,
@@ -513,6 +547,28 @@ class TimelineViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun buildVideoEmbed(
+        context: Context,
+        videoUri: Uri,
+        accountDid: String? = null,
+    ): JsonObject {
+        val mimeType = context.contentResolver.getType(videoUri) ?: "video/mp4"
+        val bytes = context.contentResolver.openInputStream(videoUri)?.use { it.readBytes() }
+            ?: error("Failed to read video file")
+        if (bytes.size > 50 * 1024 * 1024) {
+            error("Video exceeds 50MB limit")
+        }
+        val blob = atProtoClient.uploadVideo(
+            bytes = bytes,
+            mimeType = mimeType,
+            accountDid = accountDid,
+        )
+        return buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.embed.video"))
+            put("video", blob)
         }
     }
 

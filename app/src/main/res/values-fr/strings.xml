@@ -213,4 +213,10 @@
     <string name="error_http_status">Erreur réseau (%1$d)</string>
     <string name="post_menu_copy_text">Copier le texte</string>
     <string name="post_menu_share">Partager la publication</string>
+    <string name="dm_message_placeholder">Écrire un message</string>
+    <string name="dm_send">Envoyer</string>
+    <string name="dm_deleted_message">Message supprimé</string>
+    <string name="error_dm_send">Échec de l\'envoi du message</string>
+    <string name="cd_attach_video">Joindre une vidéo</string>
+    <string name="composer_video_attached">Vidéo jointe</string>
 </resources>

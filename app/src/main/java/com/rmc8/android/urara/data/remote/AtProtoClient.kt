@@ -8,6 +8,7 @@ import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthCrypto
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.BlockRecord
+import com.rmc8.android.urara.data.remote.model.ChatMessageInput
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
@@ -22,6 +23,7 @@ import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
+import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
@@ -41,10 +43,12 @@ import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
 import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
 import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
+import com.rmc8.android.urara.data.remote.model.SendMessageRequest
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
 import com.rmc8.android.urara.data.remote.model.UnreadCountResponse
+import com.rmc8.android.urara.data.remote.model.UpdateReadRequest
 import com.rmc8.android.urara.data.remote.model.UpdateSeenRequest
 import com.rmc8.android.urara.data.remote.model.UploadBlobResponse
 import io.ktor.client.HttpClient
@@ -64,6 +68,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -355,6 +360,57 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    suspend fun getConvoMessages(
+        convoId: String,
+        cursor: String? = null,
+        limit: Int = 50,
+    ): GetMessagesResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getMessages") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                parameter("convoId", convoId)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun sendConvoMessage(
+        convoId: String,
+        text: String,
+    ): JsonObject {
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.sendMessage") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    SendMessageRequest(
+                        convoId = convoId,
+                        message = ChatMessageInput(text = text),
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun markConvoRead(
+        convoId: String,
+        messageId: String? = null,
+    ) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.updateRead") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(UpdateReadRequest(convoId = convoId, messageId = messageId))
+            }
+        }
+    }
+
     suspend fun searchPosts(
         query: String,
         cursor: String? = null,
@@ -607,6 +663,73 @@ class AtProtoClient @Inject constructor(
             }
         }
         return response.blob
+    }
+
+    suspend fun uploadVideo(
+        bytes: ByteArray,
+        mimeType: String,
+        fileName: String = "video.mp4",
+        accountDid: String? = null,
+    ): JsonObject {
+        val targetSession = (if (accountDid != null) {
+            sessionStore.getAccount(accountDid)
+        } else {
+            sessionStore.getSession()
+        }) ?: throw AtProtoException(
+            message = "No active login session found.",
+            reason = AtProtoErrorReason.NO_SESSION,
+        )
+        val pdsHost = java.net.URI(targetSession.serviceUrl).host ?: "bsky.social"
+        val exp = (System.currentTimeMillis() / 1000L) + 1800L
+        val serviceAuth: JsonObject = executeAuthorized(accountDid = accountDid) { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/com.atproto.server.getServiceAuth") {
+                applyAuth(session)
+                parameter("aud", "did:web:$pdsHost")
+                parameter("lxm", "com.atproto.repo.uploadBlob")
+                parameter("exp", exp)
+            }
+        }
+        val token = serviceAuth["token"]?.jsonPrimitive?.contentOrNull
+            ?: throw AtProtoException("Failed to obtain video upload service token")
+
+        val uploadResponse = httpClient.post("https://video.bsky.app/xrpc/app.bsky.video.uploadVideo") {
+            bearerAuth(token)
+            parameter("did", targetSession.did)
+            parameter("name", fileName)
+            contentType(ContentType.parse(mimeType))
+            setBody(bytes)
+        }
+        if (!uploadResponse.status.isSuccess() && uploadResponse.status != HttpStatusCode.Conflict) {
+            val err = runCatching { uploadResponse.bodyAsText() }.getOrNull().orEmpty()
+            throw buildAtProtoException(uploadResponse.status.value, err)
+        }
+        var jobStatus: JsonObject = uploadResponse.body()
+        var blob = jobStatus["blob"]?.takeIf { it is JsonObject }?.jsonObject
+        val jobId = jobStatus["jobId"]?.jsonPrimitive?.contentOrNull
+        if (blob != null) return blob
+        if (jobId.isNullOrBlank()) {
+            throw AtProtoException("Video upload did not return a job ID")
+        }
+
+        repeat(45) {
+            delay(1_500)
+            val statusResponse = httpClient.get("https://video.bsky.app/xrpc/app.bsky.video.getJobStatus") {
+                parameter("jobId", jobId)
+            }
+            if (statusResponse.status.isSuccess()) {
+                jobStatus = statusResponse.body()
+                val state = jobStatus["state"]?.jsonPrimitive?.contentOrNull
+                blob = jobStatus["blob"]?.takeIf { it is JsonObject }?.jsonObject
+                if (state == "JOB_STATE_COMPLETED" && blob != null) {
+                    return blob!!
+                }
+                if (state == "JOB_STATE_FAILED") {
+                    val errorMsg = jobStatus["error"]?.jsonPrimitive?.contentOrNull ?: "Video processing failed"
+                    throw AtProtoException(errorMsg)
+                }
+            }
+        }
+        throw AtProtoException("Video processing timed out")
     }
 
     suspend fun fetchLinkPreview(url: String): LinkPreview? {
