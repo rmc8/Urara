@@ -122,6 +122,16 @@
     <string name="actor_list_followers">Followers</string>
     <string name="actor_list_following">Following</string>
     <string name="actor_list_likes">Liked by</string>
+    <string name="post_quotes_title">Quotes</string>
+    <string name="post_quotes_label">quotes</string>
+    <string name="post_quotes_empty">No quote posts yet</string>
+    <string name="post_reactions_title">Reactions</string>
+    <string name="post_reactions_tab_reposts">Reposts</string>
+    <string name="post_reactions_tab_likes">Likes</string>
+    <string name="post_menu_view_reactions">View reactions</string>
+    <string name="post_pinned">Pinned</string>
+    <string name="action_pin_post">Pin to profile</string>
+    <string name="action_unpin_post">Unpin from profile</string>
     <string name="actor_list_reposts">Reposted by</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>

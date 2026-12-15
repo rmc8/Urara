@@ -63,6 +63,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,6 +93,7 @@ import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.LocalAccountReportAction
+import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.ReportReasonDialog
 import com.rmc8.android.urara.ui.components.UserAvatar
@@ -178,6 +180,18 @@ fun ProfileScreen(
                     CircularProgressIndicator()
                 }
             } else {
+                val baseExtraActions = LocalPostExtraActions.current
+                val profileExtraActions = remember(baseExtraActions, uiState.isOwnProfile, uiState.profile?.pinnedPost?.uri) {
+                    if (uiState.isOwnProfile) {
+                        baseExtraActions.copy(
+                            pinnedPostUri = uiState.profile?.pinnedPost?.uri,
+                            onTogglePinPost = viewModel::togglePinPost,
+                        )
+                    } else {
+                        baseExtraActions
+                    }
+                }
+                CompositionLocalProvider(LocalPostExtraActions provides profileExtraActions) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
@@ -311,7 +325,7 @@ fun ProfileScreen(
                                 } else {
                                     items(
                                         items = uiState.posts,
-                                        key = { "${uiState.selectedTab.name}_${it.uri}_${it.repostedBy.orEmpty()}" },
+                                        key = { "${uiState.selectedTab.name}_${it.uri}_${it.repostedBy.orEmpty()}_${it.isPinned}" },
                                         contentType = { it.contentType },
                                     ) { post ->
                                         PostItem(
@@ -356,6 +370,7 @@ fun ProfileScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

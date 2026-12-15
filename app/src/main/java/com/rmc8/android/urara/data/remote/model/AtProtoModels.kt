@@ -62,6 +62,7 @@ data class PostView(
     val replyCount: Int = 0,
     val repostCount: Int = 0,
     val likeCount: Int = 0,
+    val quoteCount: Int = 0,
     val indexedAt: String = "",
     val viewer: ViewerState? = null,
 )
@@ -81,6 +82,7 @@ data class AuthorProfile(
     val viewer: ProfileViewerState? = null,
     val verification: VerificationState? = null,
     val links: List<ProfileLink> = emptyList(),
+    val pinnedPost: StrongRef? = null,
 )
 
 @Serializable
@@ -117,6 +119,7 @@ data class PostRecord(
     val createdAt: String = "",
     val facets: List<Facet> = emptyList(),
     val reply: ReplyRef? = null,
+    val via: String? = null,
 )
 
 @Serializable
@@ -437,6 +440,14 @@ data class LikeItem(
 data class GetRepostedByResponse(
     val repostedBy: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
+)
+
+@Serializable
+data class GetQuotesResponse(
+    val uri: String = "",
+    val cid: String? = null,
+    val cursor: String? = null,
+    val posts: List<PostView> = emptyList(),
 )
 
 @Serializable

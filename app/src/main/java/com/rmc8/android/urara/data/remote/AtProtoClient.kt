@@ -33,6 +33,7 @@ import com.rmc8.android.urara.data.remote.model.GetBookmarksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetQuotesResponse
 import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
@@ -1031,6 +1032,19 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    suspend fun searchActorsTypeahead(
+        query: String,
+        limit: Int = 8,
+    ): SearchActorsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActorsTypeahead") {
+                applyAuth(session)
+                parameter("q", query)
+                parameter("limit", limit)
+            }
+        }
+    }
+
     suspend fun getListFeed(
         listUri: String,
         cursor: String? = null,
@@ -1106,6 +1120,23 @@ class AtProtoClient @Inject constructor(
     ): GetRepostedByResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getRepostedBy") {
+                applyAuth(session)
+                parameter("uri", uri)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getQuotes(
+        uri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetQuotesResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getQuotes") {
                 applyAuth(session)
                 parameter("uri", uri)
                 parameter("limit", limit)
@@ -1615,6 +1646,23 @@ class AtProtoClient @Inject constructor(
             }
         }
 
+        return putSelfRecord(
+            collection = "app.bsky.actor.profile",
+            rkey = "self",
+            record = JsonObject(recordMap),
+            swapRecord = existing?.cid,
+        )
+    }
+
+    suspend fun setPinnedPost(postRef: StrongRef?): CreateRecordResponse {
+        val existing = getSelfRecordOrNull(collection = "app.bsky.actor.profile", rkey = "self")
+        val recordMap = existing?.value?.toMutableMap() ?: mutableMapOf()
+        recordMap[$$"$type"] = JsonPrimitive("app.bsky.actor.profile")
+        if (postRef == null) {
+            recordMap.remove("pinnedPost")
+        } else {
+            recordMap["pinnedPost"] = json.encodeToJsonElement(postRef)
+        }
         return putSelfRecord(
             collection = "app.bsky.actor.profile",
             rkey = "self",

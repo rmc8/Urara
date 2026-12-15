@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,6 +147,17 @@ fun ComposePostScreen(
     var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
+    val activeMention = remember(textValue.text, textValue.selection) {
+        extractActiveMentionToken(textValue.text, textValue.selection.end)
+    }
+
+    LaunchedEffect(activeMention?.second) {
+        viewModel.updateMentionQuery(activeMention?.second)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { viewModel.clearMentionSuggestions() }
+    }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
@@ -569,6 +582,71 @@ fun ComposePostScreen(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
             )
+
+            if (activeMention != null && uiState.mentionSuggestions.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        uiState.mentionSuggestions.take(6).forEachIndexed { index, actor ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val (atIndex, _) = activeMention
+                                        val cursor = textValue.selection.end.coerceIn(atIndex, textValue.text.length)
+                                        val insertion = "@${actor.handle} "
+                                        val updatedText = textValue.text.replaceRange(atIndex, cursor, insertion)
+                                        if (updatedText.length <= 300) {
+                                            customLinks = RichTextFacetBuilder.adjustCustomLinks(
+                                                customLinks,
+                                                textValue.text,
+                                                updatedText,
+                                            )
+                                            val newCursor = atIndex + insertion.length
+                                            textValue = TextFieldValue(
+                                                text = updatedText,
+                                                selection = TextRange(newCursor),
+                                            )
+                                            viewModel.clearMentionSuggestions()
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                UserAvatar(avatarUrl = actor.avatar, size = 32.dp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = actor.displayName?.takeIf { it.isNotBlank() } ?: actor.handle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "@${actor.handle}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             if (customLinks.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1353,4 +1431,23 @@ private fun LinkTextDialog(
             }
         },
     )
+}
+
+private fun extractActiveMentionToken(text: String, cursor: Int): Pair<Int, String>? {
+    if (cursor <= 0 || cursor > text.length) return null
+    val beforeCursor = text.substring(0, cursor)
+    val atIndex = beforeCursor.lastIndexOf('@')
+    if (atIndex < 0) return null
+    if (atIndex > 0) {
+        val prevChar = beforeCursor[atIndex - 1]
+        if (prevChar.isLetterOrDigit() || prevChar == '.' || prevChar == '_' || prevChar == '-') {
+            return null
+        }
+    }
+    val query = beforeCursor.substring(atIndex + 1)
+    if (query.isEmpty()) return null
+    if (!query.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }) {
+        return null
+    }
+    return atIndex to query
 }

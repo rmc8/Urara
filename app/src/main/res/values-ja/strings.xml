@@ -119,6 +119,16 @@
     <string name="actor_list_followers">フォロワー</string>
     <string name="actor_list_following">フォロー中</string>
     <string name="actor_list_likes">いいねしたユーザー</string>
+    <string name="post_quotes_title">引用</string>
+    <string name="post_quotes_label">引用</string>
+    <string name="post_quotes_empty">引用投稿はまだありません</string>
+    <string name="post_reactions_title">リアクション</string>
+    <string name="post_reactions_tab_reposts">リポスト</string>
+    <string name="post_reactions_tab_likes">いいね</string>
+    <string name="post_menu_view_reactions">リアクションを見る</string>
+    <string name="post_pinned">固定済み</string>
+    <string name="action_pin_post">プロフィールに固定</string>
+    <string name="action_unpin_post">固定を解除</string>
     <string name="actor_list_reposts">リポストしたユーザー</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>

@@ -70,6 +70,7 @@ fun PostThreadScreen(
     onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
     onLikesClick: (String) -> Unit = {},
     onRepostsClick: (String) -> Unit = {},
+    onQuotesClick: (String) -> Unit = {},
     viewModel: PostThreadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -188,6 +189,7 @@ fun PostThreadScreen(
                                 onQuoteClick = { onQuoteClick(focus) },
                                 onCollectionClick = onCollectionClick,
                                 onRepostCountClick = { onRepostsClick(focus.uri) },
+                                onQuoteCountClick = { onQuotesClick(focus.uri) },
                                 onLikeCountClick = { onLikesClick(focus.uri) },
                                 onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                                 onAuthorClick = onAuthorClick,

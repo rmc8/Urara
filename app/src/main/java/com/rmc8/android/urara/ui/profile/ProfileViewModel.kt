@@ -13,6 +13,7 @@ import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.ListView
 import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
+import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
 import com.rmc8.android.urara.ui.util.UiText
@@ -444,6 +445,31 @@ class ProfileViewModel @Inject constructor(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
+                }
+            }
+        }
+    }
+
+    fun togglePinPost(post: PostUiModel) {
+        val currentState = _uiState.value
+        val currentlyPinned = post.isPinned || (currentState.profile?.pinnedPost?.uri == post.uri)
+        val targetRef = if (currentlyPinned) null else StrongRef(uri = post.uri, cid = post.cid)
+        viewModelScope.launch {
+            runCatching {
+                atProtoClient.setPinnedPost(targetRef)
+            }.onSuccess {
+                _uiState.update { state ->
+                    state.copy(
+                        profile = state.profile?.copy(pinnedPost = targetRef),
+                        posts = state.posts.map { p ->
+                            p.copy(isPinned = targetRef != null && p.uri == targetRef.uri)
+                        },
+                    )
+                }
+                refresh()
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(errorMessage = error.toUiText(R.string.error_network))
                 }
             }
         }
