@@ -420,4 +420,7 @@
     <string name="hashtag_menu_mute">このハッシュタグをミュート</string>
     <string name="hashtag_menu_copy">ハッシュタグをコピー</string>
     <string name="post_menu_select_copy">テキストを選択してコピー</string>
+    <string name="account_2fa_title">メール2段階認証</string>
+    <string name="account_2fa_subtitle">サインイン時にメール確認コードを要求（%1$s）</string>
+    <string name="profile_create_starter_pack">スターターパックを作成</string>
 </resources>

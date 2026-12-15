@@ -420,4 +420,7 @@
     <string name="hashtag_menu_mute">Diesen Hashtag stummschalten</string>
     <string name="hashtag_menu_copy">Hashtag kopieren</string>
     <string name="post_menu_select_copy">Text auswählen &amp; kopieren</string>
+    <string name="account_2fa_title">E-Mail-2FA</string>
+    <string name="account_2fa_subtitle">Bestätigungscode per E-Mail beim Anmelden (%1$s)</string>
+    <string name="profile_create_starter_pack">Starterpaket erstellen</string>
 </resources>

@@ -423,4 +423,7 @@
     <string name="hashtag_menu_mute">Mute this hashtag</string>
     <string name="hashtag_menu_copy">Copy hashtag</string>
     <string name="post_menu_select_copy">Select &amp; copy text</string>
+    <string name="account_2fa_title">Email 2FA</string>
+    <string name="account_2fa_subtitle">Require email verification code on sign-in (%1$s)</string>
+    <string name="profile_create_starter_pack">Create starter pack</string>
 </resources>

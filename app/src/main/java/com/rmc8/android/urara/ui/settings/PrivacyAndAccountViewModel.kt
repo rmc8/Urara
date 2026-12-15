@@ -18,6 +18,8 @@ import javax.inject.Inject
 
 data class PrivacyAndAccountUiState(
     val allowIncomingDm: String = "following",
+    val accountEmail: String? = null,
+    val emailAuthFactor: Boolean = false,
     val appPasswords: List<AppPasswordInfo> = emptyList(),
     val appPasswordsUnsupported: Boolean = false,
     val createdAppPassword: String? = null,
@@ -44,13 +46,17 @@ class PrivacyAndAccountViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val dmDeferred = async { runCatching { atProtoClient.getChatDeclarationAllowIncoming() } }
             val passwordsDeferred = async { runCatching { atProtoClient.listAppPasswords() } }
+            val emailDeferred = async { runCatching { atProtoClient.getAccountEmailInfo() } }
 
             val dmResult = dmDeferred.await()
             val passwordsResult = passwordsDeferred.await()
+            val emailInfo = emailDeferred.await().getOrNull()
 
             _uiState.update {
                 it.copy(
                     allowIncomingDm = dmResult.getOrDefault("following"),
+                    accountEmail = emailInfo?.first,
+                    emailAuthFactor = emailInfo?.second ?: false,
                     appPasswords = passwordsResult.getOrDefault(emptyList()),
                     appPasswordsUnsupported = passwordsResult.isFailure,
                     isLoading = false,
@@ -159,5 +165,24 @@ class PrivacyAndAccountViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun setEmailAuthFactor(enabled: Boolean) {
+        val email = _uiState.value.accountEmail ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdating = true, errorMessage = null) }
+            runCatching { atProtoClient.updateEmailAuthFactor(email, enabled) }
+                .onSuccess {
+                    _uiState.update { it.copy(emailAuthFactor = enabled, isUpdating = false) }
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            isUpdating = false,
+                            errorMessage = UiText.Resource(R.string.error_network),
+                        )
+                    }
+                }
+        }
     }
 }

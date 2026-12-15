@@ -420,4 +420,7 @@
     <string name="hashtag_menu_mute">Silenciar este hashtag</string>
     <string name="hashtag_menu_copy">Copiar hashtag</string>
     <string name="post_menu_select_copy">Seleccionar y copiar texto</string>
+    <string name="account_2fa_title">2FA por correo</string>
+    <string name="account_2fa_subtitle">Pedir código por correo al iniciar sesión (%1$s)</string>
+    <string name="profile_create_starter_pack">Crear paquete de inicio</string>
 </resources>

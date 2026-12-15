@@ -155,6 +155,11 @@ class AtProtoClient @Inject constructor(
         description: String? = null,
     ): CreateRecordResponse = profileApi.createList(name, purpose, description)
 
+    suspend fun createStarterPack(
+        name: String,
+        description: String? = null,
+    ): CreateRecordResponse = profileApi.createStarterPack(name, description)
+
     suspend fun updateList(
         listUri: String,
         name: String,
@@ -451,4 +456,10 @@ class AtProtoClient @Inject constructor(
             }
         }
     }
+
+    suspend fun getAccountEmailInfo(): Pair<String?, Boolean> =
+        settingsApi.getAccountEmailInfo()
+
+    suspend fun updateEmailAuthFactor(email: String, enabled: Boolean) =
+        settingsApi.updateEmailAuthFactor(email, enabled)
 }

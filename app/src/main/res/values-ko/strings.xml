@@ -420,4 +420,7 @@
     <string name="hashtag_menu_mute">이 해시태그 뮤트</string>
     <string name="hashtag_menu_copy">해시태그 복사</string>
     <string name="post_menu_select_copy">텍스트 선택 및 복사</string>
+    <string name="account_2fa_title">이메일 2단계 인증</string>
+    <string name="account_2fa_subtitle">로그인 시 이메일 인증 코드 요구 (%1$s)</string>
+    <string name="profile_create_starter_pack">스타터 팩 만들기</string>
 </resources>
