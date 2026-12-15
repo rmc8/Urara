@@ -30,7 +30,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     heroTitle1: 'A Bluesky client for Android,',
     heroTitle2: 'shaped to your pace.',
     heroDesc:
-      'An Android Bluesky app with a clean default look and optional power tools—designed to feel as clear and calm as "Urara", the Japanese word for a serene spring sky.',
+      'An Android Bluesky app that stays simple until you want more. Named after "Urara", the Japanese word for a clear spring sky.',
     ctaGithub: 'GitHub Repository',
     ctaBlog: 'Read the Blog',
     navBlog: 'Blog',
@@ -49,7 +49,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       {
         title: 'Flexible Muting',
         desc: 'Including 24-hour mutes',
-        body: 'Hide words or hashtags (just long-press any tag) right on your device—permanently or for 24 hours to avoid spoilers.',
+        body: 'Hide words or hashtags (long-press any tag) right on your device, permanently or for 24 hours.',
       },
       {
         title: 'Easy Thread Posting',
