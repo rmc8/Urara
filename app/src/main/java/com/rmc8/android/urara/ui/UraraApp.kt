@@ -1,18 +1,24 @@
 package com.rmc8.android.urara.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -24,21 +30,29 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -52,6 +66,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -63,11 +80,15 @@ import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
+import com.rmc8.android.urara.ui.util.CountFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -79,7 +100,8 @@ sealed interface AuthState {
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    sessionStore: SessionStore,
+    private val sessionStore: SessionStore,
+    private val atProtoClient: AtProtoClient,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -90,6 +112,36 @@ class AppViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = AuthState.Loading,
         )
+
+    private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
+    val currentProfile: StateFlow<AuthorProfile?> = _currentProfile.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            sessionStore.sessionFlow.collect { session ->
+                if (session == null) {
+                    _currentProfile.value = null
+                } else {
+                    runCatching { atProtoClient.getProfile(session.did) }
+                        .onSuccess { _currentProfile.value = it }
+                }
+            }
+        }
+    }
+
+    fun refreshCurrentProfile() {
+        viewModelScope.launch {
+            val did = sessionStore.getSession()?.did ?: return@launch
+            runCatching { atProtoClient.getProfile(did) }
+                .onSuccess { _currentProfile.value = it }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            sessionStore.clear()
+        }
+    }
 }
 
 @Serializable
@@ -165,6 +217,9 @@ fun UraraApp(
             val navController = rememberNavController()
             val notificationsViewModel: NotificationsViewModel = hiltViewModel()
             val notifState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
+            val currentProfile by appViewModel.currentProfile.collectAsStateWithLifecycle()
+            val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+            val drawerScope = rememberCoroutineScope()
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
             val showBottomBar = currentDest?.let { dest ->
@@ -174,6 +229,135 @@ fun UraraApp(
                     dest.hasRoute<MyProfileRoute>()
             } ?: true
 
+            val navigateTopLevel: (Any) -> Unit = { route ->
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = currentDest?.hasRoute<TimelineRoute>() == true,
+                drawerContent = {
+                    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    drawerScope.launch { drawerState.close() }
+                                    navigateTopLevel(MyProfileRoute)
+                                }
+                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            UserAvatar(
+                                avatarUrl = currentProfile?.avatar,
+                                size = 56.dp,
+                            )
+                            Text(
+                                text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: currentProfile?.handle.orEmpty(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (!currentProfile?.handle.isNullOrBlank()) {
+                                Text(
+                                    text = "@${currentProfile?.handle}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            val profile = currentProfile
+                            if (profile != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(
+                                        text = "${CountFormatter.formatCompact(profile.followersCount)} ${stringResource(R.string.profile_followers_label)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = "${CountFormatter.formatCompact(profile.followsCount)} ${stringResource(R.string.profile_following_label)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TOP_LEVEL_TABS.forEach { tab ->
+                            val selected = when (tab.route) {
+                                TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
+                                SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
+                                NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
+                                MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
+                                else -> false
+                            }
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(tab.labelResId)) },
+                                selected = selected,
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navigateTopLevel(tab.route)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.profile_edit)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(EditProfileRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.cd_sign_out)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch { drawerState.close() }
+                                appViewModel.logout()
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                },
+            ) {
             Scaffold(
                 bottomBar = {
                     if (showBottomBar) {
@@ -208,13 +392,7 @@ fun UraraApp(
                                                 .weight(1f)
                                                 .fillMaxSize()
                                                 .clickable {
-                                                    navController.navigate(tab.route) {
-                                                        popUpTo(navController.graph.findStartDestination().id) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
+                                                    navigateTopLevel(tab.route)
                                                 },
                                         ) {
                                             BadgedBox(
@@ -232,16 +410,36 @@ fun UraraApp(
                                                     }
                                                 },
                                             ) {
-                                                Icon(
-                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                    contentDescription = stringResource(tab.labelResId),
-                                                    tint = if (selected) {
-                                                        MaterialTheme.colorScheme.primary
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
-                                                    modifier = Modifier.size(24.dp),
-                                                )
+                                                val avatarUrl = currentProfile?.avatar
+                                                if (tab.route == MyProfileRoute && !avatarUrl.isNullOrBlank()) {
+                                                    Box(
+                                                        modifier = if (selected) {
+                                                            Modifier.border(
+                                                                width = 2.dp,
+                                                                color = MaterialTheme.colorScheme.primary,
+                                                                shape = CircleShape,
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ) {
+                                                        UserAvatar(
+                                                            avatarUrl = avatarUrl,
+                                                            size = 26.dp,
+                                                        )
+                                                    }
+                                                } else {
+                                                    Icon(
+                                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                        contentDescription = stringResource(tab.labelResId),
+                                                        tint = if (selected) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        },
+                                                        modifier = Modifier.size(24.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -274,6 +472,9 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onMenuClick = {
+                                drawerScope.launch { drawerState.open() }
                             },
                             bottomBarPadding = bottomPadding,
                         )
@@ -384,6 +585,7 @@ fun UraraApp(
                         EditProfileScreen(
                             onBackClick = { navController.popBackStack() },
                             onSaved = {
+                                appViewModel.refreshCurrentProfile()
                                 navController.previousBackStackEntry
                                     ?.savedStateHandle
                                     ?.set("profile_updated", true)
@@ -416,6 +618,7 @@ fun UraraApp(
                         )
                     }
                 }
+            }
             }
         }
     }

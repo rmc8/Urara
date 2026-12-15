@@ -26,6 +26,7 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Sign out</string>
     <string name="cd_new_post">New post</string>
+    <string name="cd_menu">Menu</string>
     <string name="timeline_tab_following">Following</string>
     <string name="composer_title">New post</string>
     <string name="composer_submit">Post</string>

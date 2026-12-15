@@ -23,6 +23,7 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">サインアウト</string>
     <string name="cd_new_post">新規投稿</string>
+    <string name="cd_menu">メニュー</string>
     <string name="timeline_tab_following">フォロー中</string>
     <string name="composer_title">新規投稿</string>
     <string name="composer_submit">投稿</string>

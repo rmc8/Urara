@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +65,7 @@ fun TimelineScreen(
     onComposeClick: () -> Unit,
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    onMenuClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
@@ -106,6 +108,14 @@ fun TimelineScreen(
             Column {
                 CenterAlignedTopAppBar(
                     expandedHeight = 48.dp,
+                    navigationIcon = {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
+                            )
+                        }
+                    },
                     title = {
                         Icon(
                             painter = painterResource(R.drawable.ic_urara_logo),

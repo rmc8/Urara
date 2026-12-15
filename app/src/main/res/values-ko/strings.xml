@@ -23,6 +23,7 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">로그아웃</string>
     <string name="cd_new_post">새 게시물</string>
+    <string name="cd_menu">메뉴</string>
     <string name="timeline_tab_following">팔로잉</string>
     <string name="composer_title">새 게시물</string>
     <string name="composer_submit">게시</string>
