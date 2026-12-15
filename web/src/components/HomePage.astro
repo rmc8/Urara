@@ -110,7 +110,7 @@ const copy = HOME_COPY[lang];
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
-            <span>4</span>
+            <span><span class="urara-zen-count">4</span></span>
           </span>
           <span class="inline-flex items-center gap-1.5" aria-label="Repost">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -119,13 +119,13 @@ const copy = HOME_COPY[lang];
               <path d="m7 22-4-4 4-4" />
               <path d="M21 13v1a4 4 0 0 1-4 4H3" />
             </svg>
-            <span>12</span>
+            <span class="urara-zen-count">12</span>
           </span>
           <button type="button" id="urara-preview-fav" class="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity" aria-label="Favorite">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
-            <span id="urara-preview-fav-count">48</span>
+            <span id="urara-preview-fav-count" class="urara-zen-count">48</span>
           </button>
           <span>2m · via Urara</span>
         </div>
@@ -169,12 +169,15 @@ const copy = HOME_COPY[lang];
         });
       });
       var zenBtn = document.getElementById('urara-preview-zen');
-      var meta = document.getElementById('urara-preview-meta');
-      if (zenBtn && meta) {
+      var zenCounts = document.querySelectorAll('.urara-zen-count');
+      if (zenBtn && zenCounts.length) {
+        var zenActive = false;
         zenBtn.addEventListener('click', function () {
-          var hidden = meta.style.display === 'none';
-          meta.style.display = hidden ? 'flex' : 'none';
-          zenBtn.style.borderColor = hidden ? '' : 'var(--urara-accent, #0ea5e9)';
+          zenActive = !zenActive;
+          zenCounts.forEach(function (el) {
+            el.style.display = zenActive ? 'none' : '';
+          });
+          zenBtn.style.borderColor = zenActive ? 'var(--urara-accent, #0ea5e9)' : '';
         });
       }
       var mediaBtn = document.getElementById('urara-preview-media');
