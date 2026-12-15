@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.ui.login.LoginScreen
+import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +53,9 @@ data object LoginRoute
 @Serializable
 data object TimelineRoute
 
+@Serializable
+data class PostThreadRoute(val postUri: String)
+
 @Composable
 fun UraraApp(
     appViewModel: AppViewModel = hiltViewModel(),
@@ -81,7 +85,19 @@ fun UraraApp(
             val navController = rememberNavController()
             NavHost(navController = navController, startDestination = TimelineRoute) {
                 composable<TimelineRoute> {
-                    TimelineScreen()
+                    TimelineScreen(
+                        onPostClick = { postUri ->
+                            navController.navigate(PostThreadRoute(postUri))
+                        },
+                    )
+                }
+                composable<PostThreadRoute> {
+                    PostThreadScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onPostClick = { postUri ->
+                            navController.navigate(PostThreadRoute(postUri))
+                        },
+                    )
                 }
             }
         }

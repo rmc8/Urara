@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
 import com.rmc8.android.urara.ui.theme.UraraTheme
@@ -40,7 +41,7 @@ class LoginScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("サインイン").performClick()
-        composeRule.onNodeWithText("ハンドルとアプリパスワードを入力してください").assertIsDisplayed()
+        composeRule.onNodeWithText("サインイン").performScrollTo().performClick()
+        composeRule.onNodeWithText("ハンドルとアプリパスワードを入力してください").performScrollTo().assertIsDisplayed()
     }
 }

@@ -1,16 +1,14 @@
 package com.rmc8.android.urara.ui.timeline
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
+import com.rmc8.android.urara.data.remote.model.PostView
+import com.rmc8.android.urara.data.remote.model.StrongRef
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,14 +24,12 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 
-@Immutable
 data class PostImageUiModel(
     val thumbUrl: String,
     val fullsizeUrl: String,
     val alt: String,
 )
 
-@Immutable
 data class ExternalLinkUiModel(
     val uri: String,
     val title: String,
@@ -42,30 +38,30 @@ data class ExternalLinkUiModel(
     val domain: String,
 )
 
-@Immutable
 data class QuotedPostUiModel(
     val uri: String,
     val authorDisplayName: String,
     val authorHandle: String,
     val authorAvatarUrl: String?,
     val text: String,
-    val images: ImmutableList<PostImageUiModel> = persistentListOf(),
+    val images: List<PostImageUiModel> = emptyList(),
 )
 
-@Immutable
 data class PostUiModel(
     val uri: String,
     val cid: String,
+    val authorDid: String = "",
     val authorDisplayName: String,
     val authorHandle: String,
     val authorAvatarUrl: String?,
     val text: String,
-    val facets: ImmutableList<Facet>,
-    val images: ImmutableList<PostImageUiModel>,
+    val facets: List<Facet>,
+    val images: List<PostImageUiModel>,
     val externalLink: ExternalLinkUiModel? = null,
     val quotedPost: QuotedPostUiModel? = null,
     val relativeTime: String,
     val repostedBy: String?,
+    val replyRootRef: StrongRef? = null,
     val replyCount: Int,
     val repostCount: Int,
     val likeCount: Int,
@@ -82,9 +78,9 @@ data class PostUiModel(
         }
 }
 
-@Immutable
 data class TimelineUiState(
-    val posts: ImmutableList<PostUiModel> = persistentListOf(),
+    val posts: List<PostUiModel> = emptyList(),
+    val currentUserDid: String? = null,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -103,6 +99,10 @@ class TimelineViewModel @Inject constructor(
     val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            val session = sessionStore.getSession()
+            _uiState.update { it.copy(currentUserDid = session?.did) }
+        }
         loadInitial()
     }
 
@@ -139,9 +139,9 @@ class TimelineViewModel @Inject constructor(
             val mapped = response.feed.map { it.toUiModel() }
             _uiState.update { current ->
                 val merged = if (append) {
-                    (current.posts + mapped).distinctBy { it.uri }.toImmutableList()
+                    (current.posts + mapped).distinctBy { it.uri }
                 } else {
-                    mapped.distinctBy { it.uri }.toImmutableList()
+                    mapped.distinctBy { it.uri }
                 }
                 current.copy(
                     posts = merged,
@@ -253,6 +253,22 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
+    fun deletePost(postUri: String) {
+        viewModelScope.launch {
+            runCatching {
+                atProtoClient.deletePost(postUri)
+            }.onSuccess {
+                _uiState.update { state ->
+                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(errorMessage = error.message ?: "投稿の削除に失敗しました")
+                }
+            }
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
@@ -268,7 +284,7 @@ class TimelineViewModel @Inject constructor(
             state.copy(
                 posts = state.posts.map { post ->
                     if (post.uri == uri) transform(post) else post
-                }.toImmutableList(),
+                },
             )
         }
     }
@@ -285,25 +301,30 @@ internal fun FeedViewPost.toUiModel(): PostUiModel {
             null
         }
     }
+    return post.toUiModel(repostedBy = repostedBy)
+}
 
+internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
     return PostUiModel(
-        uri = post.uri,
-        cid = post.cid,
-        authorDisplayName = post.author.displayName?.takeIf { it.isNotBlank() } ?: post.author.handle,
-        authorHandle = post.author.handle,
-        authorAvatarUrl = post.author.avatar,
-        text = post.record.text,
-        facets = post.record.facets.toImmutableList(),
-        images = extractImages(post.embed).toImmutableList(),
-        externalLink = extractExternalLink(post.embed),
-        quotedPost = extractQuotedPost(post.embed),
-        relativeTime = formatRelativeTime(post.record.createdAt.ifBlank { post.indexedAt }),
+        uri = uri,
+        cid = cid,
+        authorDid = author.did,
+        authorDisplayName = author.displayName?.takeIf { it.isNotBlank() } ?: author.handle,
+        authorHandle = author.handle,
+        authorAvatarUrl = author.avatar,
+        text = record.text,
+        facets = record.facets,
+        images = extractImages(embed),
+        externalLink = extractExternalLink(embed),
+        quotedPost = extractQuotedPost(embed),
+        relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
         repostedBy = repostedBy,
-        replyCount = post.replyCount,
-        repostCount = post.repostCount,
-        likeCount = post.likeCount,
-        viewerLikeUri = post.viewer?.like,
-        viewerRepostUri = post.viewer?.repost,
+        replyRootRef = record.reply?.root,
+        replyCount = replyCount,
+        repostCount = repostCount,
+        likeCount = likeCount,
+        viewerLikeUri = viewer?.like,
+        viewerRepostUri = viewer?.repost,
     )
 }
 
@@ -387,7 +408,6 @@ private fun extractQuotedPost(embed: JsonObject?): QuotedPostUiModel? {
     val quotedImages = viewRecord["embeds"]?.jsonArray
         ?.flatMap { extractImages(it.jsonObject) }
         .orEmpty()
-        .toImmutableList()
 
     return QuotedPostUiModel(
         uri = uri,
