@@ -2,9 +2,13 @@ package com.rmc8.android.urara.ui.util
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import com.rmc8.android.urara.data.remote.model.Facet
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Bluesky の UTF-8 バイトオフセットに基づく Facet を Compose の AnnotatedString に変換する。
@@ -47,11 +51,32 @@ fun buildRichText(
             val startChar = byteToCharIndex[startByte]
             val endChar = byteToCharIndex[endByte]
             if (startChar < endChar) {
-                addStyle(
-                    style = SpanStyle(color = accentColor),
-                    start = startChar,
-                    end = endChar,
-                )
+                val linkUri = facet.features.firstNotNullOfOrNull { feature ->
+                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                    if (type == "app.bsky.richtext.facet#link") {
+                        feature["uri"]?.jsonPrimitive?.contentOrNull
+                            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    } else {
+                        null
+                    }
+                }
+
+                if (linkUri != null) {
+                    addLink(
+                        url = LinkAnnotation.Url(
+                            url = linkUri,
+                            styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                        ),
+                        start = startChar,
+                        end = endChar,
+                    )
+                } else {
+                    addStyle(
+                        style = SpanStyle(color = accentColor),
+                        start = startChar,
+                        end = endChar,
+                    )
+                }
             }
         }
     }
