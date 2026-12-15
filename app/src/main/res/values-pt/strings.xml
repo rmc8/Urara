@@ -59,6 +59,11 @@
     <string name="nav_dm">Mensagens diretas</string>
     <string name="dm_empty">Nenhuma mensagem ainda.</string>
     <string name="dm_scope_hint">As mensagens diretas exigem uma senha de app com permissão de chat.</string>
+    <string name="drawer_switch_account">Trocar de conta</string>
+    <string name="drawer_theme">Tema</string>
+    <string name="drawer_language">Idioma</string>
+    <string name="drawer_moderation">Moderação</string>
+    <string name="drawer_advanced_settings">Configurações avançadas</string>
     <string name="tab_coming_soon">Em breve em uma atualização</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Seguindo</string>

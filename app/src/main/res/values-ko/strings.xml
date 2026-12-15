@@ -59,6 +59,11 @@
     <string name="nav_dm">DM</string>
     <string name="dm_empty">아직 메시지가 없습니다.</string>
     <string name="dm_scope_hint">DM을 사용하려면 채팅 권한이 있는 앱 비밀번호가 필요합니다.</string>
+    <string name="drawer_switch_account">계정 전환</string>
+    <string name="drawer_theme">테마</string>
+    <string name="drawer_language">언어</string>
+    <string name="drawer_moderation">모더레이션</string>
+    <string name="drawer_advanced_settings">고급 설정</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>

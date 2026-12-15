@@ -1,5 +1,9 @@
 package com.rmc8.android.urara.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,15 +23,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +50,8 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -51,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -206,6 +219,7 @@ private data class TopLevelTab(
 private val TOP_LEVEL_TABS = listOf(
     TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
     TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
+    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
     TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
     TopLevelTab(MyProfileRoute, R.string.nav_profile, Icons.Filled.Person, Icons.Outlined.Person),
 )
@@ -243,6 +257,9 @@ fun UraraApp(
             val currentUserHandle by appViewModel.currentUserHandle.collectAsStateWithLifecycle()
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
+            val appSnackbarHostState = remember { SnackbarHostState() }
+            val context = LocalContext.current
+            val comingSoonText = stringResource(R.string.tab_coming_soon)
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
 
@@ -252,6 +269,7 @@ fun UraraApp(
             val showBottomBar = currentDest?.let { dest ->
                 dest.hasRoute<TimelineRoute>() ||
                     dest.hasRoute<SearchRoute>() ||
+                    dest.hasRoute<ChatRoute>() ||
                     dest.hasRoute<NotificationsRoute>() ||
                     dest.hasRoute<MyProfileRoute>()
             } ?: true
@@ -326,17 +344,19 @@ fun UraraApp(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.nav_dm)) },
-                            selected = currentDest?.hasRoute<ChatRoute>() == true,
+                            label = { Text(stringResource(R.string.drawer_switch_account)) },
+                            selected = false,
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Outlined.MailOutline,
+                                    imageVector = Icons.Outlined.ManageAccounts,
                                     contentDescription = null,
                                 )
                             },
                             onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(ChatRoute)
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -352,6 +372,87 @@ fun UraraApp(
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
                                 navController.navigate(EditProfileRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_theme)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Palette,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_language)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                                            data = Uri.fromParts("package", context.packageName, null)
+                                        }
+                                        runCatching { context.startActivity(intent) }
+                                            .onFailure { appSnackbarHostState.showSnackbar(comingSoonText) }
+                                    } else {
+                                        appSnackbarHostState.showSnackbar(comingSoonText)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_moderation)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_advanced_settings)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Tune,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -379,6 +480,7 @@ fun UraraApp(
                 },
             ) {
             Scaffold(
+                snackbarHost = { SnackbarHost(hostState = appSnackbarHostState) },
                 bottomBar = {
                     if (showBottomBar) {
                         Surface(tonalElevation = 2.dp) {
@@ -402,6 +504,7 @@ fun UraraApp(
                                         val selected = when (tab.route) {
                                             TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
                                             SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
+                                            ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
                                             NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
                                             MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
                                             else -> false
@@ -616,10 +719,11 @@ fun UraraApp(
                     }
                     composable<ChatRoute> {
                         ChatScreen(
-                            onBackClick = { navController.popBackStack() },
+                            showBackButton = false,
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            bottomBarPadding = bottomPadding,
                         )
                     }
                     composable<ComposePostRoute> { backStack ->

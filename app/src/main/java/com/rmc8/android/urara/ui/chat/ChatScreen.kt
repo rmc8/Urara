@@ -43,8 +43,10 @@ import com.rmc8.android.urara.ui.util.asString
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
-    onBackClick: () -> Unit,
+    showBackButton: Boolean = false,
+    onBackClick: () -> Unit = {},
     onAuthorClick: (String) -> Unit,
+    bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,6 +56,7 @@ fun ChatScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     title = {
                         Text(
                             text = stringResource(R.string.nav_dm),
@@ -61,11 +64,13 @@ fun ChatScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                            )
+                        if (showBackButton) {
+                            IconButton(onClick = onBackClick) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_back),
+                                )
+                            }
                         }
                     },
                 )
@@ -81,7 +86,8 @@ fun ChatScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(top = innerPadding.calculateTopPadding())
+                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             when {
                 uiState.isInitialLoading && uiState.convos.isEmpty() -> {

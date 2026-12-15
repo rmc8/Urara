@@ -59,6 +59,11 @@
     <string name="nav_dm">Messages privés</string>
     <string name="dm_empty">Aucun message pour le moment.</string>
     <string name="dm_scope_hint">Les messages privés nécessitent un mot de passe d\'application avec accès au chat.</string>
+    <string name="drawer_switch_account">Changer de compte</string>
+    <string name="drawer_theme">Thème</string>
+    <string name="drawer_language">Langue</string>
+    <string name="drawer_moderation">Modération</string>
+    <string name="drawer_advanced_settings">Paramètres avancés</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>
