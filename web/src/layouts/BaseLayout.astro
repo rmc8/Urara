@@ -1,5 +1,7 @@
 ---
 import "@/styles/starwind.css";
+import { ThemeToggle } from '@/components/starwind/theme-toggle';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/starwind/select';
 interface Props {
   title: string;
   description?: string;
@@ -171,28 +173,28 @@ const {
           <a href="/blog/">Blog</a>
           <a href="/privacy">プライバシー</a>
           <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <button
-            id="urara-theme-toggle"
-            type="button"
-            aria-label="Toggle theme"
-            style="border: 1px solid rgba(148,163,184,0.35); border-radius: 6px; padding: 3px 10px; font-size: 12px; background: transparent; color: inherit; cursor: pointer;"
-          >
-            Light
-          </button>
-          <select
-            id="urara-lang-select"
-            aria-label="Language"
-            onchange="window.location.href = this.value"
-            style="border: 1px solid rgba(148,163,184,0.35); border-radius: 6px; padding: 3px 8px; font-size: 12px; background: #0f172a; color: #e2e8f0; cursor: pointer;"
-          >
-            <option value="/?lang=en">English</option>
-            <option value="/ja/">日本語</option>
-            <option value="/de/">Deutsch</option>
-            <option value="/es/">Español</option>
-            <option value="/fr/">Français</option>
-            <option value="/ko/">한국어</option>
-            <option value="/pt/">Português</option>
-          </select>
+          <ThemeToggle />
+          <Select id="urara-lang-select" class="w-32">
+            <SelectTrigger size="sm" class="border-slate-700 bg-slate-900 text-slate-200">
+              <SelectValue placeholder="Language" />
+            </SelectTrigger>
+            <SelectContent class="border-slate-700 bg-slate-900 text-slate-200">
+              <SelectItem value="/?lang=en">English</SelectItem>
+              <SelectItem value="/ja/">日本語</SelectItem>
+              <SelectItem value="/de/">Deutsch</SelectItem>
+              <SelectItem value="/es/">Español</SelectItem>
+              <SelectItem value="/fr/">Français</SelectItem>
+              <SelectItem value="/ko/">한국어</SelectItem>
+              <SelectItem value="/pt/">Português</SelectItem>
+            </SelectContent>
+          </Select>
+          <script is:inline>
+            document.addEventListener('starwind-select:change', function (e) {
+              if (e.target && e.target.id === 'urara-lang-select' && e.detail && e.detail.value) {
+                window.location.href = e.detail.value;
+              }
+            });
+          </script>
         </nav>
       </header>
 
