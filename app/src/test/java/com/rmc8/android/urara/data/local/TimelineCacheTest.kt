@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.data.local
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
@@ -112,5 +113,6 @@ class TimelineCacheTest {
         val viewModel = TimelineViewModel(client, FakeSessionStore(session), cacheStore)
         val cachedState = viewModel.uiState.first { it.posts.isNotEmpty() }
         assertEquals("Cached post", cachedState.posts.single().text)
+        viewModel.cancelScopeForTest()
     }
 }

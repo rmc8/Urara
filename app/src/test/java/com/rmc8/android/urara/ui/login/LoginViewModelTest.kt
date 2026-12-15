@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.login
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -51,6 +52,7 @@ class LoginViewModelTest {
         viewModel.login()
 
         assertEquals(UiText.Resource(R.string.error_missing_credentials), viewModel.uiState.value.errorMessage)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -99,6 +101,7 @@ class LoginViewModelTest {
         assertNotNull(saved)
         assertEquals("https://pds.custom.example", saved?.serviceUrl)
         assertNull(viewModel.uiState.value.errorMessage)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -124,5 +127,6 @@ class LoginViewModelTest {
         viewModel.uiState.first { !it.isLoading && it.errorMessage != null }
 
         assertEquals(UiText.Resource(R.string.error_invalid_credentials), viewModel.uiState.value.errorMessage)
+        viewModel.cancelScopeForTest()
     }
 }

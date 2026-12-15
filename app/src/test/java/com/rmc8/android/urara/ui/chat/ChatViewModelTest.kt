@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.chat
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -119,5 +120,6 @@ class ChatViewModelTest {
         val afterOpen = viewModel.uiState.first { !it.isCreatingConvo && it.actorSuggestions.isEmpty() }
         assertFalse(afterOpen.isCreatingConvo)
         assertEquals(emptyList<Any>(), afterOpen.actorSuggestions)
+        viewModel.cancelScopeForTest()
     }
 }

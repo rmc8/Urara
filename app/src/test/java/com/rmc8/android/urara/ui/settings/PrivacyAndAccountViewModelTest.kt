@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -104,5 +105,6 @@ class PrivacyAndAccountViewModelTest {
         viewModel.revokeAppPassword("Urara")
         val afterRevoke = viewModel.uiState.first { !it.isUpdating && it.appPasswords.size == 1 }
         assertEquals(listOf("TestKey"), afterRevoke.appPasswords.map { it.name })
+        viewModel.cancelScopeForTest()
     }
 }

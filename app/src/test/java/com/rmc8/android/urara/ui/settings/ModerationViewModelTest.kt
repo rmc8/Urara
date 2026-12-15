@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -135,5 +136,6 @@ class ModerationViewModelTest {
         assertEquals(2, putPreferencesCalled)
         assertTrue(afterRemove.mutedWords.isEmpty())
         httpClient.close()
+        viewModel.cancelScopeForTest()
     }
 }

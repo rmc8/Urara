@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.notifications
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -113,5 +114,6 @@ class NotificationsViewModelTest {
         assertNull(loaded.notifications[1].targetPostUri)
         assertEquals("at://did:plc:c/app.bsky.feed.post/3", loaded.notifications[2].targetPostUri)
         assertEquals("Nice post!", loaded.notifications[2].previewText)
+        viewModel.cancelScopeForTest()
     }
 }

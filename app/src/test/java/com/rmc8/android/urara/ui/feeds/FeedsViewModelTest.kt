@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.feeds
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.GeneratorView
@@ -109,6 +110,7 @@ class FeedsViewModelTest {
         assertEquals(listOf("Saved One"), state.unpinnedSavedFeeds.map { it.generator.displayName })
         assertEquals(listOf("Popular One"), state.discoverFeeds.map { it.displayName })
         assertEquals("next-cursor", state.discoverCursor)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -175,5 +177,6 @@ class FeedsViewModelTest {
         val afterRemove = viewModel.uiState.first { !it.isUpdating && newFeed.uri !in it.savedFeedUris }
         assertFalse(newFeed.uri in afterRemove.savedFeedUris)
         assertTrue(putBodies >= 3)
+        viewModel.cancelScopeForTest()
     }
 }

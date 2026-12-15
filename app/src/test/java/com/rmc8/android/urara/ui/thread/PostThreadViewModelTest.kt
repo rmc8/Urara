@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.thread
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -122,6 +123,7 @@ class PostThreadViewModelTest {
         assertEquals("focus post", state.focusPost?.text)
         assertEquals(1, state.replies.size)
         assertEquals("nice post", state.replies[0].text)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -169,5 +171,6 @@ class PostThreadViewModelTest {
         assertTrue(createRecordBody.contains(""""text":"返信テスト""""))
         assertTrue(createRecordBody.contains(""""uri":"at://did:plc:1/app.bsky.feed.post/root""""))
         assertTrue(createRecordBody.contains(""""uri":"at://did:plc:2/app.bsky.feed.post/focus""""))
+        viewModel.cancelScopeForTest()
     }
 }

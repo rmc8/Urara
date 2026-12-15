@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.thread
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -119,5 +120,6 @@ class PostQuotesViewModelTest {
             it.posts.first().viewerLikeUri == "at://did:plc:me/app.bsky.feed.like/l1"
         }
         assertEquals(1, liked.posts.first().likeCount)
+        viewModel.cancelScopeForTest()
     }
 }

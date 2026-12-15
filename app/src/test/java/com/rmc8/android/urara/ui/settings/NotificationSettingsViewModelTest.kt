@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -97,5 +98,6 @@ class NotificationSettingsViewModelTest {
         val updated = viewModel.uiState.first { !it.isUpdating && !it.prefs.like.list }
         assertFalse(updated.prefs.like.list)
         assertEquals("follows", updated.prefs.like.include)
+        viewModel.cancelScopeForTest()
     }
 }

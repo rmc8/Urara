@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.profile
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -113,6 +114,7 @@ class ProfileSearchViewModelTest {
         assertEquals(listOf("hello one", "hello two", "hello three"), paged.posts.map { it.text })
         assertNull(paged.cursor)
         assertEquals(2, searchCalls)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -134,5 +136,6 @@ class ProfileSearchViewModelTest {
         viewModel.search()
 
         assertEquals(false, viewModel.uiState.value.hasSearched)
+        viewModel.cancelScopeForTest()
     }
 }

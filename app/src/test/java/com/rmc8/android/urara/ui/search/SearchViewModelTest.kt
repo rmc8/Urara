@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.search
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -98,5 +99,6 @@ class SearchViewModelTest {
         val usersLoaded = viewModel.uiState.first { !it.isLoading && it.actors.isNotEmpty() }
         assertEquals(SearchTab.USERS, usersLoaded.selectedTab)
         assertEquals("Urara Official", usersLoaded.actors.first().displayName)
+        viewModel.cancelScopeForTest()
     }
 }

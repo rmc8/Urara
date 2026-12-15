@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.bookmarks
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -123,5 +124,6 @@ class BookmarksViewModelTest {
         viewModel.removeBookmark(paged.posts[1].uri)
         val removed = viewModel.uiState.first { it.posts.none { post -> post.uri == paged.posts[1].uri } }
         assertEquals(2, removed.posts.size)
+        viewModel.cancelScopeForTest()
     }
 }

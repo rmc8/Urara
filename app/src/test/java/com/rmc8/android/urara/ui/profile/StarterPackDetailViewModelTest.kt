@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.profile
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -118,5 +119,6 @@ class StarterPackDetailViewModelTest {
         assertTrue(followBodies.first().contains("app.bsky.graph.follow"))
         assertTrue(followBodies.first().contains("did:plc:a"))
         assertNull(followed.members[1].viewer?.following)
+        viewModel.cancelScopeForTest()
     }
 }

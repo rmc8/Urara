@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.profile
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -131,5 +132,6 @@ class ActorListViewModelTest {
             it.actors.first().viewer?.following == null && !it.isInitialLoading
         }
         assertNull(unfollowed.actors.first().viewer?.following)
+        viewModel.cancelScopeForTest()
     }
 }
