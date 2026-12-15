@@ -423,4 +423,16 @@
     <string name="account_2fa_title">이메일 2단계 인증</string>
     <string name="account_2fa_subtitle">로그인 시 이메일 인증 코드 요구 (%1$s)</string>
     <string name="profile_create_starter_pack">스타터 팩 만들기</string>
+    <string name="moderation_mode_server">서버</string>
+    <string name="moderation_mode_local">로컬</string>
+    <string name="moderation_mode_regex">정규식</string>
+    <string name="timeline_filter_empty">필터와 일치하는 게시물이 없습니다.</string>
+    <string name="timeline_filter_clear">필터 해제</string>
+    <string name="settings_show_timeline_quick_filter_bar">타임라인 빠른 필터 바 표시</string>
+    <string name="composer_auto_split_thread">스레드로 자동 분할</string>
+    <string name="settings_show_post_inspector">게시물 AT-URI 인스펙터 표시</string>
+    <string name="settings_zen_mode">Zen 모드 (수치 숨기기)</string>
+    <string name="settings_media_gallery_mode">미디어 갤러리 모드 (3열 그리드)</string>
+    <string name="post_menu_inspect">게시물 메타데이터 확인</string>
+    <string name="post_inspector_copy_uri">AT-URI 복사</string>
 </resources>

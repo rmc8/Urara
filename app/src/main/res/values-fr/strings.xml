@@ -423,4 +423,16 @@
     <string name="account_2fa_title">2FA par e-mail</string>
     <string name="account_2fa_subtitle">Code de vérification par e-mail (%1$s)</string>
     <string name="profile_create_starter_pack">Créer un pack de démarrage</string>
+    <string name="moderation_mode_server">Serveur</string>
+    <string name="moderation_mode_local">Local</string>
+    <string name="moderation_mode_regex">Regex</string>
+    <string name="timeline_filter_empty">Aucune publication ne correspond.</string>
+    <string name="timeline_filter_clear">Effacer les filtres</string>
+    <string name="settings_show_timeline_quick_filter_bar">Afficher la barre de filtres rapides</string>
+    <string name="composer_auto_split_thread">Diviser en fil</string>
+    <string name="settings_show_post_inspector">Afficher l\'inspecteur AT-URI</string>
+    <string name="settings_zen_mode">Mode Zen (masquer les compteurs)</string>
+    <string name="settings_media_gallery_mode">Mode galerie média (3 colonnes)</string>
+    <string name="post_menu_inspect">Inspecter la publication</string>
+    <string name="post_inspector_copy_uri">Copier l\'AT-URI</string>
 </resources>

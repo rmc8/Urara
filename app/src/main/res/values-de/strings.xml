@@ -423,4 +423,16 @@
     <string name="account_2fa_title">E-Mail-2FA</string>
     <string name="account_2fa_subtitle">Bestätigungscode per E-Mail beim Anmelden (%1$s)</string>
     <string name="profile_create_starter_pack">Starterpaket erstellen</string>
+    <string name="moderation_mode_server">Server</string>
+    <string name="moderation_mode_local">Lokal</string>
+    <string name="moderation_mode_regex">Regex</string>
+    <string name="timeline_filter_empty">Keine Beiträge für aktive Filter.</string>
+    <string name="timeline_filter_clear">Filter zurücksetzen</string>
+    <string name="settings_show_timeline_quick_filter_bar">Schnellfilterleiste in der Timeline anzeigen</string>
+    <string name="composer_auto_split_thread">In Thread aufteilen</string>
+    <string name="settings_show_post_inspector">AT-URI-Inspektor anzeigen</string>
+    <string name="settings_zen_mode">Zen-Modus (Zahlen ausblenden)</string>
+    <string name="settings_media_gallery_mode">Mediengalerie-Modus (3-spaltig)</string>
+    <string name="post_menu_inspect">Beitrag untersuchen</string>
+    <string name="post_inspector_copy_uri">AT-URI kopieren</string>
 </resources>
