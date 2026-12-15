@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,8 +25,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -42,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +55,7 @@ import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
@@ -61,11 +67,16 @@ fun TimelineScreen(
     onComposeClick: () -> Unit,
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
+    currentAvatarUrl: String? = null,
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val listStates = remember { mutableMapOf<String, LazyListState>() }
+    val activeFeedKey = uiState.selectedFeedUri ?: "__following__"
+    val listState = listStates.getOrPut(activeFeedKey) { LazyListState() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
@@ -73,7 +84,7 @@ fun TimelineScreen(
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
 
-    val shouldLoadMore by remember {
+    val shouldLoadMore by remember(listState) {
         derivedStateOf {
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
@@ -101,6 +112,14 @@ fun TimelineScreen(
             Column {
                 CenterAlignedTopAppBar(
                     expandedHeight = 48.dp,
+                    navigationIcon = {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
+                            )
+                        }
+                    },
                     title = {
                         Icon(
                             painter = painterResource(R.drawable.ic_urara_logo),
@@ -110,15 +129,60 @@ fun TimelineScreen(
                         )
                     },
                     actions = {
-                        IconButton(onClick = viewModel::logout) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = stringResource(R.string.cd_sign_out),
-                            )
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
+                            }
                         }
                     },
                     scrollBehavior = scrollBehavior,
                 )
+                if (uiState.feeds.isNotEmpty()) {
+                    val selectedIndex = if (uiState.selectedFeedUri == null) {
+                        0
+                    } else {
+                        val idx = uiState.feeds.indexOfFirst { it.uri == uiState.selectedFeedUri }
+                        if (idx >= 0) idx + 1 else 0
+                    }
+                    SecondaryScrollableTabRow(
+                        selectedTabIndex = selectedIndex,
+                        edgePadding = 12.dp,
+                        divider = {},
+                    ) {
+                        Tab(
+                            selected = selectedIndex == 0,
+                            onClick = { viewModel.selectFeed(null) },
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.timeline_tab_following),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                        uiState.feeds.forEachIndexed { index, feed ->
+                            Tab(
+                                selected = selectedIndex == index + 1,
+                                onClick = { viewModel.selectFeed(feed.uri) },
+                                text = {
+                                    Text(
+                                        text = feed.displayName,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
                 HorizontalDivider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,

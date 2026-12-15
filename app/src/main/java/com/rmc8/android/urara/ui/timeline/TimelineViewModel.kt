@@ -9,6 +9,7 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
+import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -108,6 +109,8 @@ data class LinkCardDraft(
 
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
+    val feeds: List<GeneratorView> = emptyList(),
+    val selectedFeedUri: String? = null,
     val currentUserDid: String? = null,
     val currentUserHandle: String? = null,
     val currentUserDisplayName: String? = null,
@@ -128,6 +131,17 @@ class TimelineViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(TimelineUiState())
     val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
+
+    private data class FeedCacheEntry(
+        val posts: List<PostUiModel>,
+        val cursor: String?,
+    )
+
+    private val feedCache = mutableMapOf<String, FeedCacheEntry>()
+
+    companion object {
+        private const val FOLLOWING_FEED_KEY = "__following__"
+    }
 
     init {
         viewModelScope.launch {
@@ -152,20 +166,75 @@ class TimelineViewModel @Inject constructor(
             }
         }
         loadInitial()
+        loadSavedFeeds()
     }
 
     fun loadInitial() {
+        val targetFeedUri = _uiState.value.selectedFeedUri
         viewModelScope.launch {
             _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            fetchTimeline(cursor = null, append = false)
+            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
+        }
+    }
+
+    fun selectFeed(feedUri: String?) {
+        if (_uiState.value.selectedFeedUri == feedUri) return
+        val key = feedUri ?: FOLLOWING_FEED_KEY
+        val cached = feedCache[key]
+        if (cached != null) {
+            _uiState.update {
+                it.copy(
+                    selectedFeedUri = feedUri,
+                    posts = cached.posts,
+                    cursor = cached.cursor,
+                    isInitialLoading = false,
+                    isLoadingMore = false,
+                    errorMessage = null,
+                )
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                selectedFeedUri = feedUri,
+                posts = emptyList(),
+                cursor = null,
+                isInitialLoading = true,
+                isLoadingMore = false,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            fetchTimeline(cursor = null, append = false, targetFeedUri = feedUri)
         }
     }
 
     fun refresh() {
         if (_uiState.value.isRefreshing) return
+        val targetFeedUri = _uiState.value.selectedFeedUri
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetchTimeline(cursor = null, append = false)
+            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
+            loadSavedFeeds()
+        }
+    }
+
+    private fun loadSavedFeeds() {
+        viewModelScope.launch {
+            runCatching {
+                val uris = atProtoClient.getSavedFeedUris()
+                atProtoClient.getFeedGenerators(uris)
+            }.onSuccess { generators ->
+                _uiState.update { state ->
+                    val validSelected = state.selectedFeedUri?.takeIf { selected ->
+                        generators.any { it.uri == selected }
+                    }
+                    state.copy(
+                        feeds = generators,
+                        selectedFeedUri = validSelected,
+                    )
+                }
+            }
         }
     }
 
@@ -176,38 +245,58 @@ class TimelineViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMore = true) }
-            fetchTimeline(cursor = nextCursor, append = true)
+            fetchTimeline(cursor = nextCursor, append = true, targetFeedUri = state.selectedFeedUri)
         }
     }
 
-    private suspend fun fetchTimeline(cursor: String?, append: Boolean) {
+    private suspend fun fetchTimeline(
+        cursor: String?,
+        append: Boolean,
+        targetFeedUri: String? = _uiState.value.selectedFeedUri,
+    ) {
+        val key = targetFeedUri ?: FOLLOWING_FEED_KEY
         runCatching {
-            atProtoClient.getTimeline(cursor = cursor)
+            if (targetFeedUri == null) {
+                atProtoClient.getTimeline(cursor = cursor)
+            } else {
+                atProtoClient.getFeed(feedUri = targetFeedUri, cursor = cursor)
+            }
         }.onSuccess { response ->
             val mapped = response.feed.map { it.toUiModel() }
+            val existingPosts = feedCache[key]?.posts.orEmpty()
+            val merged = if (append) {
+                (existingPosts + mapped).distinctBy { it.uri }
+            } else {
+                mapped.distinctBy { it.uri }
+            }
+            feedCache[key] = FeedCacheEntry(posts = merged, cursor = response.cursor)
+
             _uiState.update { current ->
-                val merged = if (append) {
-                    (current.posts + mapped).distinctBy { it.uri }
+                if (current.selectedFeedUri != targetFeedUri) {
+                    current
                 } else {
-                    mapped.distinctBy { it.uri }
+                    current.copy(
+                        posts = merged,
+                        cursor = response.cursor,
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = null,
+                    )
                 }
-                current.copy(
-                    posts = merged,
-                    cursor = response.cursor,
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = null,
-                )
             }
         }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_timeline_load),
-                )
+            _uiState.update { current ->
+                if (current.selectedFeedUri != targetFeedUri) {
+                    current
+                } else {
+                    current.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_timeline_load),
+                    )
+                }
             }
         }
     }
@@ -405,6 +494,10 @@ class TimelineViewModel @Inject constructor(
             runCatching {
                 atProtoClient.deletePost(postUri)
             }.onSuccess {
+                feedCache.keys.toList().forEach { key ->
+                    val entry = feedCache[key] ?: return@forEach
+                    feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.uri == postUri })
+                }
                 _uiState.update { state ->
                     state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
@@ -427,6 +520,14 @@ class TimelineViewModel @Inject constructor(
     }
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
+        feedCache.keys.toList().forEach { key ->
+            val entry = feedCache[key] ?: return@forEach
+            feedCache[key] = entry.copy(
+                posts = entry.posts.map { post ->
+                    if (post.uri == uri) transform(post) else post
+                },
+            )
+        }
         _uiState.update { state ->
             state.copy(
                 posts = state.posts.map { post ->

@@ -23,6 +23,8 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">サインアウト</string>
     <string name="cd_new_post">新規投稿</string>
+    <string name="cd_menu">メニュー</string>
+    <string name="timeline_tab_following">フォロー中</string>
     <string name="composer_title">新規投稿</string>
     <string name="composer_submit">投稿</string>
     <string name="composer_placeholder">いまどうしてる？</string>
@@ -54,6 +56,14 @@
     <string name="nav_search">検索</string>
     <string name="nav_notifications">通知</string>
     <string name="nav_profile">プロフィール</string>
+    <string name="nav_dm">DM</string>
+    <string name="dm_empty">メッセージはまだありません。</string>
+    <string name="dm_scope_hint">DMを利用するには、チャット権限付きのアプリパスワードでログインしてください。</string>
+    <string name="drawer_switch_account">アカウント切り替え</string>
+    <string name="drawer_theme">テーマ</string>
+    <string name="drawer_language">言語</string>
+    <string name="drawer_moderation">モデレーション</string>
+    <string name="drawer_advanced_settings">詳細設定</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

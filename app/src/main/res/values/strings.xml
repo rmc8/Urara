@@ -26,6 +26,8 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Sign out</string>
     <string name="cd_new_post">New post</string>
+    <string name="cd_menu">Menu</string>
+    <string name="timeline_tab_following">Following</string>
     <string name="composer_title">New post</string>
     <string name="composer_submit">Post</string>
     <string name="composer_placeholder">What\'s up?</string>
@@ -57,6 +59,14 @@
     <string name="nav_search">Search</string>
     <string name="nav_notifications">Notifications</string>
     <string name="nav_profile">Profile</string>
+    <string name="nav_dm">Direct Messages</string>
+    <string name="dm_empty">No messages yet.</string>
+    <string name="dm_scope_hint">Direct messages require an App Password with DM access.</string>
+    <string name="drawer_switch_account">Switch account</string>
+    <string name="drawer_theme">Theme</string>
+    <string name="drawer_language">Language</string>
+    <string name="drawer_moderation">Moderation</string>
+    <string name="drawer_advanced_settings">Advanced settings</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>

@@ -11,12 +11,16 @@ import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
+import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
+import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
+import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
@@ -41,6 +45,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -56,10 +61,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -286,6 +295,22 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    suspend fun listConvos(
+        cursor: String? = null,
+        limit: Int = 30,
+    ): ListConvosResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.listConvos") {
+                bearerAuth(session.accessJwt)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
     suspend fun searchPosts(
         query: String,
         cursor: String? = null,
@@ -330,6 +355,81 @@ class AtProtoClient @Inject constructor(
                 }
             }
         }
+    }
+
+    suspend fun getFeed(
+        feedUri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("feed", feedUri)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getSavedFeedUris(): List<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                bearerAuth(session.accessJwt)
+            }
+        }
+        val pinned = mutableListOf<String>()
+        val saved = mutableListOf<String>()
+
+        response.preferences.forEach { pref ->
+            val type = pref["\$type"]?.jsonPrimitive?.contentOrNull
+            when (type) {
+                "app.bsky.actor.defs#savedFeedsPrefV2" -> {
+                    val items = pref["items"]?.jsonArray.orEmpty()
+                    items.forEach { element ->
+                        val obj = element.jsonObject
+                        val itemType = obj["type"]?.jsonPrimitive?.contentOrNull
+                        val value = obj["value"]?.jsonPrimitive?.contentOrNull
+                        val isPinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
+                        if (itemType == "feed" && !value.isNullOrBlank()) {
+                            if (isPinned) pinned += value else saved += value
+                        }
+                    }
+                }
+                "app.bsky.actor.defs#savedFeedsPref" -> {
+                    pref["pinned"]?.jsonArray.orEmpty().forEach { element ->
+                        val uri = element.jsonPrimitive.contentOrNull
+                        if (!uri.isNullOrBlank()) pinned += uri
+                    }
+                    pref["saved"]?.jsonArray.orEmpty().forEach { element ->
+                        val uri = element.jsonPrimitive.contentOrNull
+                        if (!uri.isNullOrBlank()) saved += uri
+                    }
+                }
+            }
+        }
+        return (pinned + saved).distinct()
+    }
+
+    suspend fun getFeedGenerators(feedUris: List<String>): List<GeneratorView> {
+        if (feedUris.isEmpty()) return emptyList()
+        val generatorsByUri = LinkedHashMap<String, GeneratorView>()
+        feedUris.chunked(25).forEach { chunk ->
+            val response: GetFeedGeneratorsResponse = executeAuthorized { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeedGenerators") {
+                    bearerAuth(session.accessJwt)
+                    chunk.forEach { uri ->
+                        parameter("feeds", uri)
+                    }
+                }
+            }
+            response.feeds.forEach { feed ->
+                generatorsByUri[feed.uri] = feed
+            }
+        }
+        return feedUris.mapNotNull { generatorsByUri[it] }
     }
 
     suspend fun getPostThread(
@@ -652,7 +752,11 @@ class AtProtoClient @Inject constructor(
                 }
             }
         } catch (e: AtProtoException) {
-            if (e.reason == AtProtoErrorReason.HTTP_ERROR) null else throw e
+            if (e.reason == AtProtoErrorReason.HTTP_ERROR || e.statusCode == 400 || e.statusCode == 404) {
+                null
+            } else {
+                throw e
+            }
         }
     }
 
@@ -705,12 +809,28 @@ class AtProtoClient @Inject constructor(
                 reason = AtProtoErrorReason.NO_SESSION,
             )
 
-        var response = block(current)
-        if (response.status == HttpStatusCode.Unauthorized) {
-            val refreshed = refreshSession(current.accessJwt)
-            response = block(refreshed)
+        val response = block(current)
+        if (response.status.isSuccess()) {
+            return decodeSuccess(response)
         }
-        return decodeOrThrow(response)
+        val errorBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+        if (shouldRefreshToken(response.status, errorBody)) {
+            val refreshed = refreshSession(current.accessJwt)
+            val retried = block(refreshed)
+            return decodeOrThrow(retried)
+        }
+        throw buildAtProtoException(response.status.value, errorBody)
+    }
+
+    @PublishedApi
+    internal fun shouldRefreshToken(status: HttpStatusCode, rawBody: String): Boolean {
+        if (status == HttpStatusCode.Unauthorized) return true
+        if (status != HttpStatusCode.BadRequest) return false
+        val apiError = runCatching {
+            json.decodeFromString<AtProtoErrorResponse>(rawBody)
+        }.getOrNull()
+        return apiError?.error.equals("ExpiredToken", ignoreCase = true) ||
+            apiError?.message?.contains("expired", ignoreCase = true) == true
     }
 
     private suspend fun refreshSession(expiredAccessJwt: String): UserSession {
@@ -750,23 +870,32 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    private suspend inline fun <reified T> decodeSuccess(response: HttpResponse): T {
+        return if (T::class == Unit::class) {
+            Unit as T
+        } else {
+            response.body()
+        }
+    }
+
     private suspend inline fun <reified T> decodeOrThrow(response: HttpResponse): T {
         if (response.status.isSuccess()) {
-            return if (T::class == Unit::class) {
-                Unit as T
-            } else {
-                response.body()
-            }
+            return decodeSuccess(response)
         }
         val rawBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+        throw buildAtProtoException(response.status.value, rawBody)
+    }
+
+    @PublishedApi
+    internal fun buildAtProtoException(statusCode: Int, rawBody: String): AtProtoException {
         val apiError = runCatching {
             json.decodeFromString<AtProtoErrorResponse>(rawBody)
         }.getOrNull()
         val apiMessage = apiError?.message ?: apiError?.error
-        throw AtProtoException(
-            message = apiMessage ?: "Network error (${response.status.value})",
+        return AtProtoException(
+            message = apiMessage ?: "Network error ($statusCode)",
             errorCode = apiError?.error,
-            statusCode = response.status.value,
+            statusCode = statusCode,
             reason = if (apiMessage == null) AtProtoErrorReason.HTTP_ERROR else null,
         )
     }

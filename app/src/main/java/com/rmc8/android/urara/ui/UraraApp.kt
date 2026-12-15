@@ -1,44 +1,72 @@
 package com.rmc8.android.urara.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -52,6 +80,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.ui.chat.ChatScreen
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -63,11 +95,15 @@ import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
+import com.rmc8.android.urara.ui.util.CountFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -79,7 +115,8 @@ sealed interface AuthState {
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    sessionStore: SessionStore,
+    private val sessionStore: SessionStore,
+    private val atProtoClient: AtProtoClient,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -90,6 +127,53 @@ class AppViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = AuthState.Loading,
         )
+
+    val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
+        .map { it?.handle }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
+    val currentProfile: StateFlow<AuthorProfile?> = _currentProfile.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            sessionStore.sessionFlow.collect { session ->
+                if (session == null) {
+                    _currentProfile.value = null
+                } else {
+                    fetchProfileFor(session.did)
+                }
+            }
+        }
+    }
+
+    fun refreshCurrentProfile() {
+        viewModelScope.launch {
+            val did = sessionStore.getSession()?.did ?: return@launch
+            fetchProfileFor(did)
+        }
+    }
+
+    fun refreshCurrentProfileIfNeeded() {
+        if (_currentProfile.value == null) {
+            refreshCurrentProfile()
+        }
+    }
+
+    private suspend fun fetchProfileFor(did: String) {
+        runCatching { atProtoClient.getProfile(did) }
+            .onSuccess { _currentProfile.value = it }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            sessionStore.clear()
+        }
+    }
 }
 
 @Serializable
@@ -120,6 +204,9 @@ data object ComposePostRoute
 data object EditProfileRoute
 
 @Serializable
+data object ChatRoute
+
+@Serializable
 data class PostThreadRoute(val postUri: String)
 
 private data class TopLevelTab(
@@ -133,7 +220,7 @@ private val TOP_LEVEL_TABS = listOf(
     TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
     TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
     TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
-    TopLevelTab(MyProfileRoute, R.string.nav_profile, Icons.Filled.Person, Icons.Outlined.Person),
+    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
 )
 
 @Composable
@@ -165,16 +252,233 @@ fun UraraApp(
             val navController = rememberNavController()
             val notificationsViewModel: NotificationsViewModel = hiltViewModel()
             val notifState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
+            val currentProfile by appViewModel.currentProfile.collectAsStateWithLifecycle()
+            val currentUserHandle by appViewModel.currentUserHandle.collectAsStateWithLifecycle()
+            val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+            val drawerScope = rememberCoroutineScope()
+            val appSnackbarHostState = remember { SnackbarHostState() }
+            val context = LocalContext.current
+            val comingSoonText = stringResource(R.string.tab_coming_soon)
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
+
+            LaunchedEffect(Unit) {
+                appViewModel.refreshCurrentProfileIfNeeded()
+            }
             val showBottomBar = currentDest?.let { dest ->
                 dest.hasRoute<TimelineRoute>() ||
                     dest.hasRoute<SearchRoute>() ||
                     dest.hasRoute<NotificationsRoute>() ||
-                    dest.hasRoute<MyProfileRoute>()
+                    dest.hasRoute<ChatRoute>()
             } ?: true
 
+            val navigateTopLevel: (Any) -> Unit = { route ->
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = currentDest?.hasRoute<TimelineRoute>() == true,
+                drawerContent = {
+                    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(MyProfileRoute)
+                                }
+                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            UserAvatar(
+                                avatarUrl = currentProfile?.avatar,
+                                size = 56.dp,
+                            )
+                            val resolvedHandle = currentProfile?.handle?.takeIf { it.isNotBlank() }
+                                ?: currentUserHandle.orEmpty()
+                            Text(
+                                text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (resolvedHandle.isNotBlank()) {
+                                Text(
+                                    text = "@$resolvedHandle",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            val profile = currentProfile
+                            if (profile != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(
+                                        text = "${CountFormatter.formatCompact(profile.followersCount)} ${stringResource(R.string.profile_followers_label)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = "${CountFormatter.formatCompact(profile.followsCount)} ${stringResource(R.string.profile_following_label)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_switch_account)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.ManageAccounts,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.profile_edit)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(EditProfileRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_theme)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Palette,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_language)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                                            data = Uri.fromParts("package", context.packageName, null)
+                                        }
+                                        runCatching { context.startActivity(intent) }
+                                            .onFailure { appSnackbarHostState.showSnackbar(comingSoonText) }
+                                    } else {
+                                        appSnackbarHostState.showSnackbar(comingSoonText)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_moderation)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.drawer_advanced_settings)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Tune,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch {
+                                    drawerState.close()
+                                    appSnackbarHostState.showSnackbar(comingSoonText)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.cd_sign_out)) },
+                            selected = false,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch { drawerState.close() }
+                                appViewModel.logout()
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                },
+            ) {
             Scaffold(
+                snackbarHost = { SnackbarHost(hostState = appSnackbarHostState) },
                 bottomBar = {
                     if (showBottomBar) {
                         Surface(tonalElevation = 2.dp) {
@@ -199,7 +503,7 @@ fun UraraApp(
                                             TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
                                             SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
                                             NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
-                                            MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
+                                            ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
                                             else -> false
                                         }
                                         Box(
@@ -208,13 +512,7 @@ fun UraraApp(
                                                 .weight(1f)
                                                 .fillMaxSize()
                                                 .clickable {
-                                                    navController.navigate(tab.route) {
-                                                        popUpTo(navController.graph.findStartDestination().id) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
+                                                    navigateTopLevel(tab.route)
                                                 },
                                         ) {
                                             BadgedBox(
@@ -275,6 +573,15 @@ fun UraraApp(
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
                             },
+                            onMenuClick = {
+                                appViewModel.refreshCurrentProfileIfNeeded()
+                                drawerScope.launch { drawerState.open() }
+                            },
+                            onOwnProfileClick = {
+                                appViewModel.refreshCurrentProfileIfNeeded()
+                                navController.navigate(MyProfileRoute)
+                            },
+                            currentAvatarUrl = currentProfile?.avatar,
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -333,8 +640,8 @@ fun UraraApp(
                             }
                         }
                         ProfileScreen(
-                            showBackButton = false,
-                            onBackClick = {},
+                            showBackButton = true,
+                            onBackClick = { navController.popBackStack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -347,7 +654,6 @@ fun UraraApp(
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
                             },
-                            bottomBarPadding = bottomPadding,
                             viewModel = profileViewModel,
                         )
                     }
@@ -384,11 +690,21 @@ fun UraraApp(
                         EditProfileScreen(
                             onBackClick = { navController.popBackStack() },
                             onSaved = {
+                                appViewModel.refreshCurrentProfile()
                                 navController.previousBackStackEntry
                                     ?.savedStateHandle
                                     ?.set("profile_updated", true)
                                 navController.popBackStack()
                             },
+                        )
+                    }
+                    composable<ChatRoute> {
+                        ChatScreen(
+                            showBackButton = false,
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            bottomBarPadding = bottomPadding,
                         )
                     }
                     composable<ComposePostRoute> { backStack ->
@@ -416,6 +732,7 @@ fun UraraApp(
                         )
                     }
                 }
+            }
             }
         }
     }

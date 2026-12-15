@@ -23,6 +23,8 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Cerrar sesión</string>
     <string name="cd_new_post">Nueva publicación</string>
+    <string name="cd_menu">Menú</string>
+    <string name="timeline_tab_following">Siguiendo</string>
     <string name="composer_title">Nueva publicación</string>
     <string name="composer_submit">Publicar</string>
     <string name="composer_placeholder">¿Qué está pasando?</string>
@@ -54,6 +56,14 @@
     <string name="nav_search">Buscar</string>
     <string name="nav_notifications">Notificaciones</string>
     <string name="nav_profile">Perfil</string>
+    <string name="nav_dm">Mensajes directos</string>
+    <string name="dm_empty">Aún no hay mensajes.</string>
+    <string name="dm_scope_hint">Los mensajes directos requieren una contraseña de aplicación con permiso de chat.</string>
+    <string name="drawer_switch_account">Cambiar de cuenta</string>
+    <string name="drawer_theme">Tema</string>
+    <string name="drawer_language">Idioma</string>
+    <string name="drawer_moderation">Moderación</string>
+    <string name="drawer_advanced_settings">Configuración avanzada</string>
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>

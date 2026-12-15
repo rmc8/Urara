@@ -23,6 +23,8 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Sair</string>
     <string name="cd_new_post">Nova publicação</string>
+    <string name="cd_menu">Menu</string>
+    <string name="timeline_tab_following">Seguindo</string>
     <string name="composer_title">Nova publicação</string>
     <string name="composer_submit">Publicar</string>
     <string name="composer_placeholder">O que está acontecendo?</string>
@@ -54,6 +56,14 @@
     <string name="nav_search">Buscar</string>
     <string name="nav_notifications">Notificações</string>
     <string name="nav_profile">Perfil</string>
+    <string name="nav_dm">Mensagens diretas</string>
+    <string name="dm_empty">Nenhuma mensagem ainda.</string>
+    <string name="dm_scope_hint">As mensagens diretas exigem uma senha de app com permissão de chat.</string>
+    <string name="drawer_switch_account">Trocar de conta</string>
+    <string name="drawer_theme">Tema</string>
+    <string name="drawer_language">Idioma</string>
+    <string name="drawer_moderation">Moderação</string>
+    <string name="drawer_advanced_settings">Configurações avançadas</string>
     <string name="tab_coming_soon">Em breve em uma atualização</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Seguindo</string>

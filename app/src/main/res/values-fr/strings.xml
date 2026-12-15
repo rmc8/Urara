@@ -23,6 +23,8 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Se déconnecter</string>
     <string name="cd_new_post">Nouvelle publication</string>
+    <string name="cd_menu">Menu</string>
+    <string name="timeline_tab_following">Abonnements</string>
     <string name="composer_title">Nouvelle publication</string>
     <string name="composer_submit">Publier</string>
     <string name="composer_placeholder">Quoi de neuf ?</string>
@@ -54,6 +56,14 @@
     <string name="nav_search">Rechercher</string>
     <string name="nav_notifications">Notifications</string>
     <string name="nav_profile">Profil</string>
+    <string name="nav_dm">Messages privés</string>
+    <string name="dm_empty">Aucun message pour le moment.</string>
+    <string name="dm_scope_hint">Les messages privés nécessitent un mot de passe d\'application avec accès au chat.</string>
+    <string name="drawer_switch_account">Changer de compte</string>
+    <string name="drawer_theme">Thème</string>
+    <string name="drawer_language">Langue</string>
+    <string name="drawer_moderation">Modération</string>
+    <string name="drawer_advanced_settings">Paramètres avancés</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>
