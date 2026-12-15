@@ -235,4 +235,23 @@
     <string name="error_dm_send">Falha ao enviar mensagem</string>
     <string name="cd_attach_video">Anexar vídeo</string>
     <string name="composer_video_attached">Vídeo anexado</string>
+    <string name="drawer_feeds">Feeds</string>
+    <string name="feeds_tab_my_feeds">Meus feeds</string>
+    <string name="feeds_tab_discover">Descobrir</string>
+    <string name="feeds_section_pinned">Feeds fixados</string>
+    <string name="feeds_section_saved">Feeds salvos</string>
+    <string name="feeds_empty_saved">Ainda não há feeds salvos</string>
+    <string name="feeds_discover_cta">Descobrir feeds</string>
+    <string name="feeds_empty_pinned">Ainda não há feeds fixados</string>
+    <string name="feeds_empty_unpinned">Nenhum outro feed salvo</string>
+    <string name="feeds_search_hint">Pesquisar feeds</string>
+    <string name="feeds_empty_discover">Nenhum feed encontrado</string>
+    <string name="feeds_load_more">Carregar mais</string>
+    <string name="feeds_likes_count">%1$s curtidas</string>
+    <string name="feeds_cd_move_up">Mover para cima</string>
+    <string name="feeds_cd_move_down">Mover para baixo</string>
+    <string name="feeds_cd_pin">Fixar feed</string>
+    <string name="feeds_cd_unpin">Desafixar feed</string>
+    <string name="feeds_cd_save">Salvar feed</string>
+    <string name="feeds_cd_remove">Remover feed</string>
 </resources>

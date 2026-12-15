@@ -235,4 +235,23 @@
     <string name="error_dm_send">Échec de l\'envoi du message</string>
     <string name="cd_attach_video">Joindre une vidéo</string>
     <string name="composer_video_attached">Vidéo jointe</string>
+    <string name="drawer_feeds">Flux</string>
+    <string name="feeds_tab_my_feeds">Mes flux</string>
+    <string name="feeds_tab_discover">Découvrir</string>
+    <string name="feeds_section_pinned">Flux épinglés</string>
+    <string name="feeds_section_saved">Flux enregistrés</string>
+    <string name="feeds_empty_saved">Aucun flux enregistré pour le moment</string>
+    <string name="feeds_discover_cta">Découvrir des flux</string>
+    <string name="feeds_empty_pinned">Aucun flux épinglé pour le moment</string>
+    <string name="feeds_empty_unpinned">Aucun autre flux enregistré</string>
+    <string name="feeds_search_hint">Rechercher des flux</string>
+    <string name="feeds_empty_discover">Aucun flux trouvé</string>
+    <string name="feeds_load_more">Charger plus</string>
+    <string name="feeds_likes_count">%1$s J\'aime</string>
+    <string name="feeds_cd_move_up">Monter</string>
+    <string name="feeds_cd_move_down">Descendre</string>
+    <string name="feeds_cd_pin">Épingler le flux</string>
+    <string name="feeds_cd_unpin">Désépingler le flux</string>
+    <string name="feeds_cd_save">Enregistrer le flux</string>
+    <string name="feeds_cd_remove">Supprimer le flux</string>
 </resources>

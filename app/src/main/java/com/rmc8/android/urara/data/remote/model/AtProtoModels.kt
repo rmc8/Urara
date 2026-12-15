@@ -299,10 +299,25 @@ data class GetFeedGeneratorsResponse(
 )
 
 @Serializable
+data class GetPopularFeedGeneratorsResponse(
+    val feeds: List<GeneratorView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class SavedFeedPrefItem(
+    val id: String,
+    val type: String,
+    val value: String,
+    val pinned: Boolean = false,
+)
+
+@Serializable
 data class GeneratorView(
     val uri: String,
     val cid: String = "",
     val did: String = "",
+    val creator: AuthorProfile? = null,
     val displayName: String = "",
     val description: String? = null,
     val avatar: String? = null,

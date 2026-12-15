@@ -235,4 +235,23 @@
     <string name="error_dm_send">Nachricht konnte nicht gesendet werden</string>
     <string name="cd_attach_video">Video anhängen</string>
     <string name="composer_video_attached">Video angehängt</string>
+    <string name="drawer_feeds">Feeds</string>
+    <string name="feeds_tab_my_feeds">Meine Feeds</string>
+    <string name="feeds_tab_discover">Entdecken</string>
+    <string name="feeds_section_pinned">Angeheftete Feeds</string>
+    <string name="feeds_section_saved">Gespeicherte Feeds</string>
+    <string name="feeds_empty_saved">Noch keine gespeicherten Feeds</string>
+    <string name="feeds_discover_cta">Feeds entdecken</string>
+    <string name="feeds_empty_pinned">Noch keine angehefteten Feeds</string>
+    <string name="feeds_empty_unpinned">Keine weiteren gespeicherten Feeds</string>
+    <string name="feeds_search_hint">Feeds suchen</string>
+    <string name="feeds_empty_discover">Keine Feeds gefunden</string>
+    <string name="feeds_load_more">Mehr laden</string>
+    <string name="feeds_likes_count">%1$s Gefällt mir</string>
+    <string name="feeds_cd_move_up">Nach oben</string>
+    <string name="feeds_cd_move_down">Nach unten</string>
+    <string name="feeds_cd_pin">Feed anheften</string>
+    <string name="feeds_cd_unpin">Feed lösen</string>
+    <string name="feeds_cd_save">Feed speichern</string>
+    <string name="feeds_cd_remove">Feed entfernen</string>
 </resources>

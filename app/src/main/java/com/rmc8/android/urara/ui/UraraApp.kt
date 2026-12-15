@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tune
@@ -103,6 +106,7 @@ import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
 import com.rmc8.android.urara.ui.components.UserAvatar
+import com.rmc8.android.urara.ui.feeds.FeedsScreen
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -320,6 +324,9 @@ data object ModerationRoute
 data object AdvancedSettingsRoute
 
 @Serializable
+data object FeedsRoute
+
+@Serializable
 data class AddAccountRoute(
     val prefillHandle: String? = null,
     val prefillServiceUrl: String? = null,
@@ -500,102 +507,122 @@ fun UraraApp(
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_switch_account)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.ManageAccounts,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                showAccountSwitcher = true
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.profile_edit)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(EditProfileRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_theme)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Palette,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_language)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Language,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(LanguageSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_moderation)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Shield,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(ModerationRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_advanced_settings)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Tune,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(AdvancedSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_switch_account)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ManageAccounts,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    showAccountSwitcher = true
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.profile_edit)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(EditProfileRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_feeds)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.RssFeed,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(FeedsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_theme)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Palette,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(ThemeSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_language)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Language,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(LanguageSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_moderation)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Shield,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(ModerationRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_advanced_settings)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Tune,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(AdvancedSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
                         HorizontalDivider(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
@@ -969,6 +996,26 @@ fun UraraApp(
                         AdvancedSettingsScreen(
                             activeSession = activeSession,
                             onBackClick = { navController.popBackStack() },
+                        )
+                    }
+                    composable<FeedsRoute> {
+                        val timelineEntry = remember(navController.currentBackStackEntry) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: com.rmc8.android.urara.ui.timeline.TimelineViewModel? =
+                            timelineEntry?.let { hiltViewModel(it) }
+                        FeedsScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onOpenFeed = { generator ->
+                                navController.navigate(
+                                    CollectionFeedRoute(
+                                        mode = CollectionFeedMode.FEED.name,
+                                        uri = generator.uri,
+                                        title = generator.displayName.ifBlank { generator.uri },
+                                    ),
+                                )
+                            },
+                            onFeedsUpdated = { timelineViewModel?.refreshSavedFeeds() },
                         )
                     }
                     composable<ChatRoute> {

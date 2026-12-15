@@ -235,4 +235,23 @@
     <string name="error_dm_send">メッセージの送信に失敗しました</string>
     <string name="cd_attach_video">動画を添付</string>
     <string name="composer_video_attached">動画が添付されました</string>
+    <string name="drawer_feeds">フィード</string>
+    <string name="feeds_tab_my_feeds">マイフィード</string>
+    <string name="feeds_tab_discover">フィードを探す</string>
+    <string name="feeds_section_pinned">ピン留めしたフィード</string>
+    <string name="feeds_section_saved">保存済みフィード</string>
+    <string name="feeds_empty_saved">保存済みのフィードはまだありません</string>
+    <string name="feeds_discover_cta">フィードを探す</string>
+    <string name="feeds_empty_pinned">ピン留めしたフィードはありません</string>
+    <string name="feeds_empty_unpinned">その他の保存済みフィードはありません</string>
+    <string name="feeds_search_hint">フィードを検索</string>
+    <string name="feeds_empty_discover">フィードが見つかりませんでした</string>
+    <string name="feeds_load_more">さらに読み込む</string>
+    <string name="feeds_likes_count">%1$s いいね</string>
+    <string name="feeds_cd_move_up">上へ移動</string>
+    <string name="feeds_cd_move_down">下へ移動</string>
+    <string name="feeds_cd_pin">ピン留めする</string>
+    <string name="feeds_cd_unpin">ピン留めを外す</string>
+    <string name="feeds_cd_save">フィードを保存</string>
+    <string name="feeds_cd_remove">フィードを削除</string>
 </resources>

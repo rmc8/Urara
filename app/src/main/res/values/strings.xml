@@ -238,4 +238,23 @@
     <string name="error_dm_send">Failed to send message</string>
     <string name="cd_attach_video">Attach video</string>
     <string name="composer_video_attached">Video attached</string>
+    <string name="drawer_feeds">Feeds</string>
+    <string name="feeds_tab_my_feeds">My Feeds</string>
+    <string name="feeds_tab_discover">Discover</string>
+    <string name="feeds_section_pinned">Pinned Feeds</string>
+    <string name="feeds_section_saved">Saved Feeds</string>
+    <string name="feeds_empty_saved">No saved feeds yet</string>
+    <string name="feeds_discover_cta">Discover feeds</string>
+    <string name="feeds_empty_pinned">No pinned feeds yet</string>
+    <string name="feeds_empty_unpinned">No other saved feeds</string>
+    <string name="feeds_search_hint">Search feeds</string>
+    <string name="feeds_empty_discover">No feeds found</string>
+    <string name="feeds_load_more">Load more</string>
+    <string name="feeds_likes_count">%1$s likes</string>
+    <string name="feeds_cd_move_up">Move up</string>
+    <string name="feeds_cd_move_down">Move down</string>
+    <string name="feeds_cd_pin">Pin feed</string>
+    <string name="feeds_cd_unpin">Unpin feed</string>
+    <string name="feeds_cd_save">Save feed</string>
+    <string name="feeds_cd_remove">Remove feed</string>
 </resources>

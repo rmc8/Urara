@@ -26,6 +26,7 @@ import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
 import com.rmc8.android.urara.data.remote.model.GetMutesResponse
+import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
@@ -45,6 +46,7 @@ import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
+import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
 import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
 import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
 import com.rmc8.android.urara.data.remote.model.SendMessageRequest
@@ -726,6 +728,93 @@ class AtProtoClient @Inject constructor(
             }
         }
         return feedUris.mapNotNull { generatorsByUri[it] }
+    }
+
+    suspend fun getSavedFeedItems(): List<SavedFeedPrefItem> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val v2Pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+        }
+        if (v2Pref != null) {
+            return v2Pref["items"]?.jsonArray.orEmpty().mapNotNull { element ->
+                val obj = element.jsonObject
+                val id = obj["id"]?.jsonPrimitive?.contentOrNull
+                    ?: java.util.UUID.randomUUID().toString()
+                val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val value = obj["value"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val pinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
+                SavedFeedPrefItem(id = id, type = type, value = value, pinned = pinned)
+            }
+        }
+        val v1Pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
+        } ?: return emptyList()
+        val pinnedSet = v1Pref["pinned"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+            .toSet()
+        val savedList = v1Pref["saved"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+        val combined = (pinnedSet.toList() + savedList).distinct()
+        return combined.map { uri ->
+            SavedFeedPrefItem(
+                id = java.util.UUID.randomUUID().toString(),
+                type = "feed",
+                value = uri,
+                pinned = uri in pinnedSet,
+            )
+        }
+    }
+
+    suspend fun overwriteSavedFeedItems(items: List<SavedFeedPrefItem>) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#savedFeedsPrefV2"))
+            put(
+                "items",
+                buildJsonArray {
+                    items.forEach { item ->
+                        add(json.encodeToJsonElement(SavedFeedPrefItem.serializer(), item))
+                    }
+                },
+            )
+        }
+        val withoutSavedFeedsV2 = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutSavedFeedsV2 + newPref))
+            }
+        }
+    }
+
+    suspend fun getPopularFeedGenerators(
+        query: String? = null,
+        cursor: String? = null,
+        limit: Int = 20,
+    ): GetPopularFeedGeneratorsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.unspecced.getPopularFeedGenerators") {
+                applyAuth(session)
+                parameter("limit", limit)
+                if (!query.isNullOrBlank()) {
+                    parameter("query", query.trim())
+                }
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
     }
 
     suspend fun getPostThread(

@@ -235,4 +235,23 @@
     <string name="error_dm_send">메시지를 보내지 못했습니다</string>
     <string name="cd_attach_video">동영상 첨부</string>
     <string name="composer_video_attached">동영상이 첨부되었습니다</string>
+    <string name="drawer_feeds">피드</string>
+    <string name="feeds_tab_my_feeds">내 피드</string>
+    <string name="feeds_tab_discover">피드 찾기</string>
+    <string name="feeds_section_pinned">고정된 피드</string>
+    <string name="feeds_section_saved">저장된 피드</string>
+    <string name="feeds_empty_saved">저장된 피드가 아직 없습니다</string>
+    <string name="feeds_discover_cta">피드 찾기</string>
+    <string name="feeds_empty_pinned">고정된 피드가 없습니다</string>
+    <string name="feeds_empty_unpinned">다른 저장된 피드가 없습니다</string>
+    <string name="feeds_search_hint">피드 검색</string>
+    <string name="feeds_empty_discover">피드를 찾을 수 없습니다</string>
+    <string name="feeds_load_more">더 불러오기</string>
+    <string name="feeds_likes_count">좋아요 %1$s</string>
+    <string name="feeds_cd_move_up">위로 이동</string>
+    <string name="feeds_cd_move_down">아래로 이동</string>
+    <string name="feeds_cd_pin">피드 고정</string>
+    <string name="feeds_cd_unpin">피드 고정 해제</string>
+    <string name="feeds_cd_save">피드 저장</string>
+    <string name="feeds_cd_remove">피드 삭제</string>
 </resources>
