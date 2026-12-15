@@ -27,8 +27,8 @@ export interface HomeCopy {
 export const HOME_COPY: Record<Locale, HomeCopy> = {
   en: {
     metaTitle: 'Urara - Simple yet Powerful Bluesky Client for Android',
-    heroTitle1: 'Simple on the surface.',
-    heroTitle2: 'Powerful underneath.',
+    heroTitle1: 'A Bluesky client for Android,',
+    heroTitle2: 'shaped to your pace.',
     heroDesc:
       'Urara is an open-source Android client for Bluesky and the AT Protocol. Clean Material 3 UI by default, with opt-in power-user tools tucked neatly into Experimental Settings.',
     ctaGithub: 'GitHub Repository',
@@ -61,8 +61,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   ja: {
     metaTitle: 'Urara - シンプルで多機能な Android 向け Bluesky クライアント',
-    heroTitle1: '表はシンプル。',
-    heroTitle2: '裏はパワフル。',
+    heroTitle1: 'あなたのペースで使える、',
+    heroTitle2: 'Android 向け Bluesky クライアント。',
     heroDesc:
       'Urara はオープンソース（GPLv3）の Android 向け Bluesky / AT Protocol クライアントです。普段は Material 3 ベースのすっきりした見た目で、必要なときだけ詳細設定からパワーユーザー向け機能をオンにできます。',
     ctaGithub: 'GitHub リポジトリ',
@@ -95,8 +95,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   de: {
     metaTitle: 'Urara - Schlichter & leistungsstarker Bluesky-Client für Android',
-    heroTitle1: 'Außen schlicht.',
-    heroTitle2: 'Innen leistungsstark.',
+    heroTitle1: 'Ein Bluesky-Client für Android,',
+    heroTitle2: 'in deinem Tempo.',
     heroDesc:
       'Urara ist ein Open-Source-Android-Client für Bluesky und das AT Protocol. Aufgeräumtes Material-3-Design mit optionalen Power-User-Funktionen.',
     ctaGithub: 'GitHub-Repository',
@@ -129,8 +129,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   es: {
     metaTitle: 'Urara - Cliente de Bluesky simple y potente para Android',
-    heroTitle1: 'Simple por fuera.',
-    heroTitle2: 'Potente por dentro.',
+    heroTitle1: 'Un cliente de Bluesky para Android,',
+    heroTitle2: 'a tu propio ritmo.',
     heroDesc:
       'Urara es un cliente de código abierto para Bluesky y AT Protocol en Android. Interfaz Material 3 limpia con herramientas avanzadas opcionales.',
     ctaGithub: 'Repositorio en GitHub',
@@ -163,8 +163,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   fr: {
     metaTitle: 'Urara - Client Bluesky simple et puissant pour Android',
-    heroTitle1: 'Simple en surface.',
-    heroTitle2: 'Puissant en profondeur.',
+    heroTitle1: 'Un client Bluesky pour Android,',
+    heroTitle2: 'à votre rythme.',
     heroDesc:
       'Urara est un client Android open-source pour Bluesky et AT Protocol. Interface Material 3 épurée avec des outils avancés activables à la demande.',
     ctaGithub: 'Dépôt GitHub',
@@ -197,8 +197,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   ko: {
     metaTitle: 'Urara - 심플하고 강력한 Android용 Bluesky 클라이언트',
-    heroTitle1: '겉은 심플하게.',
-    heroTitle2: '속은 강력하게.',
+    heroTitle1: '내 페이스에 맞춘',
+    heroTitle2: 'Android용 Bluesky 클라이언트.',
     heroDesc:
       'Urara는 오픈소스(GPLv3) Android용 Bluesky / AT Protocol 클라이언트입니다. 깔끔한 Material 3 UI에 필요한 고급 기능을 선택적으로 켤 수 있습니다.',
     ctaGithub: 'GitHub 저장소',
@@ -231,8 +231,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   pt: {
     metaTitle: 'Urara - Cliente Bluesky simples e poderoso para Android',
-    heroTitle1: 'Simples por fora.',
-    heroTitle2: 'Poderoso por dentro.',
+    heroTitle1: 'Um cliente Bluesky para Android,',
+    heroTitle2: 'no seu ritmo.',
     heroDesc:
       'Urara é um cliente Android de código aberto para Bluesky e AT Protocol. Interface Material 3 limpa com ferramentas avançadas opcionais.',
     ctaGithub: 'Repositório GitHub',
