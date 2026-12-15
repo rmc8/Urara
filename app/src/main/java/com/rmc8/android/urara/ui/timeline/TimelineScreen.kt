@@ -252,6 +252,29 @@ fun TimelineScreen(
             val isActivePage = pageFeedUri == uiState.selectedFeedUri
             val pagePosts = if (isActivePage) uiState.visiblePosts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
             val pageListState = rememberLazyListState()
+            val scrollPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("urara_timeline_scroll", android.content.Context.MODE_PRIVATE)
+            val scrollKey = pageFeedUri ?: "following"
+            var scrollRestored by remember(scrollKey) { mutableStateOf(false) }
+            LaunchedEffect(scrollKey, pagePosts.size) {
+                if (!scrollRestored && pagePosts.isNotEmpty()) {
+                    val savedUri = scrollPrefs.getString(scrollKey, null)
+                    val targetIdx = if (savedUri != null) pagePosts.indexOfFirst { it.uri == savedUri } else -1
+                    if (targetIdx > 0) {
+                        pageListState.scrollToItem(targetIdx)
+                    }
+                    scrollRestored = true
+                }
+            }
+            LaunchedEffect(pageListState, pagePosts) {
+                if (pagePosts.isEmpty()) return@LaunchedEffect
+                androidx.compose.runtime.snapshotFlow { pageListState.firstVisibleItemIndex }
+                    .collect { idx ->
+                        val uri = pagePosts.getOrNull(idx)?.uri
+                        if (uri != null) {
+                            scrollPrefs.edit().putString(scrollKey, uri).apply()
+                        }
+                    }
+            }
             val showScrollToTop by remember(pageListState) {
                 derivedStateOf {
                     pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400

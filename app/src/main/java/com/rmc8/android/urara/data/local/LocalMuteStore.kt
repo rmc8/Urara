@@ -17,6 +17,7 @@ data class LocalMuteRule(
     val id: String = UUID.randomUUID().toString(),
     val pattern: String,
     val isRegex: Boolean = false,
+    val expiresAtEpochMs: Long? = null,
 )
 
 @Singleton
@@ -29,17 +30,27 @@ class LocalMuteStore @Inject constructor(
     private val _rulesFlow = MutableStateFlow(loadRules())
     val rulesFlow: StateFlow<List<LocalMuteRule>> = _rulesFlow.asStateFlow()
 
-    fun addRule(pattern: String, isRegex: Boolean = false): Boolean {
+    fun addRule(
+        pattern: String,
+        isRegex: Boolean = false,
+        durationHours: Int? = null,
+    ): Boolean {
         val trimmed = pattern.trim()
         if (trimmed.isEmpty()) return false
         if (isRegex) {
             runCatching { Regex(trimmed, RegexOption.IGNORE_CASE) }.getOrElse { return false }
         }
-        val current = _rulesFlow.value
+        val now = System.currentTimeMillis()
+        val expiresAt = durationHours?.let { now + it * 3_600_000L }
+        val current = _rulesFlow.value.filter { it.expiresAtEpochMs == null || it.expiresAtEpochMs > now }
         if (current.any { it.pattern.equals(trimmed, ignoreCase = true) && it.isRegex == isRegex }) {
             return true
         }
-        val updated = current + LocalMuteRule(pattern = trimmed, isRegex = isRegex)
+        val updated = current + LocalMuteRule(
+            pattern = trimmed,
+            isRegex = isRegex,
+            expiresAtEpochMs = expiresAt,
+        )
         saveRules(updated)
         return true
     }
@@ -60,7 +71,11 @@ class LocalMuteStore @Inject constructor(
 
         fun matches(text: String, rules: List<LocalMuteRule>): Boolean {
             if (text.isEmpty() || rules.isEmpty()) return false
+            val now = System.currentTimeMillis()
             return rules.any { rule ->
+                if (rule.expiresAtEpochMs != null && rule.expiresAtEpochMs <= now) {
+                    return@any false
+                }
                 if (rule.isRegex) {
                     runCatching {
                         Regex(rule.pattern, RegexOption.IGNORE_CASE).containsMatchIn(text)

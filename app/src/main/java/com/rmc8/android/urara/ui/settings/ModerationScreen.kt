@@ -151,6 +151,7 @@ fun ModerationScreen(
                         .padding(innerPadding),
                 ) {
                     var muteMode by remember { mutableStateOf(0) } // 0=Server, 1=Local, 2=Regex
+                    var mute24h by remember { mutableStateOf(false) }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -170,8 +171,8 @@ fun ModerationScreen(
                             onClick = {
                                 when (muteMode) {
                                     0 -> viewModel.addMutedWord(newWord)
-                                    1 -> viewModel.addLocalMuteRule(newWord, isRegex = false)
-                                    2 -> viewModel.addLocalMuteRule(newWord, isRegex = true)
+                                    1 -> viewModel.addLocalMuteRule(newWord, isRegex = false, durationHours = if (mute24h) 24 else null)
+                                    2 -> viewModel.addLocalMuteRule(newWord, isRegex = true, durationHours = if (mute24h) 24 else null)
                                 }
                                 newWord = ""
                             },
@@ -210,6 +211,13 @@ fun ModerationScreen(
                             onClick = { muteMode = 2 },
                             label = { Text(stringResource(R.string.moderation_mode_regex)) },
                         )
+                        if (muteMode != 0) {
+                            FilterChip(
+                                selected = mute24h,
+                                onClick = { mute24h = !mute24h },
+                                label = { Text("24h") },
+                            )
+                        }
                     }
                     HorizontalDivider(
                         thickness = 0.5.dp,

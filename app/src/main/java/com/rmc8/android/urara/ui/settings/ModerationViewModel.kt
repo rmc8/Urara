@@ -54,8 +54,8 @@ class ModerationViewModel @Inject constructor(
         loadAll()
     }
 
-    fun addLocalMuteRule(pattern: String, isRegex: Boolean): Boolean {
-        return localMuteStore?.addRule(pattern, isRegex) ?: false
+    fun addLocalMuteRule(pattern: String, isRegex: Boolean, durationHours: Int? = null): Boolean {
+        return localMuteStore?.addRule(pattern, isRegex, durationHours) ?: false
     }
 
     fun removeLocalMuteRule(id: String) {
