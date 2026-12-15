@@ -9,7 +9,7 @@
     <string name="action_retry">Retry</string>
 
     <!-- Login -->
-    <string name="login_subtitle">Sign in with your Bluesky App Password</string>
+    <string name="login_subtitle">Sign in to your AT Protocol account</string>
     <string name="login_pds_label">Server (PDS)</string>
     <string name="login_identifier_label">Handle or email</string>
     <string name="login_identifier_placeholder" translatable="false">user.bsky.social</string>
