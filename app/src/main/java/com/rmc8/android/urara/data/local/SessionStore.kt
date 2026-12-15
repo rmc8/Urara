@@ -27,6 +27,7 @@ data class UserSession(
     val serviceUrl: String,
     val displayName: String? = null,
     val avatarUrl: String? = null,
+    val isSessionExpired: Boolean = false,
 )
 
 interface SessionStore {
@@ -38,6 +39,7 @@ interface SessionStore {
     suspend fun saveSession(session: UserSession)
     suspend fun updateAccount(session: UserSession)
     suspend fun updateAccountProfile(did: String, displayName: String?, avatarUrl: String?)
+    suspend fun markSessionExpired(did: String)
     suspend fun switchAccount(did: String): Boolean
     suspend fun removeAccount(did: String)
     suspend fun clear()
@@ -173,6 +175,26 @@ class DataStoreSessionStore @Inject constructor(
                     account.copy(
                         displayName = displayName?.takeIf { it.isNotBlank() } ?: account.displayName,
                         avatarUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: account.avatarUrl,
+                    )
+                } else {
+                    account
+                }
+            }
+            prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(updated)
+            clearLegacyKeys(prefs)
+        }
+    }
+
+    override suspend fun markSessionExpired(did: String) {
+        context.sessionDataStore.edit { prefs ->
+            val current = decodeAccounts(prefs)
+            if (current.none { it.did == did }) return@edit
+            val updated = current.map { account ->
+                if (account.did == did) {
+                    account.copy(
+                        accessJwt = "",
+                        refreshJwt = "",
+                        isSessionExpired = true,
                     )
                 } else {
                     account

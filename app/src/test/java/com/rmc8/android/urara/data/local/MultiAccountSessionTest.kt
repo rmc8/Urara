@@ -1,6 +1,8 @@
 package com.rmc8.android.urara.data.local
 
 import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.AtProtoErrorReason
+import com.rmc8.android.urara.data.remote.AtProtoException
 import com.rmc8.android.urara.fake.FakeSessionStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -105,6 +107,44 @@ class MultiAccountSessionTest {
         assertEquals("Bearer access-did:plc:secondary", capturedAuthHeader)
         assertEquals("did:plc:secondary", capturedRepo)
         // Active session remains primary
+        assertEquals("did:plc:primary", store.getSession()?.did)
+    }
+
+    @Test
+    fun failedRefreshMarksAccountExpiredWithoutRemovingIt() = runTest {
+        val store = FakeSessionStore(account("did:plc:primary", "primary.bsky.social"))
+        store.saveSession(account("did:plc:secondary", "secondary.bsky.social"))
+        assertTrue(store.switchAccount("did:plc:primary"))
+
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/xrpc/com.atproto.repo.createRecord" -> respond(
+                    content = """{"error":"ExpiredToken","message":"Token has expired"}""",
+                    status = HttpStatusCode.BadRequest,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+                "/xrpc/com.atproto.server.refreshSession" -> respond(
+                    content = """{"error":"ExpiredToken","message":"Refresh token expired"}""",
+                    status = HttpStatusCode.BadRequest,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+                else -> error("Unexpected request: ${request.url.encodedPath}")
+            }
+        }
+        val client = AtProtoClient(
+            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            sessionStore = store,
+            json = json,
+        )
+
+        val exception = runCatching {
+            client.createPost(text = "Hello", accountDid = "did:plc:secondary")
+        }.exceptionOrNull() as? AtProtoException
+
+        assertEquals(AtProtoErrorReason.SESSION_EXPIRED, exception?.reason)
+        val secondary = store.getAccount("did:plc:secondary")
+        assertTrue(secondary?.isSessionExpired == true)
+        assertEquals("secondary.bsky.social", secondary?.handle)
         assertEquals("did:plc:primary", store.getSession()?.did)
     }
 }

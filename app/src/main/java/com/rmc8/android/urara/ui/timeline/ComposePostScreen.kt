@@ -100,6 +100,7 @@ import java.util.Locale
 fun ComposePostScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: () -> Unit = {},
+    onReauthAccountClick: (UserSession) -> Unit = {},
     viewModel: TimelineViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -675,9 +676,13 @@ fun ComposePostScreen(
             accounts = uiState.savedAccounts,
             selectedDid = selectedAccountDid,
             onDismiss = { showAccountPickerDialog = false },
-            onSelectAccount = { did ->
-                selectedAccountDid = did
+            onSelectAccount = { account ->
                 showAccountPickerDialog = false
+                if (account.isSessionExpired) {
+                    onReauthAccountClick(account)
+                } else {
+                    selectedAccountDid = account.did
+                }
             },
             onAddAccount = {
                 showAccountPickerDialog = false
@@ -995,7 +1000,7 @@ private fun ComposeAccountPickerDialog(
     accounts: List<UserSession>,
     selectedDid: String?,
     onDismiss: () -> Unit,
-    onSelectAccount: (String) -> Unit,
+    onSelectAccount: (UserSession) -> Unit,
     onAddAccount: () -> Unit,
 ) {
     AlertDialog(
@@ -1004,14 +1009,14 @@ private fun ComposeAccountPickerDialog(
         text = {
             Column {
                 accounts.forEach { account ->
-                    val selected = account.did == selectedDid
+                    val selected = account.did == selectedDid && !account.isSessionExpired
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSelectAccount(account.did) }
+                            .clickable { onSelectAccount(account) }
                             .padding(vertical = 8.dp, horizontal = 4.dp),
                     ) {
                         UserAvatar(
@@ -1033,10 +1038,17 @@ private fun ComposeAccountPickerDialog(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (account.isSessionExpired) {
+                                Text(
+                                    text = stringResource(R.string.account_session_expired),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
                         RadioButton(
                             selected = selected,
-                            onClick = { onSelectAccount(account.did) },
+                            onClick = { onSelectAccount(account) },
                         )
                     }
                 }

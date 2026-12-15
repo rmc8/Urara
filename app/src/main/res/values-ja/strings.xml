@@ -63,6 +63,8 @@
     <string name="account_add">アカウントを追加</string>
     <string name="account_remove">アカウントを削除</string>
     <string name="composer_switch_account">投稿アカウント</string>
+    <string name="account_session_expired">セッション切れ・再ログインが必要です</string>
+    <string name="account_reauth_title">再ログイン</string>
     <string name="drawer_theme">テーマ</string>
     <string name="drawer_language">言語</string>
     <string name="drawer_moderation">モデレーション</string>

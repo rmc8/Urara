@@ -54,11 +54,14 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(appPassword = value, errorMessage = null) }
     }
 
-    fun prepareForAddAccount() {
+    fun prepareForAddAccount(
+        prefillHandle: String? = null,
+        prefillServiceUrl: String? = null,
+    ) {
         _uiState.update {
             LoginUiState(
-                serviceUrl = SessionStore.DEFAULT_PDS_URL,
-                identifier = "",
+                serviceUrl = prefillServiceUrl?.takeIf { url -> url.isNotBlank() } ?: SessionStore.DEFAULT_PDS_URL,
+                identifier = prefillHandle.orEmpty(),
                 appPassword = "",
                 isLoading = false,
                 errorMessage = null,

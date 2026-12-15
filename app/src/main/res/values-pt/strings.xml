@@ -63,6 +63,8 @@
     <string name="account_add">Adicionar conta</string>
     <string name="account_remove">Remover conta</string>
     <string name="composer_switch_account">Publicar como</string>
+    <string name="account_session_expired">Sessão expirada. Toque para entrar novamente.</string>
+    <string name="account_reauth_title">Entrar novamente</string>
     <string name="drawer_theme">Tema</string>
     <string name="drawer_language">Idioma</string>
     <string name="drawer_moderation">Moderação</string>

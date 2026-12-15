@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +61,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -88,6 +90,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
@@ -170,6 +173,13 @@ class AppViewModel @Inject constructor(
 
     val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
         .map { it?.handle }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    val activeSession: StateFlow<UserSession?> = sessionStore.sessionFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -297,7 +307,10 @@ data object EditProfileRoute
 data object ThemeSettingsRoute
 
 @Serializable
-data object AddAccountRoute
+data class AddAccountRoute(
+    val prefillHandle: String? = null,
+    val prefillServiceUrl: String? = null,
+)
 
 @Serializable
 data object ChatRoute
@@ -361,6 +374,7 @@ fun UraraApp(
         }
 
         AuthState.Authenticated -> {
+            val activeSession by appViewModel.activeSession.collectAsStateWithLifecycle()
             val currentUserDid by appViewModel.currentUserDid.collectAsStateWithLifecycle()
             val savedAccounts by appViewModel.savedAccounts.collectAsStateWithLifecycle()
             val notificationsViewModel: NotificationsViewModel = hiltViewModel()
@@ -945,13 +959,24 @@ fun UraraApp(
                         val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
                         ComposePostScreen(
                             onBackClick = { navController.popBackStack() },
-                            onAddAccountClick = { navController.navigate(AddAccountRoute) },
+                            onAddAccountClick = { navController.navigate(AddAccountRoute()) },
+                            onReauthAccountClick = { account ->
+                                navController.navigate(
+                                    AddAccountRoute(
+                                        prefillHandle = account.handle,
+                                        prefillServiceUrl = account.serviceUrl,
+                                    ),
+                                )
+                            },
                             viewModel = timelineViewModel,
                         )
                     }
-                    composable<AddAccountRoute> {
+                    composable<AddAccountRoute> { backStack ->
+                        val route = backStack.toRoute<AddAccountRoute>()
                         LoginScreen(
                             isAddingAccount = true,
+                            prefillHandle = route.prefillHandle,
+                            prefillServiceUrl = route.prefillServiceUrl,
                             onBackClick = { navController.popBackStack() },
                             onLoginSuccess = { navController.popBackStack() },
                         )
@@ -1023,6 +1048,44 @@ fun UraraApp(
                 }
             }
             }
+            val expiredSession = activeSession?.takeIf { it.isSessionExpired }
+            if (expiredSession != null && currentDest?.hasRoute<AddAccountRoute>() != true) {
+                AlertDialog(
+                    onDismissRequest = {},
+                    title = { Text(stringResource(R.string.account_reauth_title)) },
+                    text = {
+                        Text(
+                            text = "@${expiredSession.handle}\n${stringResource(R.string.account_session_expired)}",
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                navController.navigate(
+                                    AddAccountRoute(
+                                        prefillHandle = expiredSession.handle,
+                                        prefillServiceUrl = expiredSession.serviceUrl,
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text(stringResource(R.string.account_reauth_title))
+                        }
+                    },
+                    dismissButton = {
+                        Row {
+                            if (savedAccounts.any { !it.isSessionExpired && it.did != expiredSession.did }) {
+                                TextButton(onClick = { showAccountSwitcher = true }) {
+                                    Text(stringResource(R.string.drawer_switch_account))
+                                }
+                            }
+                            TextButton(onClick = { appViewModel.logout() }) {
+                                Text(stringResource(R.string.cd_sign_out))
+                            }
+                        }
+                    },
+                )
+            }
             if (showAccountSwitcher) {
                 AccountSwitcherBottomSheet(
                     accounts = savedAccounts,
@@ -1031,12 +1094,21 @@ fun UraraApp(
                         showAccountSwitcher = false
                         appViewModel.switchAccount(did)
                     },
+                    onReauthAccount = { account ->
+                        showAccountSwitcher = false
+                        navController.navigate(
+                            AddAccountRoute(
+                                prefillHandle = account.handle,
+                                prefillServiceUrl = account.serviceUrl,
+                            ),
+                        )
+                    },
                     onRemoveAccount = { did ->
                         appViewModel.removeAccount(did)
                     },
                     onAddAccount = {
                         showAccountSwitcher = false
-                        navController.navigate(AddAccountRoute)
+                        navController.navigate(AddAccountRoute())
                     },
                     onDismiss = { showAccountSwitcher = false },
                 )
@@ -1053,6 +1125,7 @@ private fun AccountSwitcherBottomSheet(
     accounts: List<UserSession>,
     activeDid: String?,
     onSelectAccount: (String) -> Unit,
+    onReauthAccount: (UserSession) -> Unit,
     onRemoveAccount: (String) -> Unit,
     onAddAccount: () -> Unit,
     onDismiss: () -> Unit,
@@ -1085,10 +1158,10 @@ private fun AccountSwitcherBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            if (!isActive) {
-                                onSelectAccount(account.did)
-                            } else {
-                                onDismiss()
+                            when {
+                                account.isSessionExpired -> onReauthAccount(account)
+                                !isActive -> onSelectAccount(account.did)
+                                else -> onDismiss()
                             }
                         }
                         .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -1112,8 +1185,15 @@ private fun AccountSwitcherBottomSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (account.isSessionExpired) {
+                            Text(
+                                text = stringResource(R.string.account_session_expired),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
-                    if (isActive) {
+                    if (isActive && !account.isSessionExpired) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,

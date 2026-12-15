@@ -71,6 +71,20 @@ class FakeSessionStore(
         }
     }
 
+    override suspend fun markSessionExpired(did: String) {
+        accountsState.value = accountsState.value.map { account ->
+            if (account.did == did) {
+                account.copy(
+                    accessJwt = "",
+                    refreshJwt = "",
+                    isSessionExpired = true,
+                )
+            } else {
+                account
+            }
+        }
+    }
+
     override suspend fun switchAccount(did: String): Boolean {
         if (accountsState.value.none { it.did == did }) return false
         activeDidState.value = did

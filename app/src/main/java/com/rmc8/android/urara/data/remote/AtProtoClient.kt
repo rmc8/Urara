@@ -942,6 +942,12 @@ class AtProtoClient @Inject constructor(
             message = "No active login session found.",
             reason = AtProtoErrorReason.NO_SESSION,
         )
+        if (current.isSessionExpired || current.accessJwt.isBlank()) {
+            throw AtProtoException(
+                message = "Your session has expired. Please sign in again.",
+                reason = AtProtoErrorReason.SESSION_EXPIRED,
+            )
+        }
 
         val response = block(current)
         if (response.status.isSuccess()) {
@@ -979,15 +985,22 @@ class AtProtoClient @Inject constructor(
                 )
 
             // 別コルーチンがすでにリフレッシュ済みなら再発行しない
-            if (latest.accessJwt != expiredAccessJwt) {
+            if (latest.accessJwt != expiredAccessJwt && !latest.isSessionExpired && latest.accessJwt.isNotBlank()) {
                 return@withLock latest
+            }
+            if (latest.isSessionExpired || latest.refreshJwt.isBlank()) {
+                sessionStore.markSessionExpired(accountDid)
+                throw AtProtoException(
+                    message = "Your session has expired. Please sign in again.",
+                    reason = AtProtoErrorReason.SESSION_EXPIRED,
+                )
             }
 
             val response = httpClient.post("${latest.serviceUrl}/xrpc/com.atproto.server.refreshSession") {
                 bearerAuth(latest.refreshJwt)
             }
             if (!response.status.isSuccess()) {
-                sessionStore.removeAccount(accountDid)
+                sessionStore.markSessionExpired(accountDid)
                 throw AtProtoException(
                     message = "Your session has expired. Please sign in again.",
                     statusCode = response.status.value,
@@ -1001,6 +1014,7 @@ class AtProtoClient @Inject constructor(
                 accessJwt = refreshed.accessJwt,
                 refreshJwt = refreshed.refreshJwt,
                 serviceUrl = refreshed.didDoc?.extractPdsUrl() ?: latest.serviceUrl,
+                isSessionExpired = false,
             )
             sessionStore.updateAccount(updated)
             updated

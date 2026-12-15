@@ -58,6 +58,8 @@ import com.rmc8.android.urara.R
 @Composable
 fun LoginScreen(
     isAddingAccount: Boolean = false,
+    prefillHandle: String? = null,
+    prefillServiceUrl: String? = null,
     onBackClick: (() -> Unit)? = null,
     onLoginSuccess: (() -> Unit)? = null,
     viewModel: LoginViewModel = hiltViewModel(),
@@ -65,9 +67,12 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fieldShape = RoundedCornerShape(14.dp)
 
-    LaunchedEffect(isAddingAccount) {
+    LaunchedEffect(isAddingAccount, prefillHandle, prefillServiceUrl) {
         if (isAddingAccount) {
-            viewModel.prepareForAddAccount()
+            viewModel.prepareForAddAccount(
+                prefillHandle = prefillHandle,
+                prefillServiceUrl = prefillServiceUrl,
+            )
         }
     }
 
@@ -75,7 +80,17 @@ fun LoginScreen(
         topBar = {
             if (isAddingAccount && onBackClick != null) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.account_add)) },
+                    title = {
+                        Text(
+                            stringResource(
+                                if (!prefillHandle.isNullOrBlank()) {
+                                    R.string.account_reauth_title
+                                } else {
+                                    R.string.account_add
+                                },
+                            ),
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(
