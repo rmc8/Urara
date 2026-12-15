@@ -156,7 +156,7 @@ fun PostItem(
 
                 if (post.text.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    val annotatedText = remember(post.text, post.facets, accentColor) {
+                    val annotatedText = remember(post.uri, post.text, accentColor) {
                         buildRichText(post.text, post.facets, accentColor)
                     }
                     Text(

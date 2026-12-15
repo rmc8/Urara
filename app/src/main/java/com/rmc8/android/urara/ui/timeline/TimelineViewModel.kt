@@ -1,6 +1,5 @@
 package com.rmc8.android.urara.ui.timeline
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.data.local.SessionStore
@@ -10,9 +9,6 @@ import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,14 +24,12 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 
-@Immutable
 data class PostImageUiModel(
     val thumbUrl: String,
     val fullsizeUrl: String,
     val alt: String,
 )
 
-@Immutable
 data class ExternalLinkUiModel(
     val uri: String,
     val title: String,
@@ -44,17 +38,15 @@ data class ExternalLinkUiModel(
     val domain: String,
 )
 
-@Immutable
 data class QuotedPostUiModel(
     val uri: String,
     val authorDisplayName: String,
     val authorHandle: String,
     val authorAvatarUrl: String?,
     val text: String,
-    val images: ImmutableList<PostImageUiModel> = persistentListOf(),
+    val images: List<PostImageUiModel> = emptyList(),
 )
 
-@Immutable
 data class PostUiModel(
     val uri: String,
     val cid: String,
@@ -63,8 +55,8 @@ data class PostUiModel(
     val authorHandle: String,
     val authorAvatarUrl: String?,
     val text: String,
-    val facets: ImmutableList<Facet>,
-    val images: ImmutableList<PostImageUiModel>,
+    val facets: List<Facet>,
+    val images: List<PostImageUiModel>,
     val externalLink: ExternalLinkUiModel? = null,
     val quotedPost: QuotedPostUiModel? = null,
     val relativeTime: String,
@@ -86,9 +78,8 @@ data class PostUiModel(
         }
 }
 
-@Immutable
 data class TimelineUiState(
-    val posts: ImmutableList<PostUiModel> = persistentListOf(),
+    val posts: List<PostUiModel> = emptyList(),
     val currentUserDid: String? = null,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -148,9 +139,9 @@ class TimelineViewModel @Inject constructor(
             val mapped = response.feed.map { it.toUiModel() }
             _uiState.update { current ->
                 val merged = if (append) {
-                    (current.posts + mapped).distinctBy { it.uri }.toImmutableList()
+                    (current.posts + mapped).distinctBy { it.uri }
                 } else {
-                    mapped.distinctBy { it.uri }.toImmutableList()
+                    mapped.distinctBy { it.uri }
                 }
                 current.copy(
                     posts = merged,
@@ -268,7 +259,7 @@ class TimelineViewModel @Inject constructor(
                 atProtoClient.deletePost(postUri)
             }.onSuccess {
                 _uiState.update { state ->
-                    state.copy(posts = state.posts.filterNot { it.uri == postUri }.toImmutableList())
+                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
             }.onFailure { error ->
                 _uiState.update {
@@ -293,7 +284,7 @@ class TimelineViewModel @Inject constructor(
             state.copy(
                 posts = state.posts.map { post ->
                     if (post.uri == uri) transform(post) else post
-                }.toImmutableList(),
+                },
             )
         }
     }
@@ -322,8 +313,8 @@ internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
         authorHandle = author.handle,
         authorAvatarUrl = author.avatar,
         text = record.text,
-        facets = record.facets.toImmutableList(),
-        images = extractImages(embed).toImmutableList(),
+        facets = record.facets,
+        images = extractImages(embed),
         externalLink = extractExternalLink(embed),
         quotedPost = extractQuotedPost(embed),
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
@@ -417,7 +408,6 @@ private fun extractQuotedPost(embed: JsonObject?): QuotedPostUiModel? {
     val quotedImages = viewRecord["embeds"]?.jsonArray
         ?.flatMap { extractImages(it.jsonObject) }
         .orEmpty()
-        .toImmutableList()
 
     return QuotedPostUiModel(
         uri = uri,

@@ -1,6 +1,5 @@
 package com.rmc8.android.urara.ui.thread
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,9 +11,6 @@ import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,11 +25,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
-@Immutable
 data class PostThreadUiState(
-    val parents: ImmutableList<PostUiModel> = persistentListOf(),
+    val parents: List<PostUiModel> = emptyList(),
     val focusPost: PostUiModel? = null,
-    val replies: ImmutableList<PostUiModel> = persistentListOf(),
+    val replies: List<PostUiModel> = emptyList(),
     val currentUserDid: String? = null,
     val isLoading: Boolean = true,
     val isSendingReply: Boolean = false,
@@ -194,8 +189,8 @@ class PostThreadViewModel @Inject constructor(
                 } else {
                     _uiState.update { state ->
                         state.copy(
-                            parents = state.parents.filterNot { it.uri == targetUri }.toImmutableList(),
-                            replies = state.replies.filterNot { it.uri == targetUri }.toImmutableList(),
+                            parents = state.parents.filterNot { it.uri == targetUri },
+                            replies = state.replies.filterNot { it.uri == targetUri },
                         )
                     }
                 }
@@ -214,18 +209,18 @@ class PostThreadViewModel @Inject constructor(
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
             state.copy(
-                parents = state.parents.map { if (it.uri == uri) transform(it) else it }.toImmutableList(),
+                parents = state.parents.map { if (it.uri == uri) transform(it) else it },
                 focusPost = state.focusPost?.let { if (it.uri == uri) transform(it) else it },
-                replies = state.replies.map { if (it.uri == uri) transform(it) else it }.toImmutableList(),
+                replies = state.replies.map { if (it.uri == uri) transform(it) else it },
             )
         }
     }
 }
 
 internal data class ParsedThread(
-    val parents: ImmutableList<PostUiModel>,
+    val parents: List<PostUiModel>,
     val focusPost: PostUiModel,
-    val replies: ImmutableList<PostUiModel>,
+    val replies: List<PostUiModel>,
 )
 
 internal fun parseThread(thread: JsonObject, json: Json): ParsedThread? {
@@ -263,8 +258,8 @@ internal fun parseThread(thread: JsonObject, json: Json): ParsedThread? {
         .orEmpty()
 
     return ParsedThread(
-        parents = parentsList.asReversed().toImmutableList(),
+        parents = parentsList.asReversed(),
         focusPost = focusPost,
-        replies = repliesList.toImmutableList(),
+        replies = repliesList,
     )
 }
