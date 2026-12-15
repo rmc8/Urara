@@ -268,6 +268,32 @@ data class GetPreferencesResponse(
 )
 
 @Serializable
+data class PutPreferencesRequest(
+    val preferences: List<JsonObject>,
+)
+
+@Serializable
+data class MutedWord(
+    val id: String? = null,
+    val value: String = "",
+    val targets: List<String> = listOf("content", "tag"),
+    val actorTarget: String? = "all",
+    val expiresAt: String? = null,
+)
+
+@Serializable
+data class GetMutesResponse(
+    val mutes: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class GetBlocksResponse(
+    val blocks: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
 data class GetFeedGeneratorsResponse(
     val feeds: List<GeneratorView> = emptyList(),
 )

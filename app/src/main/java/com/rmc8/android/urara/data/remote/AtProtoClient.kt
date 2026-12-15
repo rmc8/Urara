@@ -18,12 +18,14 @@ import com.rmc8.android.urara.data.remote.model.FollowRecord
 import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetBlocksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
+import com.rmc8.android.urara.data.remote.model.GetMutesResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
@@ -31,11 +33,13 @@ import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
+import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ProfileLink
 import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
+import com.rmc8.android.urara.data.remote.model.PutPreferencesRequest
 import com.rmc8.android.urara.data.remote.model.PutRecordRequest
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -308,6 +312,107 @@ class AtProtoClient @Inject constructor(
 
     suspend fun unblockActor(blockUri: String) {
         deleteRecord(collection = "app.bsky.graph.block", recordUri = blockUri)
+    }
+
+    suspend fun getMutes(cursor: String? = null, limit: Int = 50): GetMutesResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getMutes") {
+                applyAuth(session)
+                parameter("limit", limit)
+                if (!cursor.isNullOrBlank()) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getBlocks(cursor: String? = null, limit: Int = 50): GetBlocksResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getBlocks") {
+                applyAuth(session)
+                parameter("limit", limit)
+                if (!cursor.isNullOrBlank()) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getMutedWords(): List<MutedWord> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        return extractMutedWords(response.preferences)
+    }
+
+    suspend fun addMutedWord(word: String): List<MutedWord> {
+        val trimmed = word.trim()
+        if (trimmed.isEmpty()) return getMutedWords()
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val existing = extractMutedWords(response.preferences)
+        val newEntry = MutedWord(
+            id = java.util.UUID.randomUUID().toString(),
+            value = trimmed,
+            targets = listOf("content", "tag"),
+            actorTarget = "all",
+        )
+        val updatedWords = existing.filterNot { it.value.equals(trimmed, ignoreCase = true) } + newEntry
+        putMutedWordsPreferences(response.preferences, updatedWords)
+        return updatedWords
+    }
+
+    suspend fun removeMutedWord(idOrValue: String): List<MutedWord> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val existing = extractMutedWords(response.preferences)
+        val updatedWords = existing.filterNot { it.id == idOrValue || it.value == idOrValue }
+        putMutedWordsPreferences(response.preferences, updatedWords)
+        return updatedWords
+    }
+
+    private fun extractMutedWords(preferences: List<JsonObject>): List<MutedWord> {
+        val pref = preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#mutedWordsPref"
+        } ?: return emptyList()
+        return pref["items"]?.jsonArray.orEmpty().mapNotNull { element ->
+            runCatching { json.decodeFromJsonElement(MutedWord.serializer(), element) }.getOrNull()
+        }
+    }
+
+    private suspend fun putMutedWordsPreferences(
+        existingPreferences: List<JsonObject>,
+        mutedWords: List<MutedWord>,
+    ) {
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#mutedWordsPref"))
+            put(
+                "items",
+                buildJsonArray {
+                    mutedWords.forEach { word ->
+                        add(json.encodeToJsonElement(MutedWord.serializer(), word))
+                    }
+                },
+            )
+        }
+        val withoutMutedWords = existingPreferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#mutedWordsPref"
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutMutedWords + newPref))
+            }
+        }
     }
 
     suspend fun listNotifications(
