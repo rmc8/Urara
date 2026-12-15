@@ -214,4 +214,6 @@
     <string name="error_no_session">No active login session found.</string>
     <string name="error_session_expired">Your session has expired. Please sign in again.</string>
     <string name="error_http_status">Network error (%1$d)</string>
+    <string name="post_menu_copy_text">Copy text</string>
+    <string name="post_menu_share">Share post</string>
 </resources>

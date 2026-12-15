@@ -503,7 +503,7 @@ class AtProtoClient @Inject constructor(
         }
     }
 
-    suspend fun getSavedFeedUris(): List<String> {
+    suspend fun getSavedFeedUris(pinnedOnly: Boolean = false): List<String> {
         val response: GetPreferencesResponse = executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
                 applyAuth(session)
@@ -539,7 +539,11 @@ class AtProtoClient @Inject constructor(
                 }
             }
         }
-        return (pinned + saved).distinct()
+        return if (pinnedOnly) {
+            pinned.distinct()
+        } else {
+            (pinned + saved).distinct()
+        }
     }
 
     suspend fun getFeedGenerators(feedUris: List<String>): List<GeneratorView> {

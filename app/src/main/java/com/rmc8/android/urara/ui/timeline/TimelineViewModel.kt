@@ -276,10 +276,13 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
+    fun getCachedPosts(feedUri: String?): List<PostUiModel>? =
+        feedCache[feedUri ?: FOLLOWING_FEED_KEY]?.posts
+
     private fun loadSavedFeeds() {
         viewModelScope.launch {
             runCatching {
-                val uris = atProtoClient.getSavedFeedUris()
+                val uris = atProtoClient.getSavedFeedUris(pinnedOnly = true)
                 atProtoClient.getFeedGenerators(uris)
             }.onSuccess { generators ->
                 _uiState.update { state ->
@@ -585,6 +588,36 @@ class TimelineViewModel @Inject constructor(
                     it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
                 }
             }
+        }
+    }
+
+    fun muteAuthor(actorDid: String) {
+        viewModelScope.launch {
+            runCatching { atProtoClient.muteActor(actorDid) }
+                .onSuccess {
+                    feedCache.keys.toList().forEach { key ->
+                        val entry = feedCache[key] ?: return@forEach
+                        feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
+                    }
+                    _uiState.update { state ->
+                        state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
+                    }
+                }
+        }
+    }
+
+    fun blockAuthor(actorDid: String) {
+        viewModelScope.launch {
+            runCatching { atProtoClient.blockActor(actorDid) }
+                .onSuccess {
+                    feedCache.keys.toList().forEach { key ->
+                        val entry = feedCache[key] ?: return@forEach
+                        feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
+                    }
+                    _uiState.update { state ->
+                        state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
+                    }
+                }
         }
     }
 
