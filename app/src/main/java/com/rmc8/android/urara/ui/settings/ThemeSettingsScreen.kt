@@ -250,23 +250,23 @@ fun ThemeSettingsScreen(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     AccentColorOption.entries.chunked(4).forEach { rowOptions ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             rowOptions.forEach { option ->
                                 val selected = selectedAccent == option
                                 val swatchColor = accentPreviewColor(option, editingDarkAccent)
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(
                                             if (selected) {
                                                 MaterialTheme.colorScheme.surfaceContainerHigh
@@ -281,7 +281,7 @@ fun ThemeSettingsScreen(
                                             } else {
                                                 Color.Transparent
                                             },
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(10.dp),
                                         )
                                         .clickable {
                                             if (editingDarkAccent) {
@@ -290,12 +290,12 @@ fun ThemeSettingsScreen(
                                                 onSelectLightAccentColor(option)
                                             }
                                         }
-                                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                                        .padding(vertical = 5.dp, horizontal = 4.dp),
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(30.dp)
                                             .clip(CircleShape)
                                             .background(swatchColor ?: MaterialTheme.colorScheme.primaryContainer)
                                             .border(
@@ -313,14 +313,14 @@ fun ThemeSettingsScreen(
                                                 } else {
                                                     MaterialTheme.colorScheme.onPrimaryContainer
                                                 },
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(16.dp),
                                             )
                                         } else if (option == AccentColorOption.DYNAMIC) {
                                             Icon(
                                                 imageVector = Icons.Outlined.AutoAwesome,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(16.dp),
                                             )
                                         }
                                     }
@@ -405,19 +405,27 @@ fun ThemeSettingsScreen(
 
 private fun accentLabelRes(option: AccentColorOption): Int = when (option) {
     AccentColorOption.DYNAMIC -> R.string.theme_accent_dynamic
-    AccentColorOption.BLUE -> R.string.theme_color_blue
-    AccentColorOption.SKY -> R.string.theme_color_sky
-    AccentColorOption.INDIGO -> R.string.theme_color_indigo
+    AccentColorOption.RED -> R.string.theme_color_red
+    AccentColorOption.VERMILION -> R.string.theme_color_vermilion
+    AccentColorOption.ORANGE -> R.string.theme_color_orange
+    AccentColorOption.AMBER -> R.string.theme_color_amber
+    AccentColorOption.YELLOW -> R.string.theme_color_yellow
+    AccentColorOption.LIME -> R.string.theme_color_lime
+    AccentColorOption.OLIVE -> R.string.theme_color_olive
+    AccentColorOption.FOREST -> R.string.theme_color_forest
+    AccentColorOption.EMERALD -> R.string.theme_color_emerald
     AccentColorOption.TEAL -> R.string.theme_color_teal
     AccentColorOption.CYAN -> R.string.theme_color_cyan
-    AccentColorOption.EMERALD -> R.string.theme_color_emerald
-    AccentColorOption.OLIVE -> R.string.theme_color_olive
-    AccentColorOption.YELLOW -> R.string.theme_color_yellow
-    AccentColorOption.ORANGE -> R.string.theme_color_orange
-    AccentColorOption.RED -> R.string.theme_color_red
+    AccentColorOption.SKY -> R.string.theme_color_sky
+    AccentColorOption.CERULEAN -> R.string.theme_color_cerulean
+    AccentColorOption.BLUE -> R.string.theme_color_blue
+    AccentColorOption.NAVY -> R.string.theme_color_navy
+    AccentColorOption.INDIGO -> R.string.theme_color_indigo
+    AccentColorOption.VIOLET -> R.string.theme_color_violet
+    AccentColorOption.PLUM -> R.string.theme_color_plum
+    AccentColorOption.LAVENDER -> R.string.theme_color_lavender
     AccentColorOption.PINK -> R.string.theme_color_pink
     AccentColorOption.ROSE -> R.string.theme_color_rose
-    AccentColorOption.VIOLET -> R.string.theme_color_violet
-    AccentColorOption.LAVENDER -> R.string.theme_color_lavender
+    AccentColorOption.BURGUNDY -> R.string.theme_color_burgundy
     AccentColorOption.SLATE -> R.string.theme_color_slate
 }

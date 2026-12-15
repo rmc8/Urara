@@ -100,6 +100,14 @@
     <string name="theme_color_violet">Violet</string>
     <string name="theme_color_lavender">Lavender</string>
     <string name="theme_color_slate">Slate</string>
+    <string name="theme_color_vermilion">Vermilion</string>
+    <string name="theme_color_amber">Amber</string>
+    <string name="theme_color_lime">Lime</string>
+    <string name="theme_color_forest">Forest</string>
+    <string name="theme_color_cerulean">Cerulean</string>
+    <string name="theme_color_navy">Navy</string>
+    <string name="theme_color_plum">Plum</string>
+    <string name="theme_color_burgundy">Burgundy</string>
     <string name="theme_font_size_title">Font size</string>
     <string name="theme_font_size_reset">Reset (100%)</string>
     <string name="theme_preview_title">Preview</string>

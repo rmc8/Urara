@@ -97,6 +97,14 @@
     <string name="theme_color_violet">Violeta</string>
     <string name="theme_color_lavender">Lavanda</string>
     <string name="theme_color_slate">Pizarra</string>
+    <string name="theme_color_vermilion">Bermellón</string>
+    <string name="theme_color_amber">Ámbar</string>
+    <string name="theme_color_lime">Lima</string>
+    <string name="theme_color_forest">Bosque</string>
+    <string name="theme_color_cerulean">Cerúleo</string>
+    <string name="theme_color_navy">Marino</string>
+    <string name="theme_color_plum">Ciruela</string>
+    <string name="theme_color_burgundy">Borgoña</string>
     <string name="theme_font_size_title">Tamaño de fuente</string>
     <string name="theme_font_size_reset">Restablecer (100%)</string>
     <string name="theme_preview_title">Vista previa</string>

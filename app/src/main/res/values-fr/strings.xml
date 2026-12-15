@@ -97,6 +97,14 @@
     <string name="theme_color_violet">Violet</string>
     <string name="theme_color_lavender">Lavande</string>
     <string name="theme_color_slate">Ardoise</string>
+    <string name="theme_color_vermilion">Vermillon</string>
+    <string name="theme_color_amber">Ambre</string>
+    <string name="theme_color_lime">Citron vert</string>
+    <string name="theme_color_forest">Forêt</string>
+    <string name="theme_color_cerulean">Céruléen</string>
+    <string name="theme_color_navy">Marine</string>
+    <string name="theme_color_plum">Prune</string>
+    <string name="theme_color_burgundy">Bourgogne</string>
     <string name="theme_font_size_title">Taille de police</string>
     <string name="theme_font_size_reset">Réinitialiser (100%)</string>
     <string name="theme_preview_title">Aperçu</string>

@@ -97,6 +97,14 @@
     <string name="theme_color_violet">菫</string>
     <string name="theme_color_lavender">藤</string>
     <string name="theme_color_slate">墨</string>
+    <string name="theme_color_vermilion">朱</string>
+    <string name="theme_color_amber">琥珀</string>
+    <string name="theme_color_lime">若草</string>
+    <string name="theme_color_forest">常磐</string>
+    <string name="theme_color_cerulean">露草</string>
+    <string name="theme_color_navy">紺</string>
+    <string name="theme_color_plum">菖蒲</string>
+    <string name="theme_color_burgundy">葡萄</string>
     <string name="theme_font_size_title">フォントサイズ</string>
     <string name="theme_font_size_reset">リセット (100%)</string>
     <string name="theme_preview_title">プレビュー</string>
