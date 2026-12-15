@@ -41,23 +41,26 @@ const copy = HOME_COPY[lang];
         <Button id="urara-primary-cta" href="https://github.com/rmc8/Urara/releases" class="text-slate-950" style="background-color: var(--urara-accent, #0ea5e9);">{copy.ctaGithub}</Button>
         <Button variant="outline" href="/blog/" class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800">{copy.ctaBlog}</Button>
       </div>
-      <div class="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-400">
-        <div class="flex items-center gap-2">
-          <span>Color</span>
-          <button type="button" data-accent="#0ea5e9" aria-label="Sky" class="h-4 w-4 rounded-full bg-sky-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-          <button type="button" data-accent="#6366f1" aria-label="Indigo" class="h-4 w-4 rounded-full bg-indigo-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-          <button type="button" data-accent="#10b981" aria-label="Emerald" class="h-4 w-4 rounded-full bg-emerald-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-          <button type="button" data-accent="#f43f5e" aria-label="Rose" class="h-4 w-4 rounded-full bg-rose-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+      <div class="pt-4 space-y-3">
+        <p class="text-xs text-slate-400">Preview</p>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span>Color</span>
+            <button type="button" data-accent="#0ea5e9" aria-label="Sky" class="h-4 w-4 rounded-full bg-sky-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+            <button type="button" data-accent="#6366f1" aria-label="Indigo" class="h-4 w-4 rounded-full bg-indigo-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+            <button type="button" data-accent="#10b981" aria-label="Emerald" class="h-4 w-4 rounded-full bg-emerald-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+            <button type="button" data-accent="#f43f5e" aria-label="Rose" class="h-4 w-4 rounded-full bg-rose-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+            <button type="button" data-accent="#f59e0b" aria-label="Amber" class="h-4 w-4 rounded-full bg-amber-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
+          </div>
+          <span>|</span>
+          <div class="flex items-center gap-1.5">
+            <span>Text</span>
+            <button type="button" data-font="13px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A-</button>
+            <button type="button" data-font="14px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A</button>
+            <button type="button" data-font="16px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A+</button>
+          </div>
         </div>
-        <span>|</span>
-        <div class="flex items-center gap-1.5">
-          <span>Text</span>
-          <button type="button" data-font="13px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A-</button>
-          <button type="button" data-font="14px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A</button>
-          <button type="button" data-font="16px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A+</button>
-        </div>
-      </div>
-      <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
+        <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
         <div class="flex items-center gap-2.5 text-xs">
           <div class="h-7 w-7 rounded-full flex items-center justify-center font-semibold text-slate-950" style="background-color: var(--urara-accent, #0ea5e9);">U</div>
           <div>
@@ -68,6 +71,7 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
+        </div>
       </div>
     </section>
 
@@ -92,6 +96,7 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
+        </div>
       </div>
     </section>
 
