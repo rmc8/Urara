@@ -74,6 +74,9 @@
     <string name="embed_post_blocked">Post from a blocked account.</string>
     <string name="embed_post_detached">Removed by author.</string>
     <string name="composer_quoting">Quoting</string>
+    <string name="standard_site_article">Article</string>
+    <string name="standard_site_publication">Publication</string>
+    <string name="standard_site_read">Read</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>

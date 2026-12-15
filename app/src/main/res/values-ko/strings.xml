@@ -71,6 +71,9 @@
     <string name="embed_post_blocked">차단된 계정의 게시물입니다.</string>
     <string name="embed_post_detached">작성자가 인용을 해제했습니다.</string>
     <string name="composer_quoting">인용 중</string>
+    <string name="standard_site_article">아티클</string>
+    <string name="standard_site_publication">퍼블리케이션</string>
+    <string name="standard_site_read">읽기</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>
