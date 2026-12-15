@@ -35,17 +35,14 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -592,7 +589,7 @@ fun UraraApp(
                                 selected = false,
                                 icon = {
                                     Icon(
-                                        imageVector = Icons.Outlined.RssFeed,
+                                        imageVector = Icons.Outlined.Tag,
                                         contentDescription = null,
                                     )
                                 },
@@ -644,51 +641,6 @@ fun UraraApp(
                                 onClick = {
                                     drawerScope.launch { drawerState.close() }
                                     navController.navigate(ModerationRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_content_media)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.PhotoLibrary,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(ContentAndMediaRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_notification_settings)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.NotificationsActive,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(NotificationSettingsRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_privacy_account)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Lock,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(PrivacyAndAccountRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -1105,6 +1057,9 @@ fun UraraApp(
                     composable<AdvancedSettingsRoute> {
                         AdvancedSettingsScreen(
                             activeSession = activeSession,
+                            onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
+                            onNotificationSettingsClick = { navController.navigate(NotificationSettingsRoute) },
+                            onPrivacyAndAccountClick = { navController.navigate(PrivacyAndAccountRoute) },
                             onBackClick = { navController.popBackStack() },
                         )
                     }

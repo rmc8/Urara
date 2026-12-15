@@ -13,6 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,7 +26,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +43,9 @@ import com.rmc8.android.urara.data.local.UserSession
 @Composable
 fun AdvancedSettingsScreen(
     activeSession: UserSession?,
+    onContentAndMediaClick: () -> Unit = {},
+    onNotificationSettingsClick: () -> Unit = {},
+    onPrivacyAndAccountClick: () -> Unit = {},
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -73,6 +82,21 @@ fun AdvancedSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            NavigationSettingRow(
+                icon = Icons.Outlined.PhotoLibrary,
+                title = stringResource(R.string.drawer_content_media),
+                onClick = onContentAndMediaClick,
+            )
+            NavigationSettingRow(
+                icon = Icons.Outlined.NotificationsActive,
+                title = stringResource(R.string.drawer_notification_settings),
+                onClick = onNotificationSettingsClick,
+            )
+            NavigationSettingRow(
+                icon = Icons.Outlined.Lock,
+                title = stringResource(R.string.drawer_privacy_account),
+                onClick = onPrivacyAndAccountClick,
+            )
             if (activeSession != null) {
                 InfoRow(
                     label = "Handle",
@@ -171,6 +195,43 @@ private fun LinkRow(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+    }
+    HorizontalDivider(
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+@Composable
+private fun NavigationSettingRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     HorizontalDivider(
         thickness = 0.5.dp,
