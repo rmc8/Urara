@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -489,6 +490,20 @@ fun UraraApp(
                     restoreState = true
                 }
             }
+            val safePopBack: () -> Unit = {
+                if (navController.previousBackStackEntry != null) {
+                    navController.popBackStack()
+                }
+            }
+            val navigateFromDrawer: (Any) -> Unit = { route ->
+                drawerScope.launch { drawerState.close() }
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
+            }
+            BackHandler(enabled = drawerState.isOpen) {
+                drawerScope.launch { drawerState.close() }
+            }
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -499,8 +514,7 @@ fun UraraApp(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(MyProfileRoute)
+                                    navigateFromDrawer(MyProfileRoute)
                                 }
                                 .padding(horizontal = 20.dp, vertical = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -579,8 +593,7 @@ fun UraraApp(
                                     )
                                 },
                                 onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(EditProfileRoute)
+                                    navigateFromDrawer(EditProfileRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -599,8 +612,7 @@ fun UraraApp(
                                     )
                                 },
                                 onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(FeedsRoute)
+                                    navigateFromDrawer(FeedsRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -614,8 +626,7 @@ fun UraraApp(
                                     )
                                 },
                                 onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(ThemeSettingsRoute)
+                                    navigateFromDrawer(ThemeSettingsRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -629,8 +640,7 @@ fun UraraApp(
                                     )
                                 },
                                 onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(LanguageSettingsRoute)
+                                    navigateFromDrawer(LanguageSettingsRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -644,8 +654,7 @@ fun UraraApp(
                                     )
                                 },
                                 onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(AdvancedSettingsRoute)
+                                    navigateFromDrawer(AdvancedSettingsRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -839,7 +848,7 @@ fun UraraApp(
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         SearchScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -888,7 +897,7 @@ fun UraraApp(
                         }
                         ProfileScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -946,7 +955,7 @@ fun UraraApp(
                         }
                         ProfileScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -989,13 +998,13 @@ fun UraraApp(
                     }
                     composable<EditProfileRoute> {
                         EditProfileScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onSaved = {
                                 appViewModel.refreshCurrentProfile()
                                 navController.previousBackStackEntry
                                     ?.savedStateHandle
                                     ?.set("profile_updated", true)
-                                navController.popBackStack()
+                                safePopBack()
                             },
                         )
                     }
@@ -1005,7 +1014,7 @@ fun UraraApp(
                             currentAvatarUrl = currentProfile?.avatar,
                             currentDisplayName = currentProfile?.displayName,
                             currentHandle = currentProfile?.handle ?: currentUserHandle,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onSelectThemeMode = appViewModel::setThemeMode,
                             onSelectLightAccentColor = appViewModel::setLightAccentColor,
                             onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
@@ -1017,12 +1026,12 @@ fun UraraApp(
                             localSettings = localAppSettings,
                             onSelectPrimaryPostLanguage = appViewModel::setPrimaryPostLanguage,
                             onToggleContentLanguage = appViewModel::toggleContentLanguage,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<ModerationRoute> {
                         ModerationScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
@@ -1030,18 +1039,18 @@ fun UraraApp(
                     }
                     composable<ContentAndMediaRoute> {
                         ContentAndMediaSettingsScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<NotificationSettingsRoute> {
                         NotificationSettingsScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<PrivacyAndAccountRoute> {
                         PrivacyAndAccountScreen(
                             handle = currentProfile?.handle ?: currentUserHandle,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<AdvancedSettingsRoute> {
@@ -1054,7 +1063,7 @@ fun UraraApp(
                             onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
                             onNotificationSettingsClick = { navController.navigate(NotificationSettingsRoute) },
                             onPrivacyAndAccountClick = { navController.navigate(PrivacyAndAccountRoute) },
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<FeedsRoute> {
@@ -1064,7 +1073,7 @@ fun UraraApp(
                         val timelineViewModel: com.rmc8.android.urara.ui.timeline.TimelineViewModel? =
                             timelineEntry?.let { hiltViewModel(it) }
                         FeedsScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onOpenFeed = { generator ->
                                 navController.navigate(
                                     CollectionFeedRoute(
@@ -1096,7 +1105,7 @@ fun UraraApp(
                         val route = backStack.toRoute<ChatConvoRoute>()
                         ChatConvoScreen(
                             title = route.title,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<ComposePostRoute> { backStack ->
@@ -1105,7 +1114,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
                         ComposePostScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAddAccountClick = { navController.navigate(AddAccountRoute()) },
                             onReauthAccountClick = { account ->
                                 navController.navigate(
@@ -1126,8 +1135,8 @@ fun UraraApp(
                             isAddingAccount = true,
                             prefillHandle = route.prefillHandle,
                             prefillServiceUrl = route.prefillServiceUrl,
-                            onBackClick = { navController.popBackStack() },
-                            onLoginSuccess = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
+                            onLoginSuccess = { safePopBack() },
                         )
                     }
                     composable<PostThreadRoute> { backStack ->
@@ -1136,7 +1145,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         PostThreadScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -1165,7 +1174,7 @@ fun UraraApp(
                     }
                     composable<ActorListRoute> {
                         ActorListScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
@@ -1177,7 +1186,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         CollectionFeedScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
