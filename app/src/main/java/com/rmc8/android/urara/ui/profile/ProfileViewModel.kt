@@ -610,6 +610,32 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun createStarterPack(
+        name: String,
+        description: String?,
+        onDone: (Boolean) -> Unit,
+    ) {
+        if (_uiState.value.isUpdatingList) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingList = true, errorMessage = null) }
+            runCatching {
+                atProtoClient.createStarterPack(name = name, description = description)
+            }.onSuccess {
+                _uiState.update { it.copy(isUpdatingList = false) }
+                refresh()
+                onDone(true)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingList = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+                onDone(false)
+            }
+        }
+    }
+
     fun createList(
         name: String,
         description: String?,

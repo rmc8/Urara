@@ -548,4 +548,30 @@ internal class AtProtoSettingsApi(private val t: AtProtoTransport) {
             }
         }
     }
+
+    suspend fun getAccountEmailInfo(): Pair<String?, Boolean> {
+        val sessionJson = t.executeAuthorized<JsonObject> { session ->
+            t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.server.getSession") {
+                applyAuth(t, session)
+            }
+        }
+        val email = sessionJson["email"]?.jsonPrimitive?.contentOrNull
+        val emailAuthFactor = sessionJson["emailAuthFactor"]?.jsonPrimitive?.booleanOrNull ?: false
+        return email to emailAuthFactor
+    }
+
+    suspend fun updateEmailAuthFactor(email: String, enabled: Boolean) {
+        t.executeAuthorized<Unit> { session ->
+            t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.updateEmail") {
+                applyAuth(t, session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("email", JsonPrimitive(email))
+                        put("emailAuthFactor", JsonPrimitive(enabled))
+                    },
+                )
+            }
+        }
+    }
 }

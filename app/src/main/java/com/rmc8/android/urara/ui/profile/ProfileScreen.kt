@@ -165,6 +165,7 @@ fun ProfileScreen(
     var showAddToListDialog by remember { mutableStateOf(false) }
     var showAddToStarterPackDialog by remember { mutableStateOf(false) }
     var showCreateListDialog by remember { mutableStateOf(false) }
+    var showCreateStarterPackDialog by remember { mutableStateOf(false) }
     var editingList by remember { mutableStateOf<ListView?>(null) }
     var deletingList by remember { mutableStateOf<ListView?>(null) }
     val accountReportAction = LocalAccountReportAction.current
@@ -393,6 +394,18 @@ fun ProfileScreen(
                                 }
                             }
                             ProfileTab.STARTER_PACKS -> {
+                                if (uiState.isOwnProfile) {
+                                    item(key = "create_starter_pack") {
+                                        OutlinedButton(
+                                            onClick = { showCreateStarterPackDialog = true },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        ) {
+                                            Text(stringResource(R.string.profile_create_starter_pack))
+                                        }
+                                    }
+                                }
                                 if (uiState.starterPacks.isEmpty()) {
                                     item(key = "profile_empty_packs") { ProfileEmptyTabState() }
                                 } else {
@@ -774,6 +787,52 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showCreateStarterPackDialog) {
+        var packName by remember { mutableStateOf("") }
+        var packDescription by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreateStarterPackDialog = false },
+            title = { Text(stringResource(R.string.profile_create_starter_pack)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = packName,
+                        onValueChange = { packName = it },
+                        label = { Text(stringResource(R.string.list_name_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = packDescription,
+                        onValueChange = { packDescription = it },
+                        label = { Text(stringResource(R.string.list_description_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = packName.isNotBlank() && !uiState.isUpdatingList,
+                    onClick = {
+                        viewModel.createStarterPack(
+                            name = packName,
+                            description = packDescription.takeIf { it.isNotBlank() },
+                        ) { saved ->
+                            if (saved) showCreateStarterPackDialog = false
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateStarterPackDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

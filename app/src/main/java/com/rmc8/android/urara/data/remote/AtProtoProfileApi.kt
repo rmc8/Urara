@@ -283,6 +283,39 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         t.deleteRecord(collection = "app.bsky.graph.list", recordUri = listUri)
     }
 
+    suspend fun createStarterPack(
+        name: String,
+        description: String?,
+    ): CreateRecordResponse {
+        val listResponse = createList(
+            name = name,
+            purpose = "app.bsky.graph.defs#referencelist",
+            description = description,
+        )
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.graph.starterpack"))
+            put("name", JsonPrimitive(name.trim()))
+            put("list", JsonPrimitive(listResponse.uri))
+            if (!description.isNullOrBlank()) {
+                put("description", JsonPrimitive(description.trim()))
+            }
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        return t.executeAuthorized { session ->
+            t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                applyAuth(t, session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.starterpack",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
     suspend fun follow(subjectDid: String): CreateRecordResponse {
         val record = t.json.encodeToJsonElement(
             FollowRecord(
