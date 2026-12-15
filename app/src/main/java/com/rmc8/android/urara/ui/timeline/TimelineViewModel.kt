@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.LocalMuteRule
+import com.rmc8.android.urara.data.local.LocalMuteStore
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.TimelineCacheStore
 import com.rmc8.android.urara.data.local.UserSession
@@ -183,21 +185,29 @@ data class TimelineUiState(
     val mentionSuggestions: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
     val activeFilters: Set<TimelineQuickFilter> = emptySet(),
+    val localMuteRules: List<LocalMuteRule> = emptyList(),
     val errorMessage: UiText? = null,
 ) {
     val visiblePosts: List<PostUiModel>
-        get() = if (activeFilters.isEmpty()) {
-            posts
-        } else {
-            posts.filter { post ->
-                (!activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
-                    post.images.isNotEmpty() || post.hasVideo) &&
-                    (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
-                        post.repostedBy == null) &&
-                    (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
-                        post.replyRootRef == null) &&
-                    (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
-                        JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
+        get() {
+            val base = if (localMuteRules.isEmpty()) {
+                posts
+            } else {
+                posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
+            }
+            return if (activeFilters.isEmpty()) {
+                base
+            } else {
+                base.filter { post ->
+                    (!activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
+                        post.images.isNotEmpty() || post.hasVideo) &&
+                        (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
+                            post.repostedBy == null) &&
+                        (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
+                            post.replyRootRef == null) &&
+                        (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
+                            JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
+                }
             }
         }
 }
@@ -207,6 +217,7 @@ class TimelineViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
     private val sessionStore: SessionStore,
     private val timelineCacheStore: TimelineCacheStore,
+    private val localMuteStore: LocalMuteStore? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimelineUiState())
@@ -225,6 +236,13 @@ class TimelineViewModel @Inject constructor(
     }
 
     init {
+        if (localMuteStore != null) {
+            viewModelScope.launch {
+                localMuteStore.rulesFlow.collect { rules ->
+                    _uiState.update { it.copy(localMuteRules = rules) }
+                }
+            }
+        }
         viewModelScope.launch {
             sessionStore.accountsFlow.collect { accounts ->
                 _uiState.update { it.copy(savedAccounts = accounts) }
@@ -349,6 +367,11 @@ class TimelineViewModel @Inject constructor(
 
     fun clearQuickFilters() {
         _uiState.update { it.copy(activeFilters = emptySet()) }
+    }
+
+    fun muteTag(tag: String) {
+        val normalized = if (tag.startsWith("#")) tag else "#$tag"
+        localMuteStore?.addRule(normalized, isRegex = false)
     }
 
     fun refresh() {

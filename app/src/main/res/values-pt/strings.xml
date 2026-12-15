@@ -416,4 +416,7 @@
     <string name="timeline_filter_hide_reposts">Sem reposts</string>
     <string name="timeline_filter_hide_replies">Sem respostas</string>
     <string name="timeline_filter_japanese_only">Apenas japonês</string>
+    <string name="hashtag_menu_search">Pesquisar esta hashtag</string>
+    <string name="hashtag_menu_mute">Silenciar esta hashtag</string>
+    <string name="hashtag_menu_copy">Copiar hashtag</string>
 </resources>

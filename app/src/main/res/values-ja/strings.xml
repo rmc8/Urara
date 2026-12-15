@@ -416,4 +416,7 @@
     <string name="timeline_filter_hide_reposts">リポスト除外</string>
     <string name="timeline_filter_hide_replies">返信除外</string>
     <string name="timeline_filter_japanese_only">日本語のみ</string>
+    <string name="hashtag_menu_search">このハッシュタグを検索</string>
+    <string name="hashtag_menu_mute">このハッシュタグをミュート</string>
+    <string name="hashtag_menu_copy">ハッシュタグをコピー</string>
 </resources>

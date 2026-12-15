@@ -1,5 +1,12 @@
 package com.rmc8.android.urara.ui.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLayoutResult
+
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -158,6 +165,7 @@ fun PostItem(
     onReplyClick: () -> Unit = onPostClick,
     onAuthorClick: ((String) -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
+    onMuteTag: ((String) -> Unit)? = null,
     onVideoClick: ((String) -> Unit)? = null,
     onQuoteClick: (() -> Unit)? = null,
     onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
@@ -333,14 +341,81 @@ fun PostItem(
                             onTagClick = onTagClick,
                         )
                     }
+                    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+                    var longPressedTag by remember { mutableStateOf<String?>(null) }
                     Text(
                         text = annotatedText,
+                        onTextLayout = { textLayoutResult = it },
+                        modifier = Modifier.pointerInput(annotatedText) {
+                            detectTapGestures(
+                                onLongPress = { pos ->
+                                    val layout = textLayoutResult ?: return@detectTapGestures
+                                    val offset = layout.getOffsetForPosition(pos)
+                                    val tag = annotatedText
+                                        .getLinkAnnotations(offset, offset)
+                                        .mapNotNull { (it.item as? LinkAnnotation.Clickable)?.tag }
+                                        .firstOrNull { it.startsWith("tag:") }
+                                        ?.removePrefix("tag:")
+                                    if (!tag.isNullOrBlank()) {
+                                        longPressedTag = tag
+                                    }
+                                },
+                            )
+                        },
                         style = if (isFocused) {
                             MaterialTheme.typography.bodyLarge
                         } else {
                             MaterialTheme.typography.bodyMedium
                         },
                     )
+                    val activeTag = longPressedTag
+                    if (activeTag != null) {
+                        val clipboard = LocalClipboardManager.current
+                        AlertDialog(
+                            onDismissRequest = { longPressedTag = null },
+                            title = { Text("#$activeTag") },
+                            text = {
+                                Column {
+                                    if (onTagClick != null) {
+                                        TextButton(
+                                            onClick = {
+                                                longPressedTag = null
+                                                onTagClick(activeTag)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(stringResource(R.string.hashtag_menu_search))
+                                        }
+                                    }
+                                    if (onMuteTag != null) {
+                                        TextButton(
+                                            onClick = {
+                                                longPressedTag = null
+                                                onMuteTag(activeTag)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(stringResource(R.string.hashtag_menu_mute))
+                                        }
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            clipboard.setText(AnnotatedString("#$activeTag"))
+                                            longPressedTag = null
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(stringResource(R.string.hashtag_menu_copy))
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { longPressedTag = null }) {
+                                    Text(stringResource(R.string.cd_close))
+                                }
+                            },
+                        )
+                    }
                 }
 
                 if (post.images.isNotEmpty()) {

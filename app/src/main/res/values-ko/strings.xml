@@ -416,4 +416,7 @@
     <string name="timeline_filter_hide_reposts">리포스트 제외</string>
     <string name="timeline_filter_hide_replies">답글 제외</string>
     <string name="timeline_filter_japanese_only">일본어만</string>
+    <string name="hashtag_menu_search">이 해시태그 검색</string>
+    <string name="hashtag_menu_mute">이 해시태그 뮤트</string>
+    <string name="hashtag_menu_copy">해시태그 복사</string>
 </resources>

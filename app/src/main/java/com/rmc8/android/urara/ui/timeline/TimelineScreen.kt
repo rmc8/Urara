@@ -314,6 +314,7 @@ fun TimelineScreen(
                                 },
                                 onAuthorClick = onAuthorClick,
                                 onTagClick = onTagClick,
+                                onMuteTag = viewModel::muteTag,
                                 isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                                 onDeleteClick = { pendingDeleteUri = post.uri },
                                 onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
