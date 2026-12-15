@@ -19,6 +19,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -84,23 +85,30 @@ class TimelineCacheTest {
             ),
         )
 
+        val releaseTimelineResponse = CompletableDeferred<Unit>()
         val engine = MockEngine { request ->
             when (request.url.encodedPath) {
-                "/xrpc/app.bsky.feed.getTimeline" -> respond(
-                    content = """{"feed":[]}""",
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
+                "/xrpc/app.bsky.feed.getTimeline" -> {
+                    releaseTimelineResponse.await()
+                    respond(
+                        content = """{"feed":[]}""",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+
                 "/xrpc/app.bsky.actor.getPreferences" -> respond(
                     content = """{"preferences":[]}""",
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 "/xrpc/app.bsky.actor.getProfile" -> respond(
                     content = """{"did":"did:plc:me","handle":"me.bsky.social"}""",
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 else -> error("Unexpected request: ${request.url.encodedPath}")
             }
         }
@@ -113,6 +121,7 @@ class TimelineCacheTest {
         val viewModel = TimelineViewModel(client, FakeSessionStore(session), cacheStore)
         val cachedState = viewModel.uiState.first { it.posts.isNotEmpty() }
         assertEquals("Cached post", cachedState.posts.single().text)
+        releaseTimelineResponse.complete(Unit)
         viewModel.cancelScopeForTest()
     }
 }
