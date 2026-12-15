@@ -27,8 +27,8 @@ export interface HomeCopy {
 export const HOME_COPY: Record<Locale, HomeCopy> = {
   en: {
     metaTitle: 'Urara - Simple yet Powerful Bluesky Client for Android',
-    heroTitle1: 'Simple on the surface.',
-    heroTitle2: 'Powerful underneath.',
+    heroTitle1: 'A Bluesky client for Android,',
+    heroTitle2: 'shaped to your pace.',
     heroDesc:
       'Urara is an open-source Android client for Bluesky and the AT Protocol. Clean Material 3 UI by default, with opt-in power-user tools tucked neatly into Experimental Settings.',
     ctaGithub: 'GitHub Repository',
@@ -37,32 +37,32 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     navPrivacy: 'Privacy',
     cards: [
       {
-        title: 'OAuth 2.1 + DPoP',
-        desc: 'Hardware-backed security',
-        body: 'Tokens and DPoP keys are encrypted locally with Android Keystore (AES-GCM), with multi-account switching and dynamic PDS resolution.',
+        title: 'Safe & Private Sign-In',
+        desc: 'Encrypted on your device',
+        body: 'Your login details stay encrypted inside your phone. Switch between multiple accounts smoothly whenever you need.',
       },
       {
-        title: 'Opt-in Power Tools',
-        desc: 'Zero clutter by default',
-        body: 'Enable Timeline Quick Filters, Zen Mode, 3-column Media Gallery, or the AT-URI Inspector whenever you want them.',
+        title: 'Customise Your Timeline',
+        desc: 'Clean by default, flexible when you want',
+        body: 'Turn on quick filters, a distraction-free Zen mode that hides counts, or a 3-column photo gallery from Settings.',
       },
       {
-        title: 'Local & Regex Mute',
-        desc: 'With 24-hour timed rules',
-        body: 'Mute keywords, hashtags (via long-press), or regular expressions locally on your device—permanently or for 24 hours.',
+        title: 'Flexible Muting',
+        desc: 'Including 24-hour mutes',
+        body: 'Hide words or hashtags (just long-press any tag) right on your device—permanently or for 24 hours to avoid spoilers.',
       },
       {
-        title: 'Thread Composer',
-        desc: 'Auto-split long posts',
-        body: 'Compose multi-post threads in one screen, or paste long text and split it into a thread with a single tap.',
+        title: 'Easy Thread Posting',
+        desc: 'Split long text in one tap',
+        body: 'Write connected multi-post threads on one screen, or paste long text and split it automatically.',
       },
     ],
     footerPrivacy: 'Privacy Policy',
   },
   ja: {
     metaTitle: 'Urara - シンプルで多機能な Android 向け Bluesky クライアント',
-    heroTitle1: '表はシンプル。',
-    heroTitle2: '裏はパワフル。',
+    heroTitle1: 'あなたのペースで使える、',
+    heroTitle2: 'Android 向け Bluesky クライアント。',
     heroDesc:
       'Urara はオープンソース（GPLv3）の Android 向け Bluesky / AT Protocol クライアントです。普段は Material 3 ベースのすっきりした見た目で、必要なときだけ詳細設定からパワーユーザー向け機能をオンにできます。',
     ctaGithub: 'GitHub リポジトリ',
@@ -71,32 +71,32 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     navPrivacy: 'プライバシー',
     cards: [
       {
-        title: 'OAuth 2.1 + DPoP',
-        desc: '端末内 AES-GCM 暗号化',
-        body: '認証トークンと DPoP 鍵は Android Keystore で暗号化して保存。マルチアカウント切替や動的な PDS 解決にも対応しています。',
+        title: '安心のセキュリティ',
+        desc: '端末内でしっかり暗号化',
+        body: 'ログイン情報は端末内の安全な領域に暗号化して保存されます。複数アカウントの切り替えもスムーズです。',
       },
       {
-        title: '実験的・拡張機能',
-        desc: 'デフォルト OFF で邪魔しない設計',
-        body: 'クイックフィルターバー、Zen モード、3列メディアギャラリー、AT-URI インスペクターを必要な人だけ有効化できます。',
+        title: '自分好みにカスタマイズ',
+        desc: '普段はシンプル、必要なときだけ拡張',
+        body: 'タイムラインの絞り込みバーや、数字を隠して落ち着いて読める「Zen モード」、画像一覧表示などを詳細設定から切り替えられます。',
       },
       {
-        title: 'ローカル・正規表現ミュート',
-        desc: '24時間限定ミュート対応',
-        body: 'ハッシュタグ長押しや設定画面から、キーワード・正規表現・24時間限定のローカルミュートを登録できます。',
+        title: '見たくない投稿をミュート',
+        desc: '24時間だけのミュートにも対応',
+        body: '特定のキーワードやハッシュタグ（長押しで登録可能）を端末内で隠せます。ネタバレ対策に「24時間だけミュート」も選べます。',
       },
       {
-        title: 'スレッド連投 & 自動分割',
-        desc: '長文もワンタップでツリー化',
-        body: '1画面でスレッド連投を作成でき、300文字を超える長文もワンタップで自動分割して投稿できます。',
+        title: '長文もかんたんスレッド投稿',
+        desc: 'ワンタップで自動分割',
+        body: '複数の投稿をつなげて一度に投稿できます。300文字を超える長文もボタンひとつでちょうど良い長さに分けられます。',
       },
     ],
     footerPrivacy: 'プライバシーポリシー',
   },
   de: {
     metaTitle: 'Urara - Schlichter & leistungsstarker Bluesky-Client für Android',
-    heroTitle1: 'Außen schlicht.',
-    heroTitle2: 'Innen leistungsstark.',
+    heroTitle1: 'Ein Bluesky-Client für Android,',
+    heroTitle2: 'in deinem Tempo.',
     heroDesc:
       'Urara ist ein Open-Source-Android-Client für Bluesky und das AT Protocol. Aufgeräumtes Material-3-Design mit optionalen Power-User-Funktionen.',
     ctaGithub: 'GitHub-Repository',
@@ -129,8 +129,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   es: {
     metaTitle: 'Urara - Cliente de Bluesky simple y potente para Android',
-    heroTitle1: 'Simple por fuera.',
-    heroTitle2: 'Potente por dentro.',
+    heroTitle1: 'Un cliente de Bluesky para Android,',
+    heroTitle2: 'a tu propio ritmo.',
     heroDesc:
       'Urara es un cliente de código abierto para Bluesky y AT Protocol en Android. Interfaz Material 3 limpia con herramientas avanzadas opcionales.',
     ctaGithub: 'Repositorio en GitHub',
@@ -163,8 +163,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   fr: {
     metaTitle: 'Urara - Client Bluesky simple et puissant pour Android',
-    heroTitle1: 'Simple en surface.',
-    heroTitle2: 'Puissant en profondeur.',
+    heroTitle1: 'Un client Bluesky pour Android,',
+    heroTitle2: 'à votre rythme.',
     heroDesc:
       'Urara est un client Android open-source pour Bluesky et AT Protocol. Interface Material 3 épurée avec des outils avancés activables à la demande.',
     ctaGithub: 'Dépôt GitHub',
@@ -197,8 +197,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   ko: {
     metaTitle: 'Urara - 심플하고 강력한 Android용 Bluesky 클라이언트',
-    heroTitle1: '겉은 심플하게.',
-    heroTitle2: '속은 강력하게.',
+    heroTitle1: '내 페이스에 맞춘',
+    heroTitle2: 'Android용 Bluesky 클라이언트.',
     heroDesc:
       'Urara는 오픈소스(GPLv3) Android용 Bluesky / AT Protocol 클라이언트입니다. 깔끔한 Material 3 UI에 필요한 고급 기능을 선택적으로 켤 수 있습니다.',
     ctaGithub: 'GitHub 저장소',
@@ -231,8 +231,8 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   pt: {
     metaTitle: 'Urara - Cliente Bluesky simples e poderoso para Android',
-    heroTitle1: 'Simples por fora.',
-    heroTitle2: 'Poderoso por dentro.',
+    heroTitle1: 'Um cliente Bluesky para Android,',
+    heroTitle2: 'no seu ritmo.',
     heroDesc:
       'Urara é um cliente Android de código aberto para Bluesky e AT Protocol. Interface Material 3 limpa com ferramentas avançadas opcionais.',
     ctaGithub: 'Repositório GitHub',
