@@ -62,8 +62,9 @@ const copy = HOME_COPY[lang];
           <span>|</span>
           <button type="button" id="urara-preview-zen" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Zen</button>
           <button type="button" id="urara-preview-media" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Media: Grid</button>
+          <button type="button" id="urara-preview-compact" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Compact</button>
         </div>
-        <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
+        <div id="urara-preview-card" class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
         <div class="flex items-center gap-2.5 text-xs">
           <div class="h-7 w-7 rounded-full flex items-center justify-center font-semibold text-slate-950" style="background-color: var(--urara-accent, #0ea5e9);">U</div>
           <div>
@@ -72,7 +73,10 @@ const copy = HOME_COPY[lang];
           </div>
         </div>
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
-          {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
+          {lang === 'ja'
+            ? '朝のコーヒーと一緒にタイムラインをひと休み。余白と色で、読む時間がちょっと心地よくなる。'
+            : 'Taking a quiet moment with morning coffee. Thoughtful spacing and color make reading feel calmer.'}{' '}
+          <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
         <div id="urara-preview-image" class="grid grid-cols-2 gap-2">
           <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
@@ -118,12 +122,12 @@ const copy = HOME_COPY[lang];
             </svg>
             <span>12</span>
           </span>
-          <span class="inline-flex items-center gap-1.5" aria-label="Favorite">
+          <button type="button" id="urara-preview-fav" class="inline-flex items-center gap-1.5 hover:text-white transition-colors" aria-label="Favorite">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
-            <span>48</span>
-          </span>
+            <span id="urara-preview-fav-count">48</span>
+          </button>
           <span>2m · via Urara</span>
         </div>
         </div>
@@ -196,6 +200,30 @@ const copy = HOME_COPY[lang];
             mediaBtn.textContent = 'Media: Grid';
             mediaBtn.style.borderColor = '';
           }
+        });
+      }
+      var compactBtn = document.getElementById('urara-preview-compact');
+      var previewCard = document.getElementById('urara-preview-card');
+      if (compactBtn && previewCard) {
+        var isCompact = false;
+        compactBtn.addEventListener('click', function () {
+          isCompact = !isCompact;
+          previewCard.className = isCompact
+            ? 'border border-slate-800 rounded-xl p-3 max-w-xl space-y-1.5'
+            : 'border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5';
+          compactBtn.style.borderColor = isCompact ? 'var(--urara-accent, #0ea5e9)' : '';
+        });
+      }
+      var favBtn = document.getElementById('urara-preview-fav');
+      var favCount = document.getElementById('urara-preview-fav-count');
+      if (favBtn && favCount) {
+        var liked = false;
+        favBtn.addEventListener('click', function () {
+          liked = !liked;
+          var svg = favBtn.querySelector('svg');
+          if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
+          favBtn.style.color = liked ? 'var(--urara-accent, #0ea5e9)' : '';
+          favCount.textContent = liked ? '49' : '48';
         });
       }
     })();
