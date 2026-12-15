@@ -12,6 +12,7 @@ import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.StrongRef
+import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
@@ -260,12 +261,19 @@ class TimelineViewModel @Inject constructor(
 
     fun createPost(
         text: String,
+        customLinks: List<CustomLinkSpan> = emptyList(),
         images: List<AttachedImageDraft> = emptyList(),
         linkCard: LinkCardDraft? = null,
         context: Context? = null,
         onSuccess: () -> Unit,
     ) {
         val trimmed = text.trim()
+        val leadingTrim = text.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
+        val adjustedLinks = customLinks.mapNotNull { span ->
+            val start = (span.startChar - leadingTrim).coerceAtLeast(0)
+            val end = (span.endChar - leadingTrim).coerceAtMost(trimmed.length)
+            if (start < end) span.copy(startChar = start, endChar = end) else null
+        }
         val normalizedLinkUri = linkCard?.uri?.trim()?.takeIf {
             it.startsWith("http://") || it.startsWith("https://")
         }
@@ -274,7 +282,7 @@ class TimelineViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isPosting = true, errorMessage = null) }
             runCatching {
-                val facets = RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                val facets = RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
                     atProtoClient.resolveHandle(handle)
                 }
                 val embed = when {

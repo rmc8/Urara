@@ -35,6 +35,10 @@
     <string name="composer_link_description_label">Description (facultatif)</string>
     <string name="composer_link_fetch">Charger l\'aperçu</string>
     <string name="composer_link_loading">Chargement de l\'aperçu…</string>
+    <string name="cd_insert_link_text">Insérer un texte de lien</string>
+    <string name="composer_link_text_title">Texte du lien</string>
+    <string name="composer_link_text_label">Texte affiché</string>
+    <string name="composer_link_text_insert">Insérer</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

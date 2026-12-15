@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Refresh
@@ -63,12 +64,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
@@ -85,12 +95,15 @@ fun ComposePostScreen(
     val coroutineScope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
-    var text by remember { mutableStateOf("") }
+    var textValue by remember { mutableStateOf(TextFieldValue("")) }
+    var customLinks by remember { mutableStateOf<List<CustomLinkSpan>>(emptyList()) }
     var attachedImages by remember { mutableStateOf<List<AttachedImageDraft>>(emptyList()) }
     var linkCard by remember { mutableStateOf<LinkCardDraft?>(null) }
     var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
     var altEditIndex by remember { mutableStateOf<Int?>(null) }
-    val remaining = 300 - text.length
+    var showLinkTextDialog by remember { mutableStateOf(false) }
+    val remaining = 300 - textValue.text.length
+    val accentColor = MaterialTheme.colorScheme.primary
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
@@ -113,7 +126,7 @@ fun ComposePostScreen(
         }
     }
 
-    val detectedUrl = remember(text) { RichTextFacetBuilder.extractFirstUrl(text) }
+    val detectedUrl = remember(textValue.text) { RichTextFacetBuilder.extractFirstUrl(textValue.text) }
     LaunchedEffect(detectedUrl, attachedImages.isEmpty()) {
         if (detectedUrl != null &&
             attachedImages.isEmpty() &&
@@ -137,7 +150,7 @@ fun ComposePostScreen(
     }
 
     val canSubmit = !uiState.isPosting && (
-        text.isNotBlank() ||
+        textValue.text.isNotBlank() ||
             attachedImages.isNotEmpty() ||
             linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true
         )
@@ -164,7 +177,8 @@ fun ComposePostScreen(
                         Button(
                             onClick = {
                                 viewModel.createPost(
-                                    text = text,
+                                    text = textValue.text,
+                                    customLinks = customLinks,
                                     images = attachedImages,
                                     linkCard = linkCard,
                                     context = context,
@@ -227,6 +241,15 @@ fun ComposePostScreen(
                             )
                         }
                         IconButton(
+                            onClick = { showLinkTextDialog = true },
+                            enabled = !uiState.isPosting,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AddLink,
+                                contentDescription = stringResource(R.string.cd_insert_link_text),
+                            )
+                        }
+                        IconButton(
                             onClick = {
                                 if (linkCard == null) {
                                     linkCard = LinkCardDraft(uri = detectedUrl ?: "https://")
@@ -243,7 +266,7 @@ fun ComposePostScreen(
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { (text.length / 300f).coerceIn(0f, 1f) },
+                            progress = { (textValue.text.length / 300f).coerceIn(0f, 1f) },
                             modifier = Modifier.weight(1f),
                             color = if (remaining <= 20) {
                                 MaterialTheme.colorScheme.error
@@ -273,12 +296,44 @@ fun ComposePostScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
+            val linkHighlightTransformation = remember(customLinks, accentColor) {
+                VisualTransformation { annotated ->
+                    TransformedText(
+                        buildAnnotatedString {
+                            append(annotated.text)
+                            customLinks.forEach { span ->
+                                if (span.startChar in 0 until span.endChar && span.endChar <= annotated.text.length) {
+                                    addStyle(
+                                        SpanStyle(
+                                            color = accentColor,
+                                            textDecoration = TextDecoration.Underline,
+                                        ),
+                                        span.startChar,
+                                        span.endChar,
+                                    )
+                                }
+                            }
+                        },
+                        OffsetMapping.Identity,
+                    )
+                }
+            }
+
             OutlinedTextField(
-                value = text,
-                onValueChange = { if (it.length <= 300) text = it },
+                value = textValue,
+                onValueChange = { updated ->
+                    if (updated.text.length <= 300) {
+                        val oldText = textValue.text
+                        if (updated.text != oldText) {
+                            customLinks = RichTextFacetBuilder.adjustCustomLinks(customLinks, oldText, updated.text)
+                        }
+                        textValue = updated
+                    }
+                },
                 placeholder = { Text(stringResource(R.string.composer_placeholder)) },
                 minLines = 6,
                 enabled = !uiState.isPosting,
+                visualTransformation = linkHighlightTransformation,
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = Color.Transparent,
                     focusedBorderColor = Color.Transparent,
@@ -287,6 +342,18 @@ fun ComposePostScreen(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
             )
+
+            if (customLinks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                CustomLinkChipsRow(
+                    text = textValue.text,
+                    links = customLinks,
+                    enabled = !uiState.isPosting,
+                    onRemove = { index ->
+                        customLinks = customLinks.filterIndexed { i, _ -> i != index }
+                    },
+                )
+            }
 
             if (attachedImages.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -331,6 +398,41 @@ fun ComposePostScreen(
                 )
             }
         }
+    }
+
+    if (showLinkTextDialog) {
+        val sel = textValue.selection
+        val selStart = minOf(sel.start, sel.end).coerceIn(0, textValue.text.length)
+        val selEnd = maxOf(sel.start, sel.end).coerceIn(selStart, textValue.text.length)
+        val selectedLabel = textValue.text.substring(selStart, selEnd)
+        LinkTextDialog(
+            initialLabel = selectedLabel,
+            onDismiss = { showLinkTextDialog = false },
+            onInsert = { label, url ->
+                val cleanLabel = label.trim()
+                val cleanUrl = url.trim()
+                if (cleanLabel.isNotEmpty() && (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://"))) {
+                    val before = textValue.text.substring(0, selStart)
+                    val after = textValue.text.substring(selEnd)
+                    val newText = before + cleanLabel + after
+                    if (newText.length <= 300) {
+                        val shifted = RichTextFacetBuilder.adjustCustomLinks(customLinks, textValue.text, newText)
+                            .filterNot { selStart < it.endChar && (selStart + cleanLabel.length) > it.startChar }
+                        customLinks = shifted + CustomLinkSpan(
+                            startChar = selStart,
+                            endChar = selStart + cleanLabel.length,
+                            uri = cleanUrl,
+                        )
+                        val newCursor = selStart + cleanLabel.length
+                        textValue = TextFieldValue(
+                            text = newText,
+                            selection = TextRange(newCursor),
+                        )
+                    }
+                }
+                showLinkTextDialog = false
+            },
+        )
     }
 
     val targetAltIndex = altEditIndex
@@ -531,6 +633,105 @@ private fun AltTextDialog(
         confirmButton = {
             TextButton(onClick = { onSave(alt) }) {
                 Text(stringResource(R.string.composer_alt_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun CustomLinkChipsRow(
+    text: String,
+    links: List<CustomLinkSpan>,
+    enabled: Boolean,
+    onRemove: (Int) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(links) { index, span ->
+            val label = if (span.startChar in 0 until span.endChar && span.endChar <= text.length) {
+                text.substring(span.startChar, span.endChar)
+            } else {
+                ""
+            }
+            val host = span.uri.removePrefix("https://").removePrefix("http://").substringBefore("/")
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                ) {
+                    Text(
+                        text = "$label → $host",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        onClick = { onRemove(index) },
+                        enabled = enabled,
+                        modifier = Modifier.size(20.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.cd_close),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkTextDialog(
+    initialLabel: String,
+    onDismiss: () -> Unit,
+    onInsert: (String, String) -> Unit,
+) {
+    var label by remember(initialLabel) { mutableStateOf(initialLabel) }
+    var url by remember { mutableStateOf("https://") }
+    val trimmedUrl = url.trim()
+    val isValid = label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) && trimmedUrl.length > "https://".length
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_link_text_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.composer_link_text_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.composer_link_url_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onInsert(label, trimmedUrl) },
+                enabled = isValid,
+            ) {
+                Text(stringResource(R.string.composer_link_text_insert))
             }
         },
         dismissButton = {

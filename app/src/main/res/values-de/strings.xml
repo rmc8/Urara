@@ -35,6 +35,10 @@
     <string name="composer_link_description_label">Beschreibung (optional)</string>
     <string name="composer_link_fetch">Vorschau laden</string>
     <string name="composer_link_loading">Link-Vorschau wird geladen…</string>
+    <string name="cd_insert_link_text">Link-Text einfügen</string>
+    <string name="composer_link_text_title">Link-Text</string>
+    <string name="composer_link_text_label">Anzeigetext</string>
+    <string name="composer_link_text_insert">Einfügen</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>

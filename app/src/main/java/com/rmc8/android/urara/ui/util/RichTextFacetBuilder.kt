@@ -6,6 +6,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
+data class CustomLinkSpan(
+    val startChar: Int,
+    val endChar: Int,
+    val uri: String,
+)
+
 object RichTextFacetBuilder {
     private val urlRegex = Regex("""(?<![\w/])https?://[^\s<>"'\u3000]+""")
     private val mentionRegex = Regex("""(?<![\w.])@([a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+)""")
@@ -15,6 +21,7 @@ object RichTextFacetBuilder {
 
     suspend fun buildFacets(
         text: String,
+        customLinks: List<CustomLinkSpan> = emptyList(),
         resolveHandle: suspend (String) -> String? = { null },
     ): List<Facet> {
         if (text.isBlank()) return emptyList()
@@ -22,12 +29,31 @@ object RichTextFacetBuilder {
         val byteOffsets = buildUtf8ByteOffsets(text)
         val candidates = mutableListOf<FacetCandidate>()
 
+        for (span in customLinks.sortedBy { it.startChar }) {
+            val uri = span.uri.trim()
+            if (span.startChar in 0 until span.endChar &&
+                span.endChar <= text.length &&
+                (uri.startsWith("http://") || uri.startsWith("https://")) &&
+                candidates.none { span.startChar < it.endChar && span.endChar > it.startChar }
+            ) {
+                candidates += FacetCandidate(
+                    startChar = span.startChar,
+                    endChar = span.endChar,
+                    feature = buildJsonObject {
+                        put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
+                        put("uri", JsonPrimitive(uri))
+                    },
+                )
+            }
+        }
+
         for (match in urlRegex.findAll(text)) {
             val raw = match.value
             val trimmed = trimTrailingUrlPunctuation(raw)
             if (trimmed.length > "https://".length) {
                 val start = match.range.first
                 val end = start + trimmed.length
+                if (candidates.any { start < it.endChar && end > it.startChar }) continue
                 candidates += FacetCandidate(
                     startChar = start,
                     endChar = end,
@@ -83,6 +109,55 @@ object RichTextFacetBuilder {
                     features = listOf(candidate.feature),
                 )
             }
+    }
+
+    fun adjustCustomLinks(
+        links: List<CustomLinkSpan>,
+        oldText: String,
+        newText: String,
+    ): List<CustomLinkSpan> {
+        if (links.isEmpty() || oldText == newText) return links
+
+        var prefix = 0
+        val minLen = minOf(oldText.length, newText.length)
+        while (prefix < minLen && oldText[prefix] == newText[prefix]) {
+            prefix++
+        }
+
+        var oldEnd = oldText.length
+        var newEnd = newText.length
+        while (oldEnd > prefix && newEnd > prefix && oldText[oldEnd - 1] == newText[newEnd - 1]) {
+            oldEnd--
+            newEnd--
+        }
+
+        val editStart = prefix
+        val editEnd = oldEnd
+        val delta = (newEnd - prefix) - (oldEnd - prefix)
+
+        return links.mapNotNull { span ->
+            when {
+                editEnd <= span.startChar -> {
+                    val newStart = span.startChar + delta
+                    val newSpanEnd = span.endChar + delta
+                    if (newStart in 0 until newSpanEnd && newSpanEnd <= newText.length) {
+                        span.copy(startChar = newStart, endChar = newSpanEnd)
+                    } else {
+                        null
+                    }
+                }
+                editStart >= span.endChar -> span
+                editStart >= span.startChar && editEnd <= span.endChar -> {
+                    val newSpanEnd = span.endChar + delta
+                    if (span.startChar < newSpanEnd && newSpanEnd <= newText.length) {
+                        span.copy(endChar = newSpanEnd)
+                    } else {
+                        null
+                    }
+                }
+                else -> null
+            }
+        }
     }
 
     fun extractFirstUrl(text: String): String? {

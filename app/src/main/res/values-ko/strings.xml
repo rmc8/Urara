@@ -35,6 +35,10 @@
     <string name="composer_link_description_label">설명(선택)</string>
     <string name="composer_link_fetch">미리보기 가져오기</string>
     <string name="composer_link_loading">미리보기를 불러오는 중…</string>
+    <string name="cd_insert_link_text">링크 텍스트 삽입</string>
+    <string name="composer_link_text_title">링크 텍스트</string>
+    <string name="composer_link_text_label">표시 텍스트</string>
+    <string name="composer_link_text_insert">삽입</string>
     <string name="error_timeline_load">타임라인을 불러오지 못했습니다.</string>
     <string name="error_post_create">게시에 실패했습니다.</string>
     <string name="error_post_delete">게시물을 삭제하지 못했습니다.</string>

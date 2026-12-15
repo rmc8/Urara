@@ -35,6 +35,10 @@
     <string name="composer_link_description_label">説明（任意）</string>
     <string name="composer_link_fetch">プレビュー取得</string>
     <string name="composer_link_loading">プレビューを取得中…</string>
+    <string name="cd_insert_link_text">リンクテキストを挿入</string>
+    <string name="composer_link_text_title">リンクテキスト</string>
+    <string name="composer_link_text_label">表示テキスト</string>
+    <string name="composer_link_text_insert">挿入</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>

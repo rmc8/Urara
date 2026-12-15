@@ -35,6 +35,10 @@
     <string name="composer_link_description_label">Descrição (opcional)</string>
     <string name="composer_link_fetch">Buscar prévia</string>
     <string name="composer_link_loading">Buscando prévia do link…</string>
+    <string name="cd_insert_link_text">Inserir texto com link</string>
+    <string name="composer_link_text_title">Texto do link</string>
+    <string name="composer_link_text_label">Texto de exibição</string>
+    <string name="composer_link_text_insert">Inserir</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

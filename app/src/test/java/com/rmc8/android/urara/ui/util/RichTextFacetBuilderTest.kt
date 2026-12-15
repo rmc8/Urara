@@ -57,4 +57,35 @@ class RichTextFacetBuilderTest {
         )
         assertNull(RichTextFacetBuilder.extractFirstUrl("No links here #urara"))
     }
+
+    @Test
+    fun `buildFacets encodes custom link text with UTF-8 byte offsets`() = runTest {
+        val text = "詳細は公式サイトをご覧ください"
+        val startChar = "詳細は".length
+        val endChar = startChar + "公式サイト".length
+        val facets = RichTextFacetBuilder.buildFacets(
+            text = text,
+            customLinks = listOf(CustomLinkSpan(startChar, endChar, "https://urara.example/docs")),
+        )
+
+        assertEquals(1, facets.size)
+        val expectedStart = "詳細は".toByteArray(Charsets.UTF_8).size
+        val expectedEnd = expectedStart + "公式サイト".toByteArray(Charsets.UTF_8).size
+        assertEquals(expectedStart, facets.first().index.byteStart)
+        assertEquals(expectedEnd, facets.first().index.byteEnd)
+        assertEquals("https://urara.example/docs", facets.first().features.first()["uri"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `adjustCustomLinks shifts spans when editing before span`() {
+        val oldText = "公式サイトを見てね"
+        val span = CustomLinkSpan(0, 5, "https://urara.example")
+        val updated = RichTextFacetBuilder.adjustCustomLinks(
+            links = listOf(span),
+            oldText = oldText,
+            newText = "詳細は公式サイトを見てね",
+        )
+
+        assertEquals(listOf(CustomLinkSpan(3, 8, "https://urara.example")), updated)
+    }
 }
