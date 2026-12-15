@@ -1,0 +1,58 @@
+package com.rmc8.android.urara.ui.util
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import com.rmc8.android.urara.data.remote.model.Facet
+
+/**
+ * Bluesky の UTF-8 バイトオフセットに基づく Facet を Compose の AnnotatedString に変換する。
+ */
+fun buildRichText(
+    text: String,
+    facets: List<Facet>,
+    accentColor: Color,
+): AnnotatedString {
+    if (text.isEmpty() || facets.isEmpty()) return AnnotatedString(text)
+
+    val utf8Bytes = text.toByteArray(Charsets.UTF_8)
+    val byteToCharIndex = IntArray(utf8Bytes.size + 1)
+    var byteIndex = 0
+    var charIndex = 0
+    while (charIndex < text.length) {
+        val codePoint = text.codePointAt(charIndex)
+        val charCount = Character.charCount(codePoint)
+        val byteLen = when {
+            codePoint <= 0x7F -> 1
+            codePoint <= 0x7FF -> 2
+            codePoint <= 0xFFFF -> 3
+            else -> 4
+        }
+        repeat(byteLen) { offset ->
+            if (byteIndex + offset < byteToCharIndex.size) {
+                byteToCharIndex[byteIndex + offset] = charIndex
+            }
+        }
+        byteIndex += byteLen
+        charIndex += charCount
+    }
+    byteToCharIndex[utf8Bytes.size] = text.length
+
+    return buildAnnotatedString {
+        append(text)
+        facets.forEach { facet ->
+            val startByte = facet.index.byteStart.coerceIn(0, utf8Bytes.size)
+            val endByte = facet.index.byteEnd.coerceIn(startByte, utf8Bytes.size)
+            val startChar = byteToCharIndex[startByte]
+            val endChar = byteToCharIndex[endByte]
+            if (startChar < endChar) {
+                addStyle(
+                    style = SpanStyle(color = accentColor),
+                    start = startChar,
+                    end = endChar,
+                )
+            }
+        }
+    }
+}

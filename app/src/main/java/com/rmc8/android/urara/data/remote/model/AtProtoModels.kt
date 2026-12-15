@@ -1,0 +1,131 @@
+package com.rmc8.android.urara.data.remote.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+@Serializable
+data class CreateSessionRequest(
+    val identifier: String,
+    val password: String,
+)
+
+@Serializable
+data class SessionResponse(
+    val did: String,
+    val handle: String,
+    val accessJwt: String,
+    val refreshJwt: String,
+)
+
+@Serializable
+data class TimelineResponse(
+    val feed: List<FeedViewPost> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class FeedViewPost(
+    val post: PostView,
+    val reason: JsonObject? = null,
+)
+
+@Serializable
+data class PostView(
+    val uri: String,
+    val cid: String,
+    val author: AuthorProfile,
+    val record: PostRecord,
+    val embed: JsonObject? = null,
+    val replyCount: Int = 0,
+    val repostCount: Int = 0,
+    val likeCount: Int = 0,
+    val indexedAt: String = "",
+    val viewer: ViewerState? = null,
+)
+
+@Serializable
+data class AuthorProfile(
+    val did: String,
+    val handle: String,
+    val displayName: String? = null,
+    val avatar: String? = null,
+)
+
+@Serializable
+data class PostRecord(
+    val text: String = "",
+    val createdAt: String = "",
+    val facets: List<Facet> = emptyList(),
+)
+
+@Serializable
+data class Facet(
+    val index: ByteSlice,
+    val features: List<JsonObject> = emptyList(),
+)
+
+@Serializable
+data class ByteSlice(
+    val byteStart: Int,
+    val byteEnd: Int,
+)
+
+@Serializable
+data class ViewerState(
+    val like: String? = null,
+    val repost: String? = null,
+)
+
+@Serializable
+data class CreateRecordRequest(
+    val repo: String,
+    val collection: String,
+    val record: JsonObject,
+)
+
+@Serializable
+data class CreateRecordResponse(
+    val uri: String,
+    val cid: String,
+)
+
+@Serializable
+data class DeleteRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String,
+)
+
+@Serializable
+data class AtProtoErrorResponse(
+    val error: String? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class StrongRef(
+    val uri: String,
+    val cid: String,
+)
+
+@Serializable
+data class LikeRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.like",
+    val subject: StrongRef,
+    val createdAt: String,
+)
+
+@Serializable
+data class RepostRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.repost",
+    val subject: StrongRef,
+    val createdAt: String,
+)
+
+@Serializable
+data class NewPostRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.feed.post",
+    val text: String,
+    val createdAt: String,
+)

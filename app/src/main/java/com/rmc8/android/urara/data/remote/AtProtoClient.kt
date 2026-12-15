@@ -1,0 +1,223 @@
+package com.rmc8.android.urara.data.remote
+
+import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.UserSession
+import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
+import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
+import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
+import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
+import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
+import com.rmc8.android.urara.data.remote.model.LikeRecord
+import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.RepostRecord
+import com.rmc8.android.urara.data.remote.model.SessionResponse
+import com.rmc8.android.urara.data.remote.model.StrongRef
+import com.rmc8.android.urara.data.remote.model.TimelineResponse
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+
+class AtProtoException(message: String) : Exception(message)
+
+@Singleton
+class AtProtoClient @Inject constructor(
+    private val httpClient: HttpClient,
+    private val sessionStore: SessionStore,
+    private val json: Json,
+) {
+    suspend fun createSession(
+        serviceUrl: String,
+        identifier: String,
+        appPassword: String,
+    ): SessionResponse {
+        val baseUrl = normalizeServiceUrl(serviceUrl)
+        val response = httpClient.post("$baseUrl/xrpc/com.atproto.server.createSession") {
+            contentType(ContentType.Application.Json)
+            setBody(CreateSessionRequest(identifier = identifier.trim(), password = appPassword))
+        }
+        return decodeOrThrow(response)
+    }
+
+    suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getTimeline") {
+                bearerAuth(session.accessJwt)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun createPost(text: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            NewPostRecord(
+                text = text,
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.post",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun likePost(uri: String, cid: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            LikeRecord(
+                subject = StrongRef(uri = uri, cid = cid),
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.like",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun unlikePost(likeUri: String) {
+        deleteRecord(collection = "app.bsky.feed.like", recordUri = likeUri)
+    }
+
+    suspend fun repost(uri: String, cid: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            RepostRecord(
+                subject = StrongRef(uri = uri, cid = cid),
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.repost",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun unrepost(repostUri: String) {
+        deleteRecord(collection = "app.bsky.feed.repost", recordUri = repostUri)
+    }
+
+    private suspend fun deleteRecord(collection: String, recordUri: String) {
+        val rkey = recordUri.substringAfterLast('/')
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.deleteRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    DeleteRecordRequest(
+                        repo = session.did,
+                        collection = collection,
+                        rkey = rkey,
+                    ),
+                )
+            }
+        }
+    }
+
+    private suspend inline fun <reified T> executeAuthorized(
+        crossinline block: suspend (UserSession) -> HttpResponse,
+    ): T {
+        val current = sessionStore.getSession()
+            ?: throw AtProtoException("ログインセッションが見つかりません")
+
+        var response = block(current)
+        if (response.status == HttpStatusCode.Unauthorized) {
+            val refreshed = refreshSession(current)
+            response = block(refreshed)
+        }
+        return decodeOrThrow(response)
+    }
+
+    private suspend fun refreshSession(session: UserSession): UserSession {
+        val response = httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.refreshSession") {
+            bearerAuth(session.refreshJwt)
+        }
+        if (!response.status.isSuccess()) {
+            sessionStore.clear()
+            throw AtProtoException("セッションの有効期限が切れました。再ログインしてください。")
+        }
+        val refreshed: SessionResponse = response.body()
+        val updated = session.copy(
+            did = refreshed.did,
+            handle = refreshed.handle,
+            accessJwt = refreshed.accessJwt,
+            refreshJwt = refreshed.refreshJwt,
+        )
+        sessionStore.saveSession(updated)
+        return updated
+    }
+
+    private suspend inline fun <reified T> decodeOrThrow(response: HttpResponse): T {
+        if (response.status.isSuccess()) {
+            return if (T::class == Unit::class) {
+                Unit as T
+            } else {
+                response.body()
+            }
+        }
+        val rawBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+        val apiError = runCatching {
+            json.decodeFromString<AtProtoErrorResponse>(rawBody)
+        }.getOrNull()
+        val msg = apiError?.message ?: apiError?.error ?: "通信エラー (${response.status.value})"
+        throw AtProtoException(msg)
+    }
+
+    companion object {
+        fun normalizeServiceUrl(url: String): String {
+            val trimmed = url.trim().removeSuffix("/")
+            return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                trimmed
+            } else {
+                "https://$trimmed"
+            }
+        }
+    }
+}
