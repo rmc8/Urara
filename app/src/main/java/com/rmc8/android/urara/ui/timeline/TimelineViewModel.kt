@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
@@ -23,6 +24,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -146,6 +148,7 @@ data class TimelineUiState(
     val currentUserHandle: String? = null,
     val currentUserDisplayName: String? = null,
     val currentUserAvatarUrl: String? = null,
+    val savedAccounts: List<UserSession> = emptyList(),
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -177,28 +180,50 @@ class TimelineViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val session = sessionStore.getSession()
-            _uiState.update {
-                it.copy(
-                    currentUserDid = session?.did,
-                    currentUserHandle = session?.handle,
-                )
-            }
-            if (session != null) {
-                runCatching { atProtoClient.getProfile(session.did) }
-                    .onSuccess { profile ->
-                        _uiState.update {
-                            it.copy(
-                                currentUserHandle = profile.handle,
-                                currentUserDisplayName = profile.displayName?.takeIf { name -> name.isNotBlank() },
-                                currentUserAvatarUrl = profile.avatar,
-                            )
-                        }
-                    }
+            sessionStore.accountsFlow.collect { accounts ->
+                _uiState.update { it.copy(savedAccounts = accounts) }
             }
         }
-        loadInitial()
-        loadSavedFeeds()
+        viewModelScope.launch {
+            sessionStore.sessionFlow
+                .distinctUntilChangedBy { it?.did }
+                .collect { session ->
+                    feedCache.clear()
+                    _uiState.update {
+                        it.copy(
+                            currentUserDid = session?.did,
+                            currentUserHandle = session?.handle,
+                            currentUserDisplayName = session?.displayName,
+                            currentUserAvatarUrl = session?.avatarUrl,
+                            posts = emptyList(),
+                            feeds = emptyList(),
+                            selectedFeedUri = null,
+                            cursor = null,
+                            quotingPost = null,
+                            errorMessage = null,
+                        )
+                    }
+                    if (session != null) {
+                        loadInitial()
+                        loadSavedFeeds()
+                        runCatching { atProtoClient.getProfile(session.did) }
+                            .onSuccess { profile ->
+                                sessionStore.updateAccountProfile(
+                                    did = profile.did,
+                                    displayName = profile.displayName,
+                                    avatarUrl = profile.avatar,
+                                )
+                                _uiState.update {
+                                    it.copy(
+                                        currentUserHandle = profile.handle,
+                                        currentUserDisplayName = profile.displayName?.takeIf { name -> name.isNotBlank() },
+                                        currentUserAvatarUrl = profile.avatar,
+                                    )
+                                }
+                            }
+                    }
+                }
+        }
     }
 
     fun loadInitial() {
@@ -414,6 +439,7 @@ class TimelineViewModel @Inject constructor(
         linkCard: LinkCardDraft? = null,
         langs: List<String> = emptyList(),
         replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
+        accountDid: String? = null,
         context: Context? = null,
         onSuccess: () -> Unit,
     ) {
@@ -434,15 +460,16 @@ class TimelineViewModel @Inject constructor(
             _uiState.update { it.copy(isPosting = true, errorMessage = null) }
             runCatching {
                 val facets = RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
-                    atProtoClient.resolveHandle(handle)
+                    atProtoClient.resolveHandle(handle, accountDid = accountDid)
                 }
                 val mediaEmbed = when {
-                    images.isNotEmpty() && context != null -> buildImagesEmbed(context, images)
+                    images.isNotEmpty() && context != null -> buildImagesEmbed(context, images, accountDid)
                     normalizedLinkUri != null -> buildExternalEmbed(
                         uri = normalizedLinkUri,
                         title = linkCard.title.trim().ifEmpty { normalizedLinkUri },
                         description = linkCard.description.trim(),
                         thumbUrl = linkCard.thumbUrl,
+                        accountDid = accountDid,
                     )
                     else -> null
                 }
@@ -460,17 +487,21 @@ class TimelineViewModel @Inject constructor(
                     facets = facets,
                     embed = embed,
                     langs = langs,
+                    accountDid = accountDid,
                 )
                 if (replyRestriction != ReplyRestriction.EVERYONE) {
                     atProtoClient.createThreadgate(
                         postUri = created.uri,
                         restriction = replyRestriction,
+                        accountDid = accountDid,
                     )
                 }
             }.onSuccess {
                 _uiState.update { it.copy(isPosting = false, quotingPost = null) }
                 onSuccess()
-                refresh()
+                if (accountDid == null || accountDid == _uiState.value.currentUserDid) {
+                    refresh()
+                }
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
@@ -485,11 +516,12 @@ class TimelineViewModel @Inject constructor(
     private suspend fun buildImagesEmbed(
         context: Context,
         images: List<AttachedImageDraft>,
+        accountDid: String? = null,
     ): JsonObject {
         val uploadedImages = images.take(4).map { draft ->
             val processed = ImageAttachmentProcessor.process(context, draft.uri)
                 ?: error("Failed to process image attachment")
-            val blob = atProtoClient.uploadBlob(processed.bytes, processed.mimeType)
+            val blob = atProtoClient.uploadBlob(processed.bytes, processed.mimeType, accountDid = accountDid)
             buildJsonObject {
                 put("alt", JsonPrimitive(draft.alt.trim()))
                 put("image", blob)
@@ -513,10 +545,11 @@ class TimelineViewModel @Inject constructor(
         title: String,
         description: String,
         thumbUrl: String?,
+        accountDid: String? = null,
     ): JsonObject {
         val thumbBlob = thumbUrl?.let { url ->
             atProtoClient.downloadBytes(url)?.let { (bytes, mimeType) ->
-                runCatching { atProtoClient.uploadBlob(bytes, mimeType) }.getOrNull()
+                runCatching { atProtoClient.uploadBlob(bytes, mimeType, accountDid = accountDid) }.getOrNull()
             }
         }
         return buildJsonObject {

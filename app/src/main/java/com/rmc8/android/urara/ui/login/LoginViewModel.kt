@@ -54,7 +54,22 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(appPassword = value, errorMessage = null) }
     }
 
-    fun login() {
+    fun prepareForAddAccount(
+        prefillHandle: String? = null,
+        prefillServiceUrl: String? = null,
+    ) {
+        _uiState.update {
+            LoginUiState(
+                serviceUrl = prefillServiceUrl?.takeIf { url -> url.isNotBlank() } ?: SessionStore.DEFAULT_PDS_URL,
+                identifier = prefillHandle.orEmpty(),
+                appPassword = "",
+                isLoading = false,
+                errorMessage = null,
+            )
+        }
+    }
+
+    fun login(onSuccess: () -> Unit = {}) {
         val state = _uiState.value
         val cleanedIdentifier = state.identifier.trim().removePrefix("@")
         if (cleanedIdentifier.isEmpty() || state.appPassword.isBlank()) {
@@ -83,6 +98,7 @@ class LoginViewModel @Inject constructor(
                     ),
                 )
                 _uiState.update { it.copy(isLoading = false) }
+                onSuccess()
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(

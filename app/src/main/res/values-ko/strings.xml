@@ -60,6 +60,11 @@
     <string name="dm_empty">아직 메시지가 없습니다.</string>
     <string name="dm_scope_hint">DM을 사용하려면 채팅 권한이 있는 앱 비밀번호가 필요합니다.</string>
     <string name="drawer_switch_account">계정 전환</string>
+    <string name="account_add">계정 추가</string>
+    <string name="account_remove">계정 삭제</string>
+    <string name="composer_switch_account">작성 계정</string>
+    <string name="account_session_expired">세션이 만료되었습니다. 다시 로그인하세요.</string>
+    <string name="account_reauth_title">다시 로그인</string>
     <string name="drawer_theme">테마</string>
     <string name="drawer_language">언어</string>
     <string name="drawer_moderation">모더레이션</string>

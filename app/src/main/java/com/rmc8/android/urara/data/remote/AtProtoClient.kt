@@ -536,9 +536,9 @@ class AtProtoClient @Inject constructor(
         }
     }
 
-    suspend fun resolveHandle(handle: String): String? {
+    suspend fun resolveHandle(handle: String, accountDid: String? = null): String? {
         return runCatching {
-            val response: ResolveHandleResponse = executeAuthorized { session ->
+            val response: ResolveHandleResponse = executeAuthorized(accountDid = accountDid) { session ->
                 httpClient.get("${session.serviceUrl}/xrpc/com.atproto.identity.resolveHandle") {
                     bearerAuth(session.accessJwt)
                     parameter("handle", handle)
@@ -548,8 +548,12 @@ class AtProtoClient @Inject constructor(
         }.getOrNull()
     }
 
-    suspend fun uploadBlob(bytes: ByteArray, mimeType: String): JsonObject {
-        val response: UploadBlobResponse = executeAuthorized { session ->
+    suspend fun uploadBlob(
+        bytes: ByteArray,
+        mimeType: String,
+        accountDid: String? = null,
+    ): JsonObject {
+        val response: UploadBlobResponse = executeAuthorized(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.uploadBlob") {
                 bearerAuth(session.accessJwt)
                 contentType(ContentType.parse(mimeType))
@@ -586,6 +590,7 @@ class AtProtoClient @Inject constructor(
         reply: ReplyRef? = null,
         embed: JsonObject? = null,
         langs: List<String> = emptyList(),
+        accountDid: String? = null,
     ): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             NewPostRecord(
@@ -598,7 +603,7 @@ class AtProtoClient @Inject constructor(
             ),
         ).jsonObject
 
-        return executeAuthorized { session ->
+        return executeAuthorized(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 bearerAuth(session.accessJwt)
                 contentType(ContentType.Application.Json)
@@ -616,6 +621,7 @@ class AtProtoClient @Inject constructor(
     suspend fun createThreadgate(
         postUri: String,
         restriction: ReplyRestriction,
+        accountDid: String? = null,
     ) {
         if (restriction == ReplyRestriction.EVERYONE) return
         val allowRules = buildJsonArray {
@@ -639,7 +645,7 @@ class AtProtoClient @Inject constructor(
             put("createdAt", JsonPrimitive(Instant.now().toString()))
         }
         val rkey = postUri.substringAfterLast('/')
-        executeAuthorized<CreateRecordResponse> { session ->
+        executeAuthorized<CreateRecordResponse>(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 bearerAuth(session.accessJwt)
                 contentType(ContentType.Application.Json)
@@ -925,13 +931,23 @@ class AtProtoClient @Inject constructor(
     }
 
     private suspend inline fun <reified T> executeAuthorized(
+        accountDid: String? = null,
         crossinline block: suspend (UserSession) -> HttpResponse,
     ): T {
-        val current = sessionStore.getSession()
-            ?: throw AtProtoException(
-                message = "No active login session found.",
-                reason = AtProtoErrorReason.NO_SESSION,
+        val current = if (accountDid != null) {
+            sessionStore.getAccount(accountDid)
+        } else {
+            sessionStore.getSession()
+        } ?: throw AtProtoException(
+            message = "No active login session found.",
+            reason = AtProtoErrorReason.NO_SESSION,
+        )
+        if (current.isSessionExpired || current.accessJwt.isBlank()) {
+            throw AtProtoException(
+                message = "Your session has expired. Please sign in again.",
+                reason = AtProtoErrorReason.SESSION_EXPIRED,
             )
+        }
 
         val response = block(current)
         if (response.status.isSuccess()) {
@@ -939,7 +955,7 @@ class AtProtoClient @Inject constructor(
         }
         val errorBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
         if (shouldRefreshToken(response.status, errorBody)) {
-            val refreshed = refreshSession(current.accessJwt)
+            val refreshed = refreshSession(current.did, current.accessJwt)
             val retried = block(refreshed)
             return decodeOrThrow(retried)
         }
@@ -957,24 +973,34 @@ class AtProtoClient @Inject constructor(
             apiError?.message?.contains("expired", ignoreCase = true) == true
     }
 
-    private suspend fun refreshSession(expiredAccessJwt: String): UserSession {
+    private suspend fun refreshSession(
+        accountDid: String,
+        expiredAccessJwt: String,
+    ): UserSession {
         return refreshMutex.withLock {
-            val latest = sessionStore.getSession()
+            val latest = sessionStore.getAccount(accountDid)
                 ?: throw AtProtoException(
                     message = "No active login session found.",
                     reason = AtProtoErrorReason.NO_SESSION,
                 )
 
             // 別コルーチンがすでにリフレッシュ済みなら再発行しない
-            if (latest.accessJwt != expiredAccessJwt) {
+            if (latest.accessJwt != expiredAccessJwt && !latest.isSessionExpired && latest.accessJwt.isNotBlank()) {
                 return@withLock latest
+            }
+            if (latest.isSessionExpired || latest.refreshJwt.isBlank()) {
+                sessionStore.markSessionExpired(accountDid)
+                throw AtProtoException(
+                    message = "Your session has expired. Please sign in again.",
+                    reason = AtProtoErrorReason.SESSION_EXPIRED,
+                )
             }
 
             val response = httpClient.post("${latest.serviceUrl}/xrpc/com.atproto.server.refreshSession") {
                 bearerAuth(latest.refreshJwt)
             }
             if (!response.status.isSuccess()) {
-                sessionStore.clear()
+                sessionStore.markSessionExpired(accountDid)
                 throw AtProtoException(
                     message = "Your session has expired. Please sign in again.",
                     statusCode = response.status.value,
@@ -988,8 +1014,9 @@ class AtProtoClient @Inject constructor(
                 accessJwt = refreshed.accessJwt,
                 refreshJwt = refreshed.refreshJwt,
                 serviceUrl = refreshed.didDoc?.extractPdsUrl() ?: latest.serviceUrl,
+                isSessionExpired = false,
             )
-            sessionStore.saveSession(updated)
+            sessionStore.updateAccount(updated)
             updated
         }
     }

@@ -60,6 +60,11 @@
     <string name="dm_empty">Aucun message pour le moment.</string>
     <string name="dm_scope_hint">Les messages privés nécessitent un mot de passe d\'application avec accès au chat.</string>
     <string name="drawer_switch_account">Changer de compte</string>
+    <string name="account_add">Ajouter un compte</string>
+    <string name="account_remove">Supprimer le compte</string>
+    <string name="composer_switch_account">Publier en tant que</string>
+    <string name="account_session_expired">Session expirée. Touchez pour vous reconnecter.</string>
+    <string name="account_reauth_title">Se reconnecter</string>
     <string name="drawer_theme">Thème</string>
     <string name="drawer_language">Langue</string>
     <string name="drawer_moderation">Modération</string>
