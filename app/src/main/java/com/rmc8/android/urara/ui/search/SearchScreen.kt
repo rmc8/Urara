@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -88,7 +90,12 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val postsListState = rememberLazyListState()
+    val usersListState = rememberLazyListState()
+    val pagerState = rememberPagerState(
+        initialPage = uiState.selectedTab.ordinal,
+        pageCount = { SearchTab.entries.size },
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -97,10 +104,25 @@ fun SearchScreen(
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(uiState.selectedTab) {
+        val target = uiState.selectedTab.ordinal
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage) {
+        val tab = SearchTab.entries.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
+        if (uiState.selectedTab != tab) {
+            viewModel.selectTab(tab)
+        }
+    }
+
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val total = listState.layoutInfo.totalItemsCount
+            val activeState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+            val lastVisible = activeState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
     }
@@ -247,12 +269,14 @@ fun SearchScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        Box(
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
-        ) {
+        ) { page ->
+            val pageTab = SearchTab.entries[page]
             when {
                 uiState.isLoading -> {
                     Box(
@@ -276,19 +300,19 @@ fun SearchScreen(
                         )
                     }
                 }
-                uiState.selectedTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
+                pageTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
                     EmptySearchResult()
                 }
-                uiState.selectedTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
+                pageTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
                     EmptySearchResult()
                 }
                 else -> {
                     LazyColumn(
-                        state = listState,
+                        state = if (pageTab == SearchTab.POSTS) postsListState else usersListState,
                         contentPadding = PaddingValues(bottom = 16.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        when (uiState.selectedTab) {
+                        when (pageTab) {
                             SearchTab.POSTS -> {
                                 items(
                                     items = uiState.posts,
@@ -352,21 +376,6 @@ fun SearchScreen(
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                 }
-                            }
-                        }
-                    }
-                    if (!showBackButton) {
-                        IconButton(onClick = onOwnProfileClick) {
-                            if (!currentAvatarUrl.isNullOrBlank()) {
-                                UserAvatar(
-                                    avatarUrl = currentAvatarUrl,
-                                    size = 28.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Person,
-                                    contentDescription = stringResource(R.string.nav_profile),
-                                )
                             }
                         }
                     }
