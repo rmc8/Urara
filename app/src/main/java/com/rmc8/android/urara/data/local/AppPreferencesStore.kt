@@ -1,0 +1,80 @@
+package com.rmc8.android.urara.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "urara_app_settings")
+
+data class LocalAppSettings(
+    val autoplayVideos: Boolean = true,
+    val requireAltText: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val primaryPostLanguage: String = Locale.getDefault().language.ifBlank { "en" },
+    val contentLanguages: Set<String> = emptySet(),
+)
+
+interface AppPreferencesStore {
+    val settingsFlow: Flow<LocalAppSettings>
+    suspend fun setAutoplayVideos(enabled: Boolean)
+    suspend fun setRequireAltText(enabled: Boolean)
+    suspend fun setReduceMotion(enabled: Boolean)
+    suspend fun setPrimaryPostLanguage(languageCode: String)
+    suspend fun setContentLanguages(languageCodes: Set<String>)
+}
+
+@Singleton
+class DataStoreAppPreferencesStore @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : AppPreferencesStore {
+
+    private object Keys {
+        val AUTOPLAY_VIDEOS = booleanPreferencesKey("autoplay_videos")
+        val REQUIRE_ALT_TEXT = booleanPreferencesKey("require_alt_text")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val PRIMARY_POST_LANGUAGE = stringPreferencesKey("primary_post_language")
+        val CONTENT_LANGUAGES = stringSetPreferencesKey("content_languages")
+    }
+
+    override val settingsFlow: Flow<LocalAppSettings> = context.appDataStore.data.map { prefs ->
+        LocalAppSettings(
+            autoplayVideos = prefs[Keys.AUTOPLAY_VIDEOS] ?: true,
+            requireAltText = prefs[Keys.REQUIRE_ALT_TEXT] ?: false,
+            reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
+            primaryPostLanguage = prefs[Keys.PRIMARY_POST_LANGUAGE]
+                ?: Locale.getDefault().language.ifBlank { "en" },
+            contentLanguages = prefs[Keys.CONTENT_LANGUAGES] ?: emptySet(),
+        )
+    }
+
+    override suspend fun setAutoplayVideos(enabled: Boolean) {
+        context.appDataStore.edit { it[Keys.AUTOPLAY_VIDEOS] = enabled }
+    }
+
+    override suspend fun setRequireAltText(enabled: Boolean) {
+        context.appDataStore.edit { it[Keys.REQUIRE_ALT_TEXT] = enabled }
+    }
+
+    override suspend fun setReduceMotion(enabled: Boolean) {
+        context.appDataStore.edit { it[Keys.REDUCE_MOTION] = enabled }
+    }
+
+    override suspend fun setPrimaryPostLanguage(languageCode: String) {
+        context.appDataStore.edit { it[Keys.PRIMARY_POST_LANGUAGE] = languageCode }
+    }
+
+    override suspend fun setContentLanguages(languageCodes: Set<String>) {
+        context.appDataStore.edit { it[Keys.CONTENT_LANGUAGES] = languageCodes }
+    }
+}

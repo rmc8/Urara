@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.LocalAppSettings
 
 private data class AppLanguageOption(
     val tag: String?,
@@ -59,6 +61,9 @@ private val APP_LANGUAGE_OPTIONS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageSettingsScreen(
+    localSettings: LocalAppSettings = LocalAppSettings(),
+    onSelectPrimaryPostLanguage: (String) -> Unit = {},
+    onToggleContentLanguage: (String) -> Unit = {},
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -99,6 +104,15 @@ fun LanguageSettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            item(key = "section_app_language") {
+                Text(
+                    text = stringResource(R.string.language_section_app),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+                )
+            }
             items(APP_LANGUAGE_OPTIONS, key = { it.tag ?: "system" }) { option ->
                 val isSelected = selectedTag == option.tag
                 val label = if (option.tag == null) {
@@ -167,6 +181,90 @@ fun LanguageSettingsScreen(
                         Text(stringResource(R.string.language_open_system_settings))
                     }
                 }
+            }
+            item(key = "section_primary_post_language") {
+                Text(
+                    text = stringResource(R.string.language_section_post),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+                )
+            }
+            items(
+                items = APP_LANGUAGE_OPTIONS.filter { it.tag != null },
+                key = { "post_${it.tag}" },
+            ) { option ->
+                val code = option.tag ?: return@items
+                val isSelected = localSettings.primaryPostLanguage == code
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectPrimaryPostLanguage(code) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(
+                        text = option.nativeLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = null,
+                    )
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+            item(key = "section_content_languages") {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.language_section_content),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.language_section_content_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(
+                items = APP_LANGUAGE_OPTIONS.filter { it.tag != null },
+                key = { "content_${it.tag}" },
+            ) { option ->
+                val code = option.tag ?: return@items
+                val isChecked = code in localSettings.contentLanguages
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleContentLanguage(code) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = option.nativeLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Checkbox(
+                        checked = isChecked,
+                        onCheckedChange = null,
+                    )
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
         }
     }

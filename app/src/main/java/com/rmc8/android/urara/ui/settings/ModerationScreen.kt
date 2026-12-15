@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -76,6 +80,7 @@ fun ModerationScreen(
         stringResource(R.string.moderation_tab_mutes),
         stringResource(R.string.moderation_tab_blocks),
         stringResource(R.string.moderation_tab_words),
+        stringResource(R.string.moderation_tab_filters),
     )
 
     Scaffold(
@@ -138,7 +143,7 @@ fun ModerationScreen(
                     onActionClick = { actor -> viewModel.unblockActor(actor) },
                     modifier = Modifier.padding(innerPadding),
                 )
-                else -> Column(
+                2 -> Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -228,7 +233,111 @@ fun ModerationScreen(
                         }
                     }
                 }
+                else -> ContentFilterSettingsTab(
+                    adultContentEnabled = uiState.contentPrefs.adultContentEnabled,
+                    labelVisibilities = uiState.contentPrefs.labelVisibilities,
+                    isUpdating = uiState.isUpdatingFilter,
+                    onToggleAdultContent = viewModel::setAdultContentEnabled,
+                    onSelectLabelVisibility = viewModel::setContentLabelVisibility,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun ContentFilterSettingsTab(
+    adultContentEnabled: Boolean,
+    labelVisibilities: Map<String, String>,
+    isUpdating: Boolean,
+    onToggleAdultContent: (Boolean) -> Unit,
+    onSelectLabelVisibility: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val labelRows = listOf(
+        "porn" to stringResource(R.string.moderation_label_porn),
+        "sexual" to stringResource(R.string.moderation_label_sexual),
+        "graphic-media" to stringResource(R.string.moderation_label_graphic),
+        "nudity" to stringResource(R.string.moderation_label_nudity),
+    )
+    val visibilityOptions = listOf(
+        "hide" to stringResource(R.string.moderation_vis_hide),
+        "warn" to stringResource(R.string.moderation_vis_warn),
+        "ignore" to stringResource(R.string.moderation_vis_show),
+    )
+
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.moderation_adult_content_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = stringResource(R.string.moderation_adult_content_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = adultContentEnabled,
+                onCheckedChange = onToggleAdultContent,
+                enabled = !isUpdating,
+            )
+        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+
+        labelRows.forEach { (key, title) ->
+            val current = labelVisibilities[key] ?: if (key == "porn") "hide" else "warn"
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    visibilityOptions.forEach { (visValue, visLabel) ->
+                        FilterChip(
+                            selected = current == visValue,
+                            onClick = { onSelectLabelVisibility(key, visValue) },
+                            enabled = !isUpdating && (adultContentEnabled || key != "porn"),
+                            label = { Text(visLabel, maxLines = 1) },
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
         }
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
@@ -97,6 +98,8 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -117,6 +120,7 @@ import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
+import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
 import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
 import com.rmc8.android.urara.ui.settings.ModerationScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
@@ -153,6 +157,7 @@ class AppViewModel @Inject constructor(
     private val sessionStore: SessionStore,
     private val atProtoClient: AtProtoClient,
     private val themePreferencesStore: ThemePreferencesStore,
+    private val appPreferencesStore: AppPreferencesStore,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -169,6 +174,13 @@ class AppViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ThemeSettings(),
+        )
+
+    val localAppSettings: StateFlow<LocalAppSettings> = appPreferencesStore.settingsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = LocalAppSettings(),
         )
 
     val currentUserDid: StateFlow<String?> = sessionStore.sessionFlow
@@ -265,6 +277,20 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    fun setPrimaryPostLanguage(languageCode: String) {
+        viewModelScope.launch {
+            appPreferencesStore.setPrimaryPostLanguage(languageCode)
+        }
+    }
+
+    fun toggleContentLanguage(languageCode: String) {
+        viewModelScope.launch {
+            val current = localAppSettings.value.contentLanguages
+            val updated = if (languageCode in current) current - languageCode else current + languageCode
+            appPreferencesStore.setContentLanguages(updated)
+        }
+    }
+
     fun setLightAccentColor(option: AccentColorOption) {
         viewModelScope.launch {
             themePreferencesStore.setLightAccentColor(option)
@@ -319,6 +345,9 @@ data object LanguageSettingsRoute
 
 @Serializable
 data object ModerationRoute
+
+@Serializable
+data object ContentAndMediaRoute
 
 @Serializable
 data object AdvancedSettingsRoute
@@ -378,6 +407,7 @@ fun UraraApp(
 ) {
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
+    val localAppSettings by appViewModel.localAppSettings.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
     when (authState) {
@@ -604,6 +634,21 @@ fun UraraApp(
                                 onClick = {
                                     drawerScope.launch { drawerState.close() }
                                     navController.navigate(ModerationRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_content_media)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PhotoLibrary,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(ContentAndMediaRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -987,6 +1032,9 @@ fun UraraApp(
                     }
                     composable<LanguageSettingsRoute> {
                         LanguageSettingsScreen(
+                            localSettings = localAppSettings,
+                            onSelectPrimaryPostLanguage = appViewModel::setPrimaryPostLanguage,
+                            onToggleContentLanguage = appViewModel::toggleContentLanguage,
                             onBackClick = { navController.popBackStack() },
                         )
                     }
@@ -996,6 +1044,11 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                        )
+                    }
+                    composable<ContentAndMediaRoute> {
+                        ContentAndMediaSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
                         )
                     }
                     composable<AdvancedSettingsRoute> {
@@ -1062,6 +1115,8 @@ fun UraraApp(
                                     ),
                                 )
                             },
+                            defaultPostLanguage = localAppSettings.primaryPostLanguage,
+                            requireAltText = localAppSettings.requireAltText,
                             viewModel = timelineViewModel,
                         )
                     }

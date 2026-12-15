@@ -489,3 +489,29 @@ data class LinkPreview(
     val description: String,
     val thumbUrl: String? = null,
 )
+
+data class ContentModerationPrefs(
+    val adultContentEnabled: Boolean = false,
+    val labelVisibilities: Map<String, String> = mapOf(
+        "porn" to "hide",
+        "sexual" to "warn",
+        "graphic-media" to "warn",
+        "nudity" to "warn",
+    ),
+)
+
+data class FeedViewPrefs(
+    val hideReplies: Boolean = false,
+    val hideReposts: Boolean = false,
+    val hideQuotePosts: Boolean = false,
+)
+
+data class ThreadViewPrefs(
+    val sort: String = "hotness",
+    val prioritizeFollowedUsers: Boolean = true,
+)
+
+data class FeedAndThreadPrefs(
+    val feedView: FeedViewPrefs = FeedViewPrefs(),
+    val threadView: ThreadViewPrefs = ThreadViewPrefs(),
+)
