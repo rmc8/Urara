@@ -52,16 +52,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
+import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 
 @Composable
@@ -99,7 +102,7 @@ fun PostItem(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "${post.repostedBy} がリポスト",
+                    text = stringResource(R.string.post_reposted_by, post.repostedBy),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -143,10 +146,11 @@ fun PostItem(
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
-                    if (post.relativeTime.isNotEmpty()) {
+                    val relativeTimeText = post.relativeTime.asString()
+                    if (relativeTimeText.isNotEmpty()) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = post.relativeTime,
+                            text = relativeTimeText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -202,14 +206,14 @@ fun PostItem(
                 ) {
                     ActionCount(
                         icon = Icons.Default.ChatBubbleOutline,
-                        contentDescription = "返信",
+                        contentDescription = stringResource(R.string.cd_reply),
                         count = post.replyCount,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onReplyClick,
                     )
                     ActionCount(
                         icon = Icons.Default.Repeat,
-                        contentDescription = "リポスト",
+                        contentDescription = stringResource(R.string.cd_repost),
                         count = post.repostCount,
                         tint = if (post.viewerRepostUri != null) {
                             Color(0xFF00BA7C)
@@ -224,7 +228,7 @@ fun PostItem(
                         } else {
                             Icons.Default.FavoriteBorder
                         },
-                        contentDescription = "いいね",
+                        contentDescription = stringResource(R.string.cd_like),
                         count = post.likeCount,
                         tint = if (post.viewerLikeUri != null) {
                             Color(0xFFF91880)
@@ -243,7 +247,7 @@ fun PostItem(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "投稿を削除",
+                                contentDescription = stringResource(R.string.cd_delete_post),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -627,7 +631,7 @@ fun FullscreenImageDialog(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "閉じる",
+                        contentDescription = stringResource(R.string.cd_close),
                         tint = Color.White,
                     )
                 }
@@ -659,16 +663,16 @@ fun DeletePostConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("投稿を削除") },
-        text = { Text("この投稿を削除しますか？この操作は取り消せません。") },
+        title = { Text(stringResource(R.string.delete_dialog_title)) },
+        text = { Text(stringResource(R.string.delete_dialog_message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("削除", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("キャンセル")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

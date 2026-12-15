@@ -3,6 +3,7 @@ package com.rmc8.android.urara.ui.thread
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.PostView
@@ -10,6 +11,8 @@ import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +35,7 @@ data class PostThreadUiState(
     val currentUserDid: String? = null,
     val isLoading: Boolean = true,
     val isSendingReply: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )
 
 @HiltViewModel
@@ -67,7 +70,7 @@ class PostThreadViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "この投稿は表示できません（削除または制限されています）",
+                            errorMessage = UiText.Resource(R.string.error_thread_unavailable),
                         )
                     }
                 } else {
@@ -85,7 +88,7 @@ class PostThreadViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = error.message ?: "スレッドの取得に失敗しました",
+                        errorMessage = error.toUiText(R.string.error_thread_load),
                     )
                 }
             }
@@ -114,7 +117,7 @@ class PostThreadViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSendingReply = false,
-                        errorMessage = error.message ?: "返信の送信に失敗しました",
+                        errorMessage = error.toUiText(R.string.error_reply_send),
                     )
                 }
             }
@@ -196,7 +199,7 @@ class PostThreadViewModel @Inject constructor(
                 }
             }.onFailure { error ->
                 _uiState.update {
-                    it.copy(errorMessage = error.message ?: "投稿の削除に失敗しました")
+                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
                 }
             }
         }

@@ -1,7 +1,9 @@
 package com.rmc8.android.urara.ui.login
 
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
+import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.util.MainDispatcherRule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -48,7 +50,7 @@ class LoginViewModelTest {
 
         viewModel.login()
 
-        assertEquals("ハンドルとアプリパスワードを入力してください", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.Resource(R.string.error_missing_credentials), viewModel.uiState.value.errorMessage)
     }
 
     @Test
@@ -100,7 +102,7 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `login maps 401 error to friendly Japanese message`() = runTest {
+    fun `login maps 401 error to invalid credentials resource`() = runTest {
         val engine = MockEngine {
             respond(
                 content = """{"error":"AuthenticationRequired","message":"Invalid identifier or password"}""",
@@ -121,6 +123,6 @@ class LoginViewModelTest {
         viewModel.login()
         viewModel.uiState.first { !it.isLoading && it.errorMessage != null }
 
-        assertEquals("ハンドルまたはアプリパスワードが正しくありません", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.Resource(R.string.error_invalid_credentials), viewModel.uiState.value.errorMessage)
     }
 }

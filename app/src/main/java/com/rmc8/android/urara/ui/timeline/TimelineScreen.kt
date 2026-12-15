@@ -53,8 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -63,6 +65,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +81,7 @@ fun TimelineScreen(
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -96,7 +100,7 @@ fun TimelineScreen(
     LaunchedEffect(uiState.errorMessage) {
         val message = uiState.errorMessage
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.asString(context))
             viewModel.clearError()
         }
     }
@@ -109,7 +113,7 @@ fun TimelineScreen(
                     title = {
                         Icon(
                             painter = painterResource(R.drawable.ic_urara_logo),
-                            contentDescription = "Urara",
+                            contentDescription = stringResource(R.string.app_name),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp),
                         )
@@ -118,7 +122,7 @@ fun TimelineScreen(
                         IconButton(onClick = viewModel::logout) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = "サインアウト",
+                                contentDescription = stringResource(R.string.cd_sign_out),
                             )
                         }
                     },
@@ -138,7 +142,10 @@ fun TimelineScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
             ) {
-                Icon(imageVector = Icons.Default.Edit, contentDescription = "新規投稿")
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.cd_new_post),
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -270,10 +277,10 @@ private fun ComposePostBottomSheet(
                     onClick = onDismiss,
                     enabled = !isPosting,
                 ) {
-                    Text("キャンセル")
+                    Text(stringResource(R.string.action_cancel))
                 }
                 Text(
-                    text = "新規投稿",
+                    text = stringResource(R.string.composer_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -289,7 +296,7 @@ private fun ComposePostBottomSheet(
                             color = MaterialTheme.colorScheme.onPrimary,
                         )
                     } else {
-                        Text("投稿")
+                        Text(stringResource(R.string.composer_submit))
                     }
                 }
             }
@@ -299,7 +306,7 @@ private fun ComposePostBottomSheet(
             OutlinedTextField(
                 value = text,
                 onValueChange = { if (it.length <= 300) text = it },
-                placeholder = { Text("いまどうしてる？") },
+                placeholder = { Text(stringResource(R.string.composer_placeholder)) },
                 minLines = 5,
                 maxLines = 10,
                 enabled = !isPosting,

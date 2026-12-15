@@ -2,12 +2,15 @@ package com.rmc8.android.urara.ui.timeline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.StrongRef
+import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,7 +62,7 @@ data class PostUiModel(
     val images: List<PostImageUiModel>,
     val externalLink: ExternalLinkUiModel? = null,
     val quotedPost: QuotedPostUiModel? = null,
-    val relativeTime: String,
+    val relativeTime: UiText,
     val repostedBy: String?,
     val replyRootRef: StrongRef? = null,
     val replyCount: Int,
@@ -86,7 +89,7 @@ data class TimelineUiState(
     val isLoadingMore: Boolean = false,
     val isPosting: Boolean = false,
     val cursor: String? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )
 
 @HiltViewModel
@@ -158,7 +161,7 @@ class TimelineViewModel @Inject constructor(
                     isInitialLoading = false,
                     isRefreshing = false,
                     isLoadingMore = false,
-                    errorMessage = error.message ?: "タイムラインの取得に失敗しました",
+                    errorMessage = error.toUiText(R.string.error_timeline_load),
                 )
             }
         }
@@ -246,7 +249,7 @@ class TimelineViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isPosting = false,
-                        errorMessage = error.message ?: "投稿に失敗しました",
+                        errorMessage = error.toUiText(R.string.error_post_create),
                     )
                 }
             }
@@ -263,7 +266,7 @@ class TimelineViewModel @Inject constructor(
                 }
             }.onFailure { error ->
                 _uiState.update {
-                    it.copy(errorMessage = error.message ?: "投稿の削除に失敗しました")
+                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
                 }
             }
         }
@@ -419,17 +422,17 @@ private fun extractQuotedPost(embed: JsonObject?): QuotedPostUiModel? {
     )
 }
 
-private fun formatRelativeTime(isoTimestamp: String): String {
-    if (isoTimestamp.isBlank()) return ""
+private fun formatRelativeTime(isoTimestamp: String): UiText {
+    if (isoTimestamp.isBlank()) return UiText.Dynamic("")
     return runCatching {
         val created = Instant.parse(isoTimestamp)
         val duration = Duration.between(created, Instant.now())
         val minutes = duration.toMinutes()
         when {
-            minutes < 1 -> "今"
-            minutes < 60 -> "${minutes}分"
-            minutes < 60 * 24 -> "${duration.toHours()}時間"
-            else -> "${duration.toDays()}日"
+            minutes < 1 -> UiText.Resource(R.string.time_now)
+            minutes < 60 -> UiText.Resource(R.string.time_minutes, minutes)
+            minutes < 60 * 24 -> UiText.Resource(R.string.time_hours, duration.toHours())
+            else -> UiText.Resource(R.string.time_days, duration.toDays())
         }
-    }.getOrDefault("")
+    }.getOrDefault(UiText.Dynamic(""))
 }

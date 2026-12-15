@@ -41,7 +41,7 @@ class LoginScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("サインイン").performScrollTo().performClick()
-        composeRule.onNodeWithText("ハンドルとアプリパスワードを入力してください").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in").performScrollTo().performClick()
+        composeRule.onNodeWithText("Please enter your handle and App Password.").performScrollTo().assertIsDisplayed()
     }
 }

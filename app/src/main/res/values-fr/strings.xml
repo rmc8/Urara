@@ -1,0 +1,59 @@
+<resources>
+    <!-- Common -->
+    <string name="cd_back">Retour</string>
+    <string name="cd_close">Fermer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_delete">Supprimer</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Connectez-vous avec votre mot de passe d\'application Bluesky</string>
+    <string name="login_pds_label">Serveur (PDS)</string>
+    <string name="login_identifier_label">Identifiant ou e-mail</string>
+    <string name="login_app_password_label">Mot de passe d\'application</string>
+    <string name="cd_show_password">Afficher le mot de passe</string>
+    <string name="cd_hide_password">Masquer le mot de passe</string>
+    <string name="login_sign_in">Se connecter</string>
+    <string name="error_missing_credentials">Veuillez saisir votre identifiant et votre mot de passe d\'application.</string>
+    <string name="error_2fa_required">L\'authentification à deux facteurs est activée sur ce compte. Veuillez vous connecter avec un mot de passe d\'application.</string>
+    <string name="error_invalid_credentials">Identifiant ou mot de passe d\'application incorrect.</string>
+    <string name="error_network">Impossible de se connecter au serveur ou au réseau.</string>
+    <string name="error_login_failed">Échec de la connexion.</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">Se déconnecter</string>
+    <string name="cd_new_post">Nouvelle publication</string>
+    <string name="composer_title">Nouvelle publication</string>
+    <string name="composer_submit">Publier</string>
+    <string name="composer_placeholder">Quoi de neuf ?</string>
+    <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
+    <string name="error_post_create">Impossible de publier.</string>
+    <string name="error_post_delete">Impossible de supprimer la publication.</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">Reposté par %1$s</string>
+    <string name="cd_reply">Répondre</string>
+    <string name="cd_repost">Reposter</string>
+    <string name="cd_like">J\'aime</string>
+    <string name="cd_delete_post">Supprimer la publication</string>
+    <string name="delete_dialog_title">Supprimer la publication</string>
+    <string name="delete_dialog_message">Supprimer cette publication ? Cette action est irréversible.</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">Fil de discussion</string>
+    <string name="thread_reply_placeholder">Écrivez votre réponse…</string>
+    <string name="cd_send_reply">Envoyer la réponse</string>
+    <string name="error_thread_unavailable">Cette publication ne peut pas être affichée (supprimée ou restreinte).</string>
+    <string name="error_thread_load">Impossible de charger le fil de discussion.</string>
+    <string name="error_reply_send">Impossible d\'envoyer la réponse.</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">maintenant</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$d h</string>
+    <string name="time_days">%1$d j</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">Aucune session de connexion active trouvée.</string>
+    <string name="error_session_expired">Votre session a expiré. Veuillez vous reconnecter.</string>
+    <string name="error_http_status">Erreur réseau (%1$d)</string>
+</resources>

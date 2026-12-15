@@ -1,0 +1,59 @@
+<resources>
+    <!-- Common -->
+    <string name="cd_back">Voltar</string>
+    <string name="cd_close">Fechar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Excluir</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Entre com sua senha de app do Bluesky</string>
+    <string name="login_pds_label">Servidor (PDS)</string>
+    <string name="login_identifier_label">Handle ou e-mail</string>
+    <string name="login_app_password_label">Senha de app</string>
+    <string name="cd_show_password">Mostrar senha</string>
+    <string name="cd_hide_password">Ocultar senha</string>
+    <string name="login_sign_in">Entrar</string>
+    <string name="error_missing_credentials">Digite seu handle e senha de app.</string>
+    <string name="error_2fa_required">A autenticação em duas etapas está ativada nesta conta. Entre usando uma senha de app.</string>
+    <string name="error_invalid_credentials">Handle ou senha de app incorretos.</string>
+    <string name="error_network">Não foi possível conectar ao servidor ou à rede.</string>
+    <string name="error_login_failed">Falha ao entrar.</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">Sair</string>
+    <string name="cd_new_post">Nova publicação</string>
+    <string name="composer_title">Nova publicação</string>
+    <string name="composer_submit">Publicar</string>
+    <string name="composer_placeholder">O que está acontecendo?</string>
+    <string name="error_timeline_load">Falha ao carregar a timeline.</string>
+    <string name="error_post_create">Falha ao publicar.</string>
+    <string name="error_post_delete">Falha ao excluir a publicação.</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">Republicado por %1$s</string>
+    <string name="cd_reply">Responder</string>
+    <string name="cd_repost">Republicar</string>
+    <string name="cd_like">Curtir</string>
+    <string name="cd_delete_post">Excluir publicação</string>
+    <string name="delete_dialog_title">Excluir publicação</string>
+    <string name="delete_dialog_message">Excluir esta publicação? Esta ação não pode ser desfeita.</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">Tópico</string>
+    <string name="thread_reply_placeholder">Escreva sua resposta…</string>
+    <string name="cd_send_reply">Enviar resposta</string>
+    <string name="error_thread_unavailable">Esta publicação não pode ser exibida (excluída ou restrita).</string>
+    <string name="error_thread_load">Falha ao carregar o tópico.</string>
+    <string name="error_reply_send">Falha ao enviar a resposta.</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">agora</string>
+    <string name="time_minutes">%1$dmin</string>
+    <string name="time_hours">%1$dh</string>
+    <string name="time_days">%1$dd</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">Nenhuma sessão ativa encontrada.</string>
+    <string name="error_session_expired">Sua sessão expirou. Entre novamente.</string>
+    <string name="error_http_status">Erro de rede (%1$d)</string>
+</resources>

@@ -38,10 +38,17 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
+enum class AtProtoErrorReason {
+    NO_SESSION,
+    SESSION_EXPIRED,
+    HTTP_ERROR,
+}
+
 class AtProtoException(
     message: String,
     val errorCode: String? = null,
     val statusCode: Int? = null,
+    val reason: AtProtoErrorReason? = null,
 ) : Exception(message)
 
 @Singleton
@@ -194,7 +201,10 @@ class AtProtoClient @Inject constructor(
         crossinline block: suspend (UserSession) -> HttpResponse,
     ): T {
         val current = sessionStore.getSession()
-            ?: throw AtProtoException("ログインセッションが見つかりません")
+            ?: throw AtProtoException(
+                message = "No active login session found.",
+                reason = AtProtoErrorReason.NO_SESSION,
+            )
 
         var response = block(current)
         if (response.status == HttpStatusCode.Unauthorized) {
@@ -207,7 +217,10 @@ class AtProtoClient @Inject constructor(
     private suspend fun refreshSession(expiredAccessJwt: String): UserSession {
         return refreshMutex.withLock {
             val latest = sessionStore.getSession()
-                ?: throw AtProtoException("ログインセッションが見つかりません")
+                ?: throw AtProtoException(
+                    message = "No active login session found.",
+                    reason = AtProtoErrorReason.NO_SESSION,
+                )
 
             // 別コルーチンがすでにリフレッシュ済みなら再発行しない
             if (latest.accessJwt != expiredAccessJwt) {
@@ -220,8 +233,9 @@ class AtProtoClient @Inject constructor(
             if (!response.status.isSuccess()) {
                 sessionStore.clear()
                 throw AtProtoException(
-                    message = "セッションの有効期限が切れました。再ログインしてください。",
+                    message = "Your session has expired. Please sign in again.",
                     statusCode = response.status.value,
+                    reason = AtProtoErrorReason.SESSION_EXPIRED,
                 )
             }
             val refreshed: SessionResponse = response.body()
@@ -249,11 +263,12 @@ class AtProtoClient @Inject constructor(
         val apiError = runCatching {
             json.decodeFromString<AtProtoErrorResponse>(rawBody)
         }.getOrNull()
-        val msg = apiError?.message ?: apiError?.error ?: "通信エラー (${response.status.value})"
+        val apiMessage = apiError?.message ?: apiError?.error
         throw AtProtoException(
-            message = msg,
+            message = apiMessage ?: "Network error (${response.status.value})",
             errorCode = apiError?.error,
             statusCode = response.status.value,
+            reason = if (apiMessage == null) AtProtoErrorReason.HTTP_ERROR else null,
         )
     }
 

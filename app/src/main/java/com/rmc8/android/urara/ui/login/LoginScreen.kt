@@ -41,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import com.rmc8.android.urara.ui.util.asString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -70,19 +72,19 @@ fun LoginScreen(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_urara_logo),
-                contentDescription = "Urara",
+                contentDescription = stringResource(R.string.app_name),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(56.dp),
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Urara",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Bluesky のアプリパスワードでサインイン",
+                text = stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -91,7 +93,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.serviceUrl,
                 onValueChange = viewModel::onServiceUrlChange,
-                label = { Text("サーバー (PDS)") },
+                label = { Text(stringResource(R.string.login_pds_label)) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Outlined.Dns, contentDescription = null)
                 },
@@ -109,8 +111,8 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.identifier,
                 onValueChange = viewModel::onIdentifierChange,
-                label = { Text("ハンドルまたはメール") },
-                placeholder = { Text("user.bsky.social") },
+                label = { Text(stringResource(R.string.login_identifier_label)) },
+                placeholder = { Text(stringResource(R.string.login_identifier_placeholder)) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Outlined.AlternateEmail, contentDescription = null)
                 },
@@ -134,7 +136,7 @@ fun LoginScreen(
 
             OutlinedSecureTextField(
                 state = passwordState,
-                label = { Text("アプリパスワード") },
+                label = { Text(stringResource(R.string.login_app_password_label)) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Outlined.Lock, contentDescription = null)
                 },
@@ -153,7 +155,11 @@ fun LoginScreen(
                             } else {
                                 Icons.Filled.VisibilityOff
                             },
-                            contentDescription = if (passwordHidden) "パスワードを表示" else "パスワードを隠す",
+                            contentDescription = if (passwordHidden) {
+                                stringResource(R.string.cd_show_password)
+                            } else {
+                                stringResource(R.string.cd_hide_password)
+                            },
                         )
                     }
                 },
@@ -165,7 +171,8 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (uiState.errorMessage != null) {
+            val errorMessage = uiState.errorMessage
+            if (errorMessage != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
@@ -173,7 +180,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = uiState.errorMessage.orEmpty(),
+                        text = errorMessage.asString(),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -199,7 +206,7 @@ fun LoginScreen(
                     )
                 } else {
                     Text(
-                        text = "サインイン",
+                        text = stringResource(R.string.login_sign_in),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )

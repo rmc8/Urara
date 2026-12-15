@@ -3,8 +3,15 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -30,8 +37,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit and Compose UI tests
-        run: ./gradlew testDebugUnitTest --no-daemon
-
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Run unit tests (and build APK on main)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ./gradlew testDebugUnitTest --no-daemon
+          else
+            ./gradlew testDebugUnitTest assembleDebug --no-daemon
+          fi

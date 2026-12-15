@@ -1,0 +1,59 @@
+<resources>
+    <!-- Common -->
+    <string name="cd_back">戻る</string>
+    <string name="cd_close">閉じる</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_delete">削除</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Bluesky のアプリパスワードでサインイン</string>
+    <string name="login_pds_label">サーバー (PDS)</string>
+    <string name="login_identifier_label">ハンドルまたはメール</string>
+    <string name="login_app_password_label">アプリパスワード</string>
+    <string name="cd_show_password">パスワードを表示</string>
+    <string name="cd_hide_password">パスワードを隠す</string>
+    <string name="login_sign_in">サインイン</string>
+    <string name="error_missing_credentials">ハンドルとアプリパスワードを入力してください</string>
+    <string name="error_2fa_required">2FA が有効なアカウントです。アプリパスワードを使用してサインインしてください。</string>
+    <string name="error_invalid_credentials">ハンドルまたはアプリパスワードが正しくありません</string>
+    <string name="error_network">サーバーまたはネットワークに接続できませんでした</string>
+    <string name="error_login_failed">ログインに失敗しました</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">サインアウト</string>
+    <string name="cd_new_post">新規投稿</string>
+    <string name="composer_title">新規投稿</string>
+    <string name="composer_submit">投稿</string>
+    <string name="composer_placeholder">いまどうしてる？</string>
+    <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
+    <string name="error_post_create">投稿に失敗しました</string>
+    <string name="error_post_delete">投稿の削除に失敗しました</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">%1$s がリポスト</string>
+    <string name="cd_reply">返信</string>
+    <string name="cd_repost">リポスト</string>
+    <string name="cd_like">いいね</string>
+    <string name="cd_delete_post">投稿を削除</string>
+    <string name="delete_dialog_title">投稿を削除</string>
+    <string name="delete_dialog_message">この投稿を削除しますか？この操作は取り消せません。</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">スレッド</string>
+    <string name="thread_reply_placeholder">返信を入力…</string>
+    <string name="cd_send_reply">返信を送信</string>
+    <string name="error_thread_unavailable">この投稿は表示できません（削除または制限されています）</string>
+    <string name="error_thread_load">スレッドの取得に失敗しました</string>
+    <string name="error_reply_send">返信の送信に失敗しました</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">今</string>
+    <string name="time_minutes">%1$d分</string>
+    <string name="time_hours">%1$d時間</string>
+    <string name="time_days">%1$d日</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">ログインセッションが見つかりません</string>
+    <string name="error_session_expired">セッションの有効期限が切れました。再ログインしてください。</string>
+    <string name="error_http_status">通信エラー (%1$d)</string>
+</resources>
