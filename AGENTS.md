@@ -21,7 +21,7 @@
 
 ## Key Conventions
 - Use GitHub Flow: create short-lived branches from `main` and merge via pull requests.
-- After changes, run `./gradlew testDebugUnitTest lintDebug`; CI also builds debug and release APKs.
+- After changes, run `./gradlew testDebugUnitTest lintDebug`; PR CI also runs `assembleDebug`, and `main` CI also runs `assembleRelease`.
 - Keep data boundaries testable via interfaces and fakes. ViewModel and API tests use Ktor `MockEngine`, `FakeSessionStore`, and `MainDispatcherRule`.
 - Preserve `Mutex`-guarded token refresh and `didDoc` PDS URL resolution.
 - Persist sessions through `SessionCipher` (Android Keystore AES-GCM); never store JWTs or DPoP keys as plaintext. Keep the `enc:v1:` legacy-plaintext read fallback.

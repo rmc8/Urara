@@ -37,5 +37,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests, lint, and build APKs
+      - name: Run PR checks
+        if: github.event_name == 'pull_request'
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
+
+      - name: Run full checks
+        if: github.event_name != 'pull_request'
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon

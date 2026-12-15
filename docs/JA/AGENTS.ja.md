@@ -21,7 +21,7 @@
 
 ## 規約
 - 開発はGitHub Flowで行い、`main`から作業ブランチを切ってPR経由でマージしてください。
-- 変更後は`./gradlew testDebugUnitTest lintDebug`を実行してください。CIではデバッグ・リリースAPKもビルドします。
+- 変更後は`./gradlew testDebugUnitTest lintDebug`を実行してください。PRのCIでは`assembleDebug`、`main`のCIでは`assembleRelease`も実行します。
 - データ境界はインターフェースとFakeでテスト可能に保ってください。ViewModel・APIのテストはKtorの`MockEngine`、`FakeSessionStore`、`MainDispatcherRule`を使います。
 - `Mutex`によるトークン更新の直列化と`didDoc`からのPDS URL解決を維持してください。
 - セッションは`SessionCipher`（Android KeystoreのAES-GCM）経由で保存し、JWTやDPoP鍵を平文保存しないでください。`enc:v1:`の旧平文読み込みフォールバックは維持してください。
