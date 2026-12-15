@@ -40,6 +40,13 @@
     <string name="composer_link_text_title">Texto do link</string>
     <string name="composer_link_text_label">Texto de exibição</string>
     <string name="composer_link_text_insert">Inserir</string>
+    <string name="composer_lang_title">Idioma da publicação</string>
+    <string name="composer_reply_control_title">Quem pode responder</string>
+    <string name="reply_control_everyone">Qualquer pessoa</string>
+    <string name="reply_control_following">Quem você segue</string>
+    <string name="reply_control_followers">Seus seguidores</string>
+    <string name="reply_control_mentioned">Usuários mencionados</string>
+    <string name="reply_control_nobody">Ninguém</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

@@ -40,6 +40,13 @@
     <string name="composer_link_text_title">링크 텍스트</string>
     <string name="composer_link_text_label">표시 텍스트</string>
     <string name="composer_link_text_insert">삽입</string>
+    <string name="composer_lang_title">게시물 언어</string>
+    <string name="composer_reply_control_title">답글 허용 대상</string>
+    <string name="reply_control_everyone">모든 사용자</string>
+    <string name="reply_control_following">내가 팔로우하는 사용자</string>
+    <string name="reply_control_followers">내 팔로워</string>
+    <string name="reply_control_mentioned">언급된 사용자</string>
+    <string name="reply_control_nobody">허용 안 함</string>
     <string name="error_timeline_load">타임라인을 불러오지 못했습니다.</string>
     <string name="error_post_create">게시에 실패했습니다.</string>
     <string name="error_post_delete">게시물을 삭제하지 못했습니다.</string>

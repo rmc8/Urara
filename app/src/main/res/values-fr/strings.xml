@@ -40,6 +40,13 @@
     <string name="composer_link_text_title">Texte du lien</string>
     <string name="composer_link_text_label">Texte affiché</string>
     <string name="composer_link_text_insert">Insérer</string>
+    <string name="composer_lang_title">Langue de la publication</string>
+    <string name="composer_reply_control_title">Qui peut répondre</string>
+    <string name="reply_control_everyone">Tout le monde</string>
+    <string name="reply_control_following">Personnes suivies</string>
+    <string name="reply_control_followers">Vos abonnés</string>
+    <string name="reply_control_mentioned">Comptes mentionnés</string>
+    <string name="reply_control_nobody">Personne</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

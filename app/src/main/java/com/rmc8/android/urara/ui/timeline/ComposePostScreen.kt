@@ -27,11 +27,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -80,12 +84,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,7 +112,15 @@ fun ComposePostScreen(
     var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
     var altEditIndex by remember { mutableStateOf<Int?>(null) }
     var showLinkTextDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showReplyControlDialog by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedLang by remember {
+        mutableStateOf(
+            Locale.getDefault().language.takeIf { it in SUPPORTED_POST_LANGUAGES.map { l -> l.first } } ?: "en",
+        )
+    }
+    var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
 
@@ -197,6 +211,8 @@ fun ComposePostScreen(
                                     customLinks = customLinks,
                                     images = attachedImages,
                                     linkCard = linkCard,
+                                    langs = listOf(selectedLang),
+                                    replyRestriction = replyRestriction,
                                     context = context,
                                     onSuccess = onBackClick,
                                 )
@@ -236,6 +252,44 @@ fun ComposePostScreen(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AssistChip(
+                            onClick = { showReplyControlDialog = true },
+                            enabled = !uiState.isPosting,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(replyRestriction.labelResId()),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                        AssistChip(
+                            onClick = { showLanguageDialog = true },
+                            enabled = !uiState.isPosting,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = { Text(selectedLang.uppercase()) },
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -497,6 +551,28 @@ fun ComposePostScreen(
         )
     }
 
+    if (showLanguageDialog) {
+        PostLanguageDialog(
+            selectedLang = selectedLang,
+            onDismiss = { showLanguageDialog = false },
+            onSelect = { lang ->
+                selectedLang = lang
+                showLanguageDialog = false
+            },
+        )
+    }
+
+    if (showReplyControlDialog) {
+        ReplyRestrictionDialog(
+            selected = replyRestriction,
+            onDismiss = { showReplyControlDialog = false },
+            onSelect = { restriction ->
+                replyRestriction = restriction
+                showReplyControlDialog = false
+            },
+        )
+    }
+
     val targetAltIndex = altEditIndex
     if (targetAltIndex != null && targetAltIndex in attachedImages.indices) {
         AltTextDialog(
@@ -698,6 +774,102 @@ private fun AltTextDialog(
             }
         },
         dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private val SUPPORTED_POST_LANGUAGES = listOf(
+    "ja" to "日本語 (ja)",
+    "en" to "English (en)",
+    "pt" to "Português (pt)",
+    "es" to "Español (es)",
+    "de" to "Deutsch (de)",
+    "fr" to "Français (fr)",
+    "ko" to "한국어 (ko)",
+)
+
+private fun ReplyRestriction.labelResId(): Int = when (this) {
+    ReplyRestriction.EVERYONE -> R.string.reply_control_everyone
+    ReplyRestriction.FOLLOWING -> R.string.reply_control_following
+    ReplyRestriction.FOLLOWERS -> R.string.reply_control_followers
+    ReplyRestriction.MENTIONED -> R.string.reply_control_mentioned
+    ReplyRestriction.NOBODY -> R.string.reply_control_nobody
+}
+
+@Composable
+private fun PostLanguageDialog(
+    selectedLang: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_lang_title)) },
+        text = {
+            Column {
+                SUPPORTED_POST_LANGUAGES.forEach { (code, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(code) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = code == selectedLang,
+                            onClick = { onSelect(code) },
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ReplyRestrictionDialog(
+    selected: ReplyRestriction,
+    onDismiss: () -> Unit,
+    onSelect: (ReplyRestriction) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_reply_control_title)) },
+        text = {
+            Column {
+                ReplyRestriction.entries.forEach { option ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(option) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = option == selected,
+                            onClick = { onSelect(option) },
+                        )
+                        Text(
+                            text = stringResource(option.labelResId()),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_cancel))
             }

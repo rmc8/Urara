@@ -114,6 +114,7 @@ data class ViewerState(
 data class CreateRecordRequest(
     val repo: String,
     val collection: String,
+    val rkey: String? = null,
     val record: JsonObject,
 )
 
@@ -164,7 +165,16 @@ data class NewPostRecord(
     val facets: List<Facet>? = null,
     val reply: ReplyRef? = null,
     val embed: JsonObject? = null,
+    val langs: List<String>? = null,
 )
+
+enum class ReplyRestriction {
+    EVERYONE,
+    FOLLOWING,
+    FOLLOWERS,
+    MENTIONED,
+    NOBODY,
+}
 
 @Serializable
 data class ResolveHandleResponse(

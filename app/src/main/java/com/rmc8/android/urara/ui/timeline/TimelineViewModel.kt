@@ -11,6 +11,7 @@ import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
+import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
@@ -284,6 +285,8 @@ class TimelineViewModel @Inject constructor(
         customLinks: List<CustomLinkSpan> = emptyList(),
         images: List<AttachedImageDraft> = emptyList(),
         linkCard: LinkCardDraft? = null,
+        langs: List<String> = emptyList(),
+        replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
         context: Context? = null,
         onSuccess: () -> Unit,
     ) {
@@ -315,11 +318,18 @@ class TimelineViewModel @Inject constructor(
                     )
                     else -> null
                 }
-                atProtoClient.createPost(
+                val created = atProtoClient.createPost(
                     text = trimmed,
                     facets = facets,
                     embed = embed,
+                    langs = langs,
                 )
+                if (replyRestriction != ReplyRestriction.EVERYONE) {
+                    atProtoClient.createThreadgate(
+                        postUri = created.uri,
+                        restriction = replyRestriction,
+                    )
+                }
             }.onSuccess {
                 _uiState.update { it.copy(isPosting = false) }
                 onSuccess()

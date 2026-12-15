@@ -40,6 +40,13 @@
     <string name="composer_link_text_title">Link-Text</string>
     <string name="composer_link_text_label">Anzeigetext</string>
     <string name="composer_link_text_insert">Einfügen</string>
+    <string name="composer_lang_title">Beitragssprache</string>
+    <string name="composer_reply_control_title">Wer antworten darf</string>
+    <string name="reply_control_everyone">Jeder</string>
+    <string name="reply_control_following">Konten, denen du folgst</string>
+    <string name="reply_control_followers">Deine Follower</string>
+    <string name="reply_control_mentioned">Erwähnte Nutzer</string>
+    <string name="reply_control_nobody">Niemand</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>

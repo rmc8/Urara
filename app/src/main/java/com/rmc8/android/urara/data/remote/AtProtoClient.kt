@@ -14,6 +14,7 @@ import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ReplyRef
+import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
 import com.rmc8.android.urara.data.remote.model.SessionResponse
@@ -39,6 +40,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
@@ -163,6 +167,7 @@ class AtProtoClient @Inject constructor(
         facets: List<Facet> = emptyList(),
         reply: ReplyRef? = null,
         embed: JsonObject? = null,
+        langs: List<String> = emptyList(),
     ): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             NewPostRecord(
@@ -171,6 +176,7 @@ class AtProtoClient @Inject constructor(
                 facets = facets.takeIf { it.isNotEmpty() },
                 reply = reply,
                 embed = embed,
+                langs = langs.takeIf { it.isNotEmpty() },
             ),
         ).jsonObject
 
@@ -182,6 +188,48 @@ class AtProtoClient @Inject constructor(
                     CreateRecordRequest(
                         repo = session.did,
                         collection = "app.bsky.feed.post",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun createThreadgate(
+        postUri: String,
+        restriction: ReplyRestriction,
+    ) {
+        if (restriction == ReplyRestriction.EVERYONE) return
+        val allowRules = buildJsonArray {
+            when (restriction) {
+                ReplyRestriction.FOLLOWING -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followingRule"))
+                })
+                ReplyRestriction.FOLLOWERS -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followerRule"))
+                })
+                ReplyRestriction.MENTIONED -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#mentionRule"))
+                })
+                ReplyRestriction.NOBODY, ReplyRestriction.EVERYONE -> Unit
+            }
+        }
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.feed.threadgate"))
+            put("post", JsonPrimitive(postUri))
+            put("allow", allowRules)
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        val rkey = postUri.substringAfterLast('/')
+        executeAuthorized<CreateRecordResponse> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.threadgate",
+                        rkey = rkey,
                         record = record,
                     ),
                 )

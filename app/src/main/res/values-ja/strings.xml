@@ -40,6 +40,13 @@
     <string name="composer_link_text_title">リンクテキスト</string>
     <string name="composer_link_text_label">表示テキスト</string>
     <string name="composer_link_text_insert">挿入</string>
+    <string name="composer_lang_title">投稿の言語</string>
+    <string name="composer_reply_control_title">返信できるユーザー</string>
+    <string name="reply_control_everyone">全員</string>
+    <string name="reply_control_following">フォロー中のユーザー</string>
+    <string name="reply_control_followers">フォロワー</string>
+    <string name="reply_control_mentioned">メンションしたユーザー</string>
+    <string name="reply_control_nobody">返信不可</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>
