@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -348,15 +347,7 @@ fun ComposePostScreen(
                                 contentDescription = stringResource(R.string.cd_attach_link),
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { (textValue.text.length / 300f).coerceIn(0f, 1f) },
-                            modifier = Modifier.weight(1f),
-                            color = if (remaining <= 20) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                        )
+                        Spacer(modifier = Modifier.weight(1f))
                         Text(
                             text = "$remaining",
                             style = MaterialTheme.typography.labelMedium,
@@ -365,7 +356,19 @@ fun ComposePostScreen(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                        CircularProgressIndicator(
+                            progress = { (textValue.text.length / 300f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(22.dp),
+                            strokeWidth = 2.5.dp,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (remaining <= 20) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
                         )
                     }
                 }
