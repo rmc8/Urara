@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -136,144 +140,19 @@ fun ProfileScreen(
     }
 
     Scaffold(
-        topBar = {
-            Column {
-                TopAppBar(
-                    expandedHeight = 48.dp,
-                    title = {
-                        Text(
-                            text = uiState.profile?.displayName?.takeIf { it.isNotBlank() }
-                                ?: uiState.profile?.handle?.let { "@$it" }
-                                ?: stringResource(R.string.nav_profile),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = {
-                        if (showBackButton) {
-                            IconButton(onClick = onBackClick) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.cd_back),
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        val activeProfile = uiState.profile
-                        if (activeProfile != null) {
-                            Box {
-                                IconButton(onClick = { showOverflowMenu = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = stringResource(R.string.cd_more_options),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showOverflowMenu,
-                                    onDismissRequest = { showOverflowMenu = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_share)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            val shareUrl = "https://bsky.app/profile/${activeProfile.handle}"
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, shareUrl)
-                                            }
-                                            context.startActivity(Intent.createChooser(intent, null))
-                                        },
-                                    )
-                                    if (uiState.isOwnProfile) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.profile_edit)) },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                showEditProfileDialog = true
-                                            },
-                                        )
-                                    } else {
-                                        val isMuted = activeProfile.viewer?.muted == true
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    stringResource(
-                                                        if (isMuted) R.string.profile_unmute else R.string.profile_mute,
-                                                    ),
-                                                )
-                                            },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                viewModel.toggleMute()
-                                            },
-                                        )
-                                        val isBlocked = activeProfile.viewer?.blocking != null
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    stringResource(
-                                                        if (isBlocked) R.string.profile_unblock else R.string.profile_block,
-                                                    ),
-                                                )
-                                            },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                viewModel.toggleBlock()
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.profile_add_to_list)) },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                viewModel.notifyComingSoon()
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.profile_add_to_starter_pack)) },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                viewModel.notifyComingSoon()
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.profile_report)) },
-                                            onClick = {
-                                                showOverflowMenu = false
-                                                viewModel.notifyComingSoon()
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (!showBackButton && uiState.isOwnProfile) {
-                            IconButton(onClick = viewModel::logout) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                                    contentDescription = stringResource(R.string.cd_sign_out),
-                                )
-                            }
-                        }
-                    },
-                )
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-            }
-        },
+        contentWindowInsets = WindowInsets(0.dp),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = viewModel::refresh,
+    ) { _ ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
+            PullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
             if (uiState.isInitialLoading && uiState.profile == null) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -432,6 +311,149 @@ fun ProfileScreen(
                 }
             }
         }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showBackButton) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(36.dp))
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val activeProfile = uiState.profile
+                    if (activeProfile != null) {
+                        Box {
+                            IconButton(
+                                onClick = { showOverflowMenu = true },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.cd_more_options),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showOverflowMenu,
+                                onDismissRequest = { showOverflowMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.profile_share)) },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        val shareUrl = "https://bsky.app/profile/${activeProfile.handle}"
+                                        val intent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                        }
+                                        context.startActivity(Intent.createChooser(intent, null))
+                                    },
+                                )
+                                if (uiState.isOwnProfile) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_edit)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showEditProfileDialog = true
+                                        },
+                                    )
+                                } else {
+                                    val isMuted = activeProfile.viewer?.muted == true
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(
+                                                    if (isMuted) R.string.profile_unmute else R.string.profile_mute,
+                                                ),
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.toggleMute()
+                                        },
+                                    )
+                                    val isBlocked = activeProfile.viewer?.blocking != null
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(
+                                                    if (isBlocked) R.string.profile_unblock else R.string.profile_block,
+                                                ),
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.toggleBlock()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_add_to_list)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.notifyComingSoon()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_add_to_starter_pack)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.notifyComingSoon()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_report)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.notifyComingSoon()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (!showBackButton && uiState.isOwnProfile) {
+                        IconButton(
+                            onClick = viewModel::logout,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = stringResource(R.string.cd_sign_out),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     val viewer = imageViewerState
@@ -480,11 +502,12 @@ private fun ProfileHeader(
     onLinkClick: (String) -> Unit,
     onMentionClick: (String) -> Unit,
 ) {
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .height(statusBarTop + 120.dp)
                 .background(MaterialTheme.colorScheme.primaryContainer),
         ) {
             if (!profile.banner.isNullOrBlank()) {
