@@ -282,7 +282,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: 'Last updated: 2026-12-15',
     s1Title: '1. Data Collection & Storage',
     s1Body:
-      'Urara is an open-source (GPLv3) Bluesky / AT Protocol client. Authentication tokens and DPoP keys are encrypted locally using Android Keystore (AES-GCM) and are never sent to or collected by developer-operated servers.',
+      'Urara is an open-source (GPLv3) Bluesky / AT Protocol client. Authentication tokens and DPoP keys are encrypted locally using Android Keystore (AES-GCM) and are never sent to or collected by developer-operated servers. You can remove all locally stored session data at any time by signing out or uninstalling the app.',
     s2Title: '2. Third-Party Services',
     s2Body:
       'The app communicates directly with your chosen AT Protocol PDS and Bluesky AppView. Optional in-app tips are processed securely via Google Play Billing.',
@@ -294,7 +294,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: '最終更新日: 2026-12-15',
     s1Title: '1. 収集する情報と保存場所',
     s1Body:
-      'Uraraはオープンソース（GPLv3）のBluesky / AT Protocolクライアントです。認証トークンやセッション情報は端末内のAndroid Keystore（AES-GCM）で暗号化して保存され、開発者の外部サーバーへ送信・収集されることはありません。',
+      'Uraraはオープンソース（GPLv3）のBluesky / AT Protocolクライアントです。認証トークンやセッション情報は端末内のAndroid Keystore（AES-GCM）で暗号化して保存され、開発者の外部サーバーへ送信・収集されることはありません。端末内のローカルデータは、アプリ内のサインアウトまたはアンインストールによりいつでも削除できます。',
     s2Title: '2. 外部通信先',
     s2Body:
       '本アプリは、ユーザーが選択したAT Protocol PDSおよびBluesky AppViewとのみ直接通信します。また、アプリ内課金（開発者支援・投げ銭）にはGoogle Play Billingを使用します。',
@@ -306,7 +306,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: 'Zuletzt aktualisiert: 2026-12-15',
     s1Title: '1. Datenerfassung & Speicherung',
     s1Body:
-      'Urara ist ein Open-Source-Client (GPLv3). Authentifizierungs-Token werden lokal per Android Keystore (AES-GCM) verschlüsselt gespeichert und niemals an Entwickler-Server gesendet.',
+      'Urara ist ein Open-Source-Client (GPLv3). Authentifizierungs-Token werden lokal per Android Keystore (AES-GCM) verschlüsselt gespeichert und niemals an Entwickler-Server gesendet. Lokale Daten können jederzeit durch Abmelden oder Deinstallieren gelöscht werden.',
     s2Title: '2. Drittanbieter',
     s2Body:
       'Die App kommuniziert direkt mit deinem gewählten AT Protocol PDS und Bluesky AppView. Optionale Trinkgelder werden über Google Play Billing abgewickelt.',
@@ -318,7 +318,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: 'Última actualización: 2026-12-15',
     s1Title: '1. Recopilación y almacenamiento',
     s1Body:
-      'Urara es un cliente de código abierto (GPLv3). Los tokens se cifran localmente con Android Keystore (AES-GCM) y nunca se envían a servidores del desarrollador.',
+      'Urara es un cliente de código abierto (GPLv3). Los tokens se cifran localmente con Android Keystore (AES-GCM) y nunca se envían a servidores del desarrollador. Puedes eliminar los datos locales en cualquier momento cerrando sesión o desinstalando la app.',
     s2Title: '2. Servicios de terceros',
     s2Body:
       'La aplicación se comunica directamente con tu PDS de AT Protocol y Bluesky AppView. Las propinas opcionales se procesan mediante Google Play Billing.',
@@ -330,7 +330,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: 'Dernière mise à jour : 2026-12-15',
     s1Title: '1. Collecte et stockage des données',
     s1Body:
-      'Urara est un client open-source (GPLv3). Les jetons d’authentification sont chiffrés localement via Android Keystore (AES-GCM) et ne sont jamais envoyés aux serveurs du développeur.',
+      'Urara est un client open-source (GPLv3). Les jetons d’authentification sont chiffrés localement via Android Keystore (AES-GCM) et ne sont jamais envoyés aux serveurs du développeur. Vous pouvez supprimer les données locales à tout moment en vous déconnectant ou en désinstallant l’application.',
     s2Title: '2. Services tiers',
     s2Body:
       'L’application communique directement avec votre PDS AT Protocol et Bluesky AppView. Les pourboires optionnels passent par Google Play Billing.',
@@ -342,7 +342,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: '최종 업데이트: 2026-12-15',
     s1Title: '1. 정보 수집 및 저장',
     s1Body:
-      'Urara는 오픈소스(GPLv3) Bluesky / AT Protocol 클라이언트입니다. 인증 토큰은 기기 내 Android Keystore(AES-GCM)로 암호화되어 저장되며 개발자 서버로 전송되지 않습니다.',
+      'Urara는 오픈소스(GPLv3) Bluesky / AT Protocol 클라이언트입니다. 인증 토큰은 기기 내 Android Keystore(AES-GCM)로 암호화되어 저장되며 개발자 서버로 전송되지 않습니다. 기기 내 로컬 데이터는 로그아웃하거나 앱을 삭제하여 언제든 삭제할 수 있습니다.',
     s2Title: '2. 외부 서비스',
     s2Body:
       '앱은 사용자가 선택한 AT Protocol PDS 및 Bluesky AppView와만 직접 통신합니다. 선택적 후원 결제는 Google Play Billing으로 처리됩니다.',
@@ -354,7 +354,7 @@ export const PRIVACY_COPY: Record<Locale, PrivacyCopy> = {
     updated: 'Última atualização: 2026-12-15',
     s1Title: '1. Coleta e armazenamento',
     s1Body:
-      'Urara é um cliente open-source (GPLv3). Os tokens são criptografados localmente com Android Keystore (AES-GCM) e nunca são enviados a servidores do desenvolvedor.',
+      'Urara é um cliente open-source (GPLv3). Os tokens são criptografados localmente com Android Keystore (AES-GCM) e nunca são enviados a servidores do desenvolvedor. Você pode remover os dados locais a qualquer momento saindo da conta ou desinstalando o app.',
     s2Title: '2. Serviços de terceiros',
     s2Body:
       'O aplicativo se comunica diretamente com o seu PDS AT Protocol e Bluesky AppView. Gorjetas opcionais são processadas via Google Play Billing.',
