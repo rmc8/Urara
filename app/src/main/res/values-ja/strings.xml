@@ -211,6 +211,22 @@
     <string name="error_no_session">ログインセッションが見つかりません</string>
     <string name="error_session_expired">セッションの有効期限が切れました。再ログインしてください。</string>
     <string name="error_http_status">通信エラー (%1$d)</string>
+    <string name="moderation_tab_mutes">ミュート</string>
+    <string name="moderation_tab_blocks">ブロック</string>
+    <string name="moderation_tab_words">ミュートワード</string>
+    <string name="moderation_empty_mutes">ミュート中のアカウントはありません</string>
+    <string name="moderation_empty_blocks">ブロック中のアカウントはありません</string>
+    <string name="moderation_empty_words">ミュートワードはありません</string>
+    <string name="moderation_unmute">解除</string>
+    <string name="moderation_unblock">解除</string>
+    <string name="moderation_add_word_label">ミュートするワード・タグ</string>
+    <string name="moderation_remove_word">ミュートワードを削除</string>
+    <string name="error_moderation_load">モデレーション設定の読み込みに失敗しました</string>
+    <string name="error_moderation_action">モデレーション設定の更新に失敗しました</string>
+    <string name="language_open_system_settings">システム言語設定を開く</string>
+    <string name="settings_auth_method">認証方式</string>
+    <string name="settings_app_version">アプリバージョン</string>
+    <string name="settings_privacy_policy">プライバシーポリシー</string>
     <string name="post_menu_copy_text">テキストをコピー</string>
     <string name="post_menu_share">投稿を共有</string>
 </resources>

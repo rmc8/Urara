@@ -211,6 +211,22 @@
     <string name="error_no_session">Nenhuma sessão ativa encontrada.</string>
     <string name="error_session_expired">Sua sessão expirou. Entre novamente.</string>
     <string name="error_http_status">Erro de rede (%1$d)</string>
+    <string name="moderation_tab_mutes">Silenciados</string>
+    <string name="moderation_tab_blocks">Bloqueados</string>
+    <string name="moderation_tab_words">Palavras</string>
+    <string name="moderation_empty_mutes">Nenhuma conta silenciada</string>
+    <string name="moderation_empty_blocks">Nenhuma conta bloqueada</string>
+    <string name="moderation_empty_words">Nenhuma palavra silenciada</string>
+    <string name="moderation_unmute">Reativar</string>
+    <string name="moderation_unblock">Desbloquear</string>
+    <string name="moderation_add_word_label">Adicionar palavra ou tag</string>
+    <string name="moderation_remove_word">Remover palavra</string>
+    <string name="error_moderation_load">Falha ao carregar moderação</string>
+    <string name="error_moderation_action">Falha ao atualizar moderação</string>
+    <string name="language_open_system_settings">Abrir configurações de idioma</string>
+    <string name="settings_auth_method">Autenticação</string>
+    <string name="settings_app_version">Versão do app</string>
+    <string name="settings_privacy_policy">Política de privacidade</string>
     <string name="post_menu_copy_text">Copiar texto</string>
     <string name="post_menu_share">Compartilhar publicação</string>
 </resources>
