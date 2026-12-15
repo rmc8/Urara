@@ -122,17 +122,21 @@ class ModerationViewModel @Inject constructor(
     fun removeMutedWord(idOrValue: String) {
         val previous = _uiState.value.mutedWords
         _uiState.update {
-            it.copy(mutedWords = it.mutedWords.filterNot { w -> w.id == idOrValue || w.value == idOrValue })
+            it.copy(
+                mutedWords = it.mutedWords.filterNot { w -> w.id == idOrValue || w.value == idOrValue },
+                isUpdatingWord = true,
+            )
         }
         viewModelScope.launch {
             runCatching { atProtoClient.removeMutedWord(idOrValue) }
                 .onSuccess { updated ->
-                    _uiState.update { it.copy(mutedWords = updated) }
+                    _uiState.update { it.copy(mutedWords = updated, isUpdatingWord = false) }
                 }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(
                             mutedWords = previous,
+                            isUpdatingWord = false,
                             errorMessage = error.toUiText(R.string.error_moderation_action),
                         )
                     }

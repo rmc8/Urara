@@ -227,4 +227,6 @@
     <string name="settings_auth_method">인증 방식</string>
     <string name="settings_app_version">앱 버전</string>
     <string name="settings_privacy_policy">개인정보처리방침</string>
+    <string name="post_menu_copy_text">텍스트 복사</string>
+    <string name="post_menu_share">게시물 공유</string>
 </resources>

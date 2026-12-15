@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -38,7 +40,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -87,6 +91,30 @@ fun TimelineScreen(
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val tabCount = 1 + uiState.feeds.size
+    val initialVirtualPage = remember(tabCount) {
+        if (tabCount <= 1) 0 else (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % tabCount)
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialVirtualPage,
+        pageCount = { if (tabCount > 1) Int.MAX_VALUE else 1 },
+    )
+
+    LaunchedEffect(tabCount) {
+        if (tabCount > 1 && pagerState.currentPage < tabCount) {
+            val mid = (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % tabCount)
+            pagerState.scrollToPage(mid)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage, uiState.feeds) {
+        if (tabCount <= 1) return@LaunchedEffect
+        val realIndex = ((pagerState.settledPage % tabCount) + tabCount) % tabCount
+        val targetUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
+        viewModel.selectFeed(targetUri)
+    }
 
     val shouldLoadMore by remember(listState) {
         derivedStateOf {
@@ -150,11 +178,19 @@ fun TimelineScreen(
                     scrollBehavior = scrollBehavior,
                 )
                 if (uiState.feeds.isNotEmpty()) {
-                    val selectedIndex = if (uiState.selectedFeedUri == null) {
+                    val selectedIndex = if (tabCount <= 1) {
                         0
                     } else {
-                        val idx = uiState.feeds.indexOfFirst { it.uri == uiState.selectedFeedUri }
-                        if (idx >= 0) idx + 1 else 0
+                        ((pagerState.currentPage % tabCount) + tabCount) % tabCount
+                    }
+                    val animateToFeedTab: (Int) -> Unit = { targetIndex ->
+                        coroutineScope.launch {
+                            val currentReal = ((pagerState.currentPage % tabCount) + tabCount) % tabCount
+                            var delta = targetIndex - currentReal
+                            if (delta > tabCount / 2) delta -= tabCount
+                            else if (delta < -tabCount / 2) delta += tabCount
+                            pagerState.animateScrollToPage(pagerState.currentPage + delta)
+                        }
                     }
                     SecondaryScrollableTabRow(
                         selectedTabIndex = selectedIndex,
@@ -163,7 +199,7 @@ fun TimelineScreen(
                     ) {
                         Tab(
                             selected = selectedIndex == 0,
-                            onClick = { viewModel.selectFeed(null) },
+                            onClick = { animateToFeedTab(0) },
                             text = {
                                 Text(
                                     text = stringResource(R.string.timeline_tab_following),
@@ -175,7 +211,7 @@ fun TimelineScreen(
                         uiState.feeds.forEachIndexed { index, feed ->
                             Tab(
                                 selected = selectedIndex == index + 1,
-                                onClick = { viewModel.selectFeed(feed.uri) },
+                                onClick = { animateToFeedTab(index + 1) },
                                 text = {
                                     Text(
                                         text = feed.displayName,
@@ -210,82 +246,95 @@ fun TimelineScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = viewModel::refresh,
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
-        ) {
-            if (uiState.isInitialLoading && uiState.posts.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else if (uiState.posts.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EmptyWithRetryState(
-                        message = stringResource(R.string.profile_empty_tab),
-                        onRetry = viewModel::loadInitial,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        bottom = innerPadding.calculateBottomPadding() + 88.dp,
-                    ),
-                ) {
-                    items(
-                        items = uiState.posts,
-                        key = { it.uri },
-                        contentType = { it.contentType },
-                    ) { post ->
-                        PostItem(
-                            post = post,
-                            onPostClick = { onPostClick(post.uri) },
-                            onLikeClick = { viewModel.toggleLike(post) },
-                            onRepostClick = { viewModel.toggleRepost(post) },
-                            onImageClick = { images, index ->
-                                imageViewerState = images to index
-                            },
-                            onVideoClick = { playlistUrl ->
-                                videoViewerUrl = playlistUrl
-                            },
-                            onQuoteClick = {
-                                onQuoteClick(post)
-                            },
-                            onCollectionClick = onCollectionClick,
-                            onExternalLinkClick = { uri ->
-                                runCatching { uriHandler.openUri(uri) }
-                            },
-                            onAuthorClick = onAuthorClick,
-                            onTagClick = onTagClick,
-                            isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
-                            onDeleteClick = { pendingDeleteUri = post.uri },
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
+        ) { page ->
+            val realIndex = if (tabCount <= 1) 0 else ((page % tabCount) + tabCount) % tabCount
+            val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
+            val isActivePage = pageFeedUri == uiState.selectedFeedUri
+            val pagePosts = if (isActivePage) uiState.posts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
+            val pageListState = listStates.getOrPut(pageFeedUri ?: "__following__") { LazyListState() }
+
+            PullToRefreshBox(
+                isRefreshing = isActivePage && uiState.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if ((isActivePage && uiState.isInitialLoading && pagePosts.isEmpty()) || (!isActivePage && pagePosts.isEmpty())) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else if (pagePosts.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EmptyWithRetryState(
+                            message = stringResource(R.string.profile_empty_tab),
+                            onRetry = viewModel::loadInitial,
                         )
                     }
+                } else {
+                    LazyColumn(
+                        state = pageListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            bottom = innerPadding.calculateBottomPadding() + 88.dp,
+                        ),
+                    ) {
+                        items(
+                            items = pagePosts,
+                            key = { it.uri },
+                            contentType = { it.contentType },
+                        ) { post ->
+                            PostItem(
+                                post = post,
+                                onPostClick = { onPostClick(post.uri) },
+                                onLikeClick = { viewModel.toggleLike(post) },
+                                onRepostClick = { viewModel.toggleRepost(post) },
+                                onImageClick = { images, index ->
+                                    imageViewerState = images to index
+                                },
+                                onVideoClick = { playlistUrl ->
+                                    videoViewerUrl = playlistUrl
+                                },
+                                onQuoteClick = {
+                                    onQuoteClick(post)
+                                },
+                                onCollectionClick = onCollectionClick,
+                                onExternalLinkClick = { uri ->
+                                    runCatching { uriHandler.openUri(uri) }
+                                },
+                                onAuthorClick = onAuthorClick,
+                                onTagClick = onTagClick,
+                                isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
+                                onDeleteClick = { pendingDeleteUri = post.uri },
+                                onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
+                                onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
+                            )
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
 
-                    if (uiState.isLoadingMore) {
-                        item(key = "loading_more", contentType = "loading") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        if (isActivePage && uiState.isLoadingMore) {
+                            item(key = "loading_more", contentType = "loading") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                }
                             }
                         }
                     }

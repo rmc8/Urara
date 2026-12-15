@@ -227,4 +227,6 @@
     <string name="settings_auth_method">Authentification</string>
     <string name="settings_app_version">Version</string>
     <string name="settings_privacy_policy">Politique de confidentialité</string>
+    <string name="post_menu_copy_text">Copier le texte</string>
+    <string name="post_menu_share">Partager la publication</string>
 </resources>

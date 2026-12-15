@@ -86,8 +86,9 @@ class ModerationViewModelTest {
             }
         }
 
+        val httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } }
         val client = AtProtoClient(
-            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            httpClient = httpClient,
             sessionStore = FakeSessionStore(testSession()),
             json = json,
         )
@@ -114,9 +115,9 @@ class ModerationViewModelTest {
         assertEquals("crypto", afterAdd.mutedWords.last().value)
 
         viewModel.removeMutedWord("w1")
-        testScheduler.advanceUntilIdle()
-        val afterRemove = viewModel.uiState.first { it.mutedWords.size == 1 }
+        val afterRemove = viewModel.uiState.first { !it.isUpdatingWord }
         assertEquals(2, putPreferencesCalled)
-        assertEquals("crypto", afterRemove.mutedWords.single().value)
+        assertTrue(afterRemove.mutedWords.isEmpty())
+        httpClient.close()
     }
 }

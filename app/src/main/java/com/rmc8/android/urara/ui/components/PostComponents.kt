@@ -1,5 +1,9 @@
 package com.rmc8.android.urara.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +39,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Repeat
@@ -111,6 +116,8 @@ fun PostItem(
     onLikeCountClick: (() -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
+    onMuteAuthorClick: (() -> Unit)? = null,
+    onBlockAuthorClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
     showTopThreadLine: Boolean = false,
     showBottomThreadLine: Boolean = false,
@@ -431,23 +438,94 @@ fun PostItem(
                         },
                         onClick = onLikeClick,
                     )
-                    if (isOwnPost && onDeleteClick != null) {
+                    var showMoreMenu by remember { mutableStateOf(false) }
+                    val context = LocalContext.current
+                    Box {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                                 .clip(RoundedCornerShape(20.dp))
-                                .clickable(onClick = onDeleteClick),
+                                .clickable { showMoreMenu = true },
                         ) {
                             Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = stringResource(R.string.cd_delete_post),
+                                imageVector = Icons.Default.MoreHoriz,
+                                contentDescription = stringResource(R.string.cd_more_options),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
-                    } else {
-                        Spacer(modifier = Modifier.width(48.dp))
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false },
+                        ) {
+                            if (post.text.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_copy_text)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("post", post.text))
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.post_menu_share)) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    val rkey = post.uri.substringAfterLast('/')
+                                    val shareUrl = "https://bsky.app/profile/${post.authorHandle}/post/$rkey"
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                    }
+                                    runCatching {
+                                        context.startActivity(Intent.createChooser(sendIntent, null))
+                                    }
+                                },
+                            )
+                            if (onQuoteClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.quote_post)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onQuoteClick()
+                                    },
+                                )
+                            }
+                            if (!isOwnPost && onMuteAuthorClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.profile_mute)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onMuteAuthorClick()
+                                    },
+                                )
+                            }
+                            if (!isOwnPost && onBlockAuthorClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.profile_block)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onBlockAuthorClick()
+                                    },
+                                )
+                            }
+                            if (isOwnPost && onDeleteClick != null) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.action_delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onDeleteClick()
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }

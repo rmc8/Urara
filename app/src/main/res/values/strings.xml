@@ -230,4 +230,6 @@
     <string name="settings_auth_method">Authentication</string>
     <string name="settings_app_version">App version</string>
     <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="post_menu_copy_text">Copy text</string>
+    <string name="post_menu_share">Share post</string>
 </resources>

@@ -227,4 +227,6 @@
     <string name="settings_auth_method">認証方式</string>
     <string name="settings_app_version">アプリバージョン</string>
     <string name="settings_privacy_policy">プライバシーポリシー</string>
+    <string name="post_menu_copy_text">テキストをコピー</string>
+    <string name="post_menu_share">投稿を共有</string>
 </resources>
