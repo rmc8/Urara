@@ -57,7 +57,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -77,6 +79,7 @@ import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -102,6 +105,7 @@ fun SearchScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val postsListState = rememberLazyListState()
     val usersListState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
         initialPage = uiState.selectedTab.ordinal,
         pageCount = { SearchTab.entries.size },
@@ -326,12 +330,15 @@ fun SearchScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+        ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             val pageTab = SearchTab.entries[page]
             val pageLoading = if (pageTab == SearchTab.POSTS) uiState.isLoadingPosts else uiState.isLoadingActors
@@ -440,6 +447,24 @@ fun SearchScreen(
                     }
                 }
             }
+        }
+            val pageListStateForTop = if (pagerState.currentPage == SearchTab.POSTS.ordinal) postsListState else usersListState
+            val showScrollToTop by remember(pageListStateForTop) {
+                derivedStateOf {
+                    pageListStateForTop.firstVisibleItemIndex > 0 || pageListStateForTop.firstVisibleItemScrollOffset > 400
+                }
+            }
+            ScrollToTopButton(
+                visible = showScrollToTop,
+                onClick = {
+                    coroutineScope.launch {
+                        pageListStateForTop.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 16.dp),
+            )
         }
     }
 

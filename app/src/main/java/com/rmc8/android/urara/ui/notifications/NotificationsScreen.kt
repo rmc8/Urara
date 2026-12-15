@@ -50,8 +50,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
+import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
 
@@ -81,6 +84,7 @@ fun NotificationsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val allListState = rememberLazyListState()
     val mentionsListState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -273,6 +277,23 @@ fun NotificationsScreen(
                     }
                 }
             }
+            val activeNotifListState = if (pagerState.currentPage == 0) allListState else mentionsListState
+            val showScrollToTop by remember(activeNotifListState) {
+                derivedStateOf {
+                    activeNotifListState.firstVisibleItemIndex > 0 || activeNotifListState.firstVisibleItemScrollOffset > 400
+                }
+            }
+            ScrollToTopButton(
+                visible = showScrollToTop,
+                onClick = {
+                    coroutineScope.launch {
+                        activeNotifListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 16.dp),
+            )
         }
     }
 }

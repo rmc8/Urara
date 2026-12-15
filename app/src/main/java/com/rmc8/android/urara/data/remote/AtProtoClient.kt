@@ -12,6 +12,7 @@ import com.rmc8.android.urara.data.remote.model.BlockRecord
 import com.rmc8.android.urara.data.remote.model.ChatMessageInput
 import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
 import com.rmc8.android.urara.data.remote.model.CreateAppPasswordRequest
+import com.rmc8.android.urara.data.remote.model.ConvoView
 import com.rmc8.android.urara.data.remote.model.CreateAppPasswordResponse
 import com.rmc8.android.urara.data.remote.model.FeedAndThreadPrefs
 import com.rmc8.android.urara.data.remote.model.FeedViewPrefs
@@ -30,9 +31,11 @@ import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetBlocksResponse
 import com.rmc8.android.urara.data.remote.model.GetBookmarksResponse
+import com.rmc8.android.urara.data.remote.model.GetConvoResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetListsWithMembershipResponse
 import com.rmc8.android.urara.data.remote.model.GetQuotesResponse
 import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
@@ -260,6 +263,81 @@ class AtProtoClient @Inject constructor(
                 }
             }
         }
+    }
+
+    suspend fun getListsWithMembership(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 50,
+    ): GetListsWithMembershipResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getListsWithMembership") {
+                applyAuth(session)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun listOwnListItemsForSubject(subjectDid: String): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        var cursor: String? = null
+        repeat(5) {
+            val response: JsonObject = executeAuthorized { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.listRecords") {
+                    applyAuth(session)
+                    parameter("repo", session.did)
+                    parameter("collection", "app.bsky.graph.listitem")
+                    parameter("limit", 100)
+                    if (cursor != null) {
+                        parameter("cursor", cursor)
+                    }
+                }
+            }
+            val records = response["records"]?.jsonArray ?: return result
+            records.forEach { element ->
+                val obj = element.jsonObject
+                val uri = obj["uri"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                val value = obj["value"]?.jsonObject ?: return@forEach
+                val subject = value["subject"]?.jsonPrimitive?.contentOrNull
+                val listUri = value["list"]?.jsonPrimitive?.contentOrNull
+                if (subject == subjectDid && !listUri.isNullOrBlank()) {
+                    result[listUri] = uri
+                }
+            }
+            cursor = response["cursor"]?.jsonPrimitive?.contentOrNull
+            if (cursor.isNullOrBlank()) return result
+        }
+        return result
+    }
+
+    suspend fun addListItem(listUri: String, subjectDid: String): CreateRecordResponse {
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.graph.listitem"))
+            put("subject", JsonPrimitive(subjectDid))
+            put("list", JsonPrimitive(listUri))
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.listitem",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun removeListItem(listItemUri: String) {
+        deleteRecord(collection = "app.bsky.graph.listitem", recordUri = listItemUri)
     }
 
     suspend fun follow(subjectDid: String): CreateRecordResponse {
@@ -923,6 +1001,17 @@ class AtProtoClient @Inject constructor(
                 }
             }
         }
+    }
+
+    suspend fun getConvoForMembers(memberDid: String): ConvoView {
+        val response: GetConvoResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvoForMembers") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                parameter("members", memberDid)
+            }
+        }
+        return response.convo
     }
 
     suspend fun getConvoMessages(

@@ -1,6 +1,10 @@
 package com.rmc8.android.urara.ui.profile
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +23,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,11 +33,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.RssFeed
@@ -42,14 +52,18 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -62,6 +76,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +84,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,6 +112,7 @@ import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.ReportReasonDialog
+import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -104,6 +121,7 @@ import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,6 +138,7 @@ fun ProfileScreen(
     onFeedClick: (String, String) -> Unit = { _, _ -> },
     onListClick: (String, String) -> Unit = { _, _ -> },
     onEditProfileClick: () -> Unit = {},
+    onComposeClick: (String?) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -133,8 +152,22 @@ fun ProfileScreen(
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var pendingReportAccountDid by remember { mutableStateOf<String?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showAddToListDialog by remember { mutableStateOf(false) }
+    var showAddToStarterPackDialog by remember { mutableStateOf(false) }
     val accountReportAction = LocalAccountReportAction.current
     var showOverflowMenu by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+
+    val isScrolledPastBanner by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 180
+        }
+    }
+    val showScrollToTop by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 400
+        }
+    }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -375,52 +408,114 @@ fun ProfileScreen(
             }
         }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showBackButton) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+            val topBarBackground by animateColorAsState(
+                targetValue = if (isScrolledPastBanner) {
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
                 } else {
-                    Spacer(modifier = Modifier.size(36.dp))
-                }
+                    Color.Transparent
+                },
+                label = "profile_top_bar_bg",
+            )
+            val buttonContainerColor by animateColorAsState(
+                targetValue = if (isScrolledPastBanner) {
+                    Color.Transparent
+                } else {
+                    Color.Black.copy(alpha = 0.45f)
+                },
+                label = "profile_top_bar_btn_bg",
+            )
+            val buttonTint by animateColorAsState(
+                targetValue = if (isScrolledPastBanner) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    Color.White
+                },
+                label = "profile_top_bar_btn_tint",
+            )
 
+            Surface(
+                color = topBarBackground,
+                shadowElevation = if (isScrolledPastBanner) 2.dp else 0.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val activeProfile = uiState.profile
-                    if (activeProfile != null) {
-                        Box {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (showBackButton) {
                             IconButton(
-                                onClick = { showOverflowMenu = true },
+                                onClick = onBackClick,
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                                    .background(buttonContainerColor, CircleShape),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.cd_more_options),
-                                    tint = Color.White,
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_back),
+                                    tint = buttonTint,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
+                        } else {
+                            Spacer(modifier = Modifier.size(36.dp))
+                        }
+
+                        AnimatedVisibility(
+                            visible = isScrolledPastBanner && uiState.profile != null,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            val headerProfile = uiState.profile
+                            if (headerProfile != null) {
+                                Column {
+                                    Text(
+                                        text = headerProfile.displayName?.takeIf { it.isNotBlank() } ?: headerProfile.handle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "@${headerProfile.handle}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val activeProfile = uiState.profile
+                        if (activeProfile != null) {
+                            Box {
+                                IconButton(
+                                    onClick = { showOverflowMenu = true },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(buttonContainerColor, CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.cd_more_options),
+                                        tint = buttonTint,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             DropdownMenu(
                                 expanded = showOverflowMenu,
                                 onDismissRequest = { showOverflowMenu = false },
@@ -492,27 +587,59 @@ fun ProfileScreen(
                                         text = { Text(stringResource(R.string.profile_add_to_list)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            viewModel.notifyComingSoon()
+                                            viewModel.loadListsWithMembership()
+                                            showAddToListDialog = true
                                         },
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.profile_add_to_starter_pack)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            viewModel.notifyComingSoon()
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_report)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.notifyComingSoon()
+                                            viewModel.loadStarterPackMemberships()
+                                            showAddToStarterPackDialog = true
                                         },
                                     )
                                 }
                             }
                         }
                     }
+                }
+            }
+            }
+
+            ScrollToTopButton(
+                visible = showScrollToTop,
+                onClick = {
+                    coroutineScope.launch {
+                        listState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+            )
+
+            val composeProfile = uiState.profile
+            if (composeProfile != null) {
+                FloatingActionButton(
+                    onClick = {
+                        val prefill = if (uiState.isOwnProfile) null else "@${composeProfile.handle} "
+                        onComposeClick(prefill)
+                    },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.cd_new_post),
+                    )
                 }
             }
         }
@@ -582,6 +709,175 @@ fun ProfileScreen(
                 }
             },
         )
+    }
+
+    if (showAddToListDialog) {
+        MembershipSelectionDialog(
+            title = stringResource(R.string.profile_add_to_list),
+            emptyMessage = stringResource(R.string.profile_no_lists),
+            isLoading = uiState.isLoadingMemberships,
+            isUpdating = uiState.isUpdatingMembership,
+            entries = uiState.listsWithMembership.map { item ->
+                MembershipDialogEntry(
+                    key = item.list.uri,
+                    title = item.list.name,
+                    subtitle = item.list.description,
+                    checked = item.listItem != null,
+                    onToggle = { viewModel.toggleListMembership(item) },
+                )
+            },
+            onDismiss = { showAddToListDialog = false },
+        )
+    }
+
+    if (showAddToStarterPackDialog) {
+        MembershipSelectionDialog(
+            title = stringResource(R.string.profile_add_to_starter_pack),
+            emptyMessage = stringResource(R.string.profile_no_starter_packs),
+            isLoading = uiState.isLoadingMemberships,
+            isUpdating = uiState.isUpdatingMembership,
+            entries = uiState.starterPackTargets.map { target ->
+                MembershipDialogEntry(
+                    key = target.pack.uri,
+                    title = target.pack.record.name,
+                    subtitle = target.pack.record.description,
+                    checked = target.membershipUri != null,
+                    onToggle = { viewModel.toggleStarterPackMembership(target) },
+                )
+            },
+            onDismiss = { showAddToStarterPackDialog = false },
+        )
+    }
+}
+
+private data class MembershipDialogEntry(
+    val key: String,
+    val title: String,
+    val subtitle: String?,
+    val checked: Boolean,
+    val onToggle: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MembershipSelectionDialog(
+    title: String,
+    emptyMessage: String,
+    isLoading: Boolean,
+    isUpdating: Boolean,
+    entries: List<MembershipDialogEntry>,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                    )
+                }
+            }
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    }
+                }
+                entries.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = emptyMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 16.dp),
+                    ) {
+                        entries.forEach { entry ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isUpdating) { entry.onToggle() }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Checkbox(
+                                    checked = entry.checked,
+                                    onCheckedChange = null,
+                                    enabled = !isUpdating,
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (!entry.subtitle.isNullOrBlank()) {
+                                        Text(
+                                            text = entry.subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

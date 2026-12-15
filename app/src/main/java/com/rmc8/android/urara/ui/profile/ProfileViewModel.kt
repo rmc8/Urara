@@ -11,7 +11,9 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
+import com.rmc8.android.urara.data.remote.model.ListItemView
 import com.rmc8.android.urara.data.remote.model.ListView
+import com.rmc8.android.urara.data.remote.model.ListWithMembership
 import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -38,6 +40,11 @@ enum class ProfileTab(val feedFilter: String?) {
     STARTER_PACKS(null),
 }
 
+data class StarterPackMembershipTarget(
+    val pack: StarterPackViewBasic,
+    val membershipUri: String? = null,
+)
+
 data class ProfileUiState(
     val profile: AuthorProfile? = null,
     val selectedTab: ProfileTab = ProfileTab.POSTS,
@@ -45,6 +52,8 @@ data class ProfileUiState(
     val feeds: List<GeneratorView> = emptyList(),
     val lists: List<ListView> = emptyList(),
     val starterPacks: List<StarterPackViewBasic> = emptyList(),
+    val listsWithMembership: List<ListWithMembership> = emptyList(),
+    val starterPackTargets: List<StarterPackMembershipTarget> = emptyList(),
     val currentUserDid: String? = null,
     val isOwnProfile: Boolean = false,
     val isInitialLoading: Boolean = true,
@@ -53,6 +62,8 @@ data class ProfileUiState(
     val isLoadingMore: Boolean = false,
     val isUpdatingFollow: Boolean = false,
     val isUpdatingModeration: Boolean = false,
+    val isLoadingMemberships: Boolean = false,
+    val isUpdatingMembership: Boolean = false,
     val cursor: String? = null,
     val errorMessage: UiText? = null,
 )
@@ -558,8 +569,169 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun notifyComingSoon() {
-        _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.tab_coming_soon)) }
+    fun loadListsWithMembership() {
+        val targetDid = _uiState.value.profile?.did ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingMemberships = true) }
+            runCatching {
+                atProtoClient.getListsWithMembership(actor = targetDid).listsWithMembership
+            }.onSuccess { items ->
+                _uiState.update {
+                    it.copy(
+                        listsWithMembership = items,
+                        isLoadingMemberships = false,
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoadingMemberships = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleListMembership(item: ListWithMembership) {
+        val targetDid = _uiState.value.profile?.did ?: return
+        if (_uiState.value.isUpdatingMembership) return
+        val existingUri = item.listItem?.uri
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingMembership = true) }
+            if (existingUri != null) {
+                runCatching {
+                    atProtoClient.removeListItem(existingUri)
+                }.onSuccess {
+                    _uiState.update { state ->
+                        state.copy(
+                            isUpdatingMembership = false,
+                            listsWithMembership = state.listsWithMembership.map { entry ->
+                                if (entry.list.uri == item.list.uri) entry.copy(listItem = null) else entry
+                            },
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isUpdatingMembership = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
+                }
+            } else {
+                runCatching {
+                    atProtoClient.addListItem(listUri = item.list.uri, subjectDid = targetDid)
+                }.onSuccess { created ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isUpdatingMembership = false,
+                            listsWithMembership = state.listsWithMembership.map { entry ->
+                                if (entry.list.uri == item.list.uri) {
+                                    entry.copy(listItem = ListItemView(uri = created.uri))
+                                } else {
+                                    entry
+                                }
+                            },
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isUpdatingMembership = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadStarterPackMemberships() {
+        val targetDid = _uiState.value.profile?.did ?: return
+        val ownDid = _uiState.value.currentUserDid ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingMemberships = true) }
+            runCatching {
+                val packs = atProtoClient.getActorStarterPacks(actor = ownDid).starterPacks
+                val ownMembershipsByList = atProtoClient.listOwnListItemsForSubject(targetDid)
+                packs.filter { it.record.list.isNotBlank() }.map { pack ->
+                    StarterPackMembershipTarget(
+                        pack = pack,
+                        membershipUri = ownMembershipsByList[pack.record.list],
+                    )
+                }
+            }.onSuccess { targets ->
+                _uiState.update {
+                    it.copy(
+                        starterPackTargets = targets,
+                        isLoadingMemberships = false,
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoadingMemberships = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleStarterPackMembership(target: StarterPackMembershipTarget) {
+        val targetDid = _uiState.value.profile?.did ?: return
+        val listUri = target.pack.record.list.takeIf { it.isNotBlank() } ?: return
+        if (_uiState.value.isUpdatingMembership) return
+        val existingUri = target.membershipUri
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingMembership = true) }
+            if (existingUri != null) {
+                runCatching {
+                    atProtoClient.removeListItem(existingUri)
+                }.onSuccess {
+                    _uiState.update { state ->
+                        state.copy(
+                            isUpdatingMembership = false,
+                            starterPackTargets = state.starterPackTargets.map { entry ->
+                                if (entry.pack.uri == target.pack.uri) entry.copy(membershipUri = null) else entry
+                            },
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isUpdatingMembership = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
+                }
+            } else {
+                runCatching {
+                    atProtoClient.addListItem(listUri = listUri, subjectDid = targetDid)
+                }.onSuccess { created ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isUpdatingMembership = false,
+                            starterPackTargets = state.starterPackTargets.map { entry ->
+                                if (entry.pack.uri == target.pack.uri) {
+                                    entry.copy(membershipUri = created.uri)
+                                } else {
+                                    entry
+                                }
+                            },
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isUpdatingMembership = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun logout() {

@@ -1060,6 +1060,10 @@ fun UraraApp(
                         ProfileScreen(
                             showBackButton = true,
                             onBackClick = { safePopBack() },
+                            onComposeClick = { prefill ->
+                                timelineViewModel?.setComposePrefillText(prefill)
+                                navController.navigate(ComposePostRoute)
+                            },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -1118,6 +1122,10 @@ fun UraraApp(
                         ProfileScreen(
                             showBackButton = true,
                             onBackClick = { safePopBack() },
+                            onComposeClick = { prefill ->
+                                timelineViewModel?.setComposePrefillText(prefill)
+                                navController.navigate(ComposePostRoute)
+                            },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
