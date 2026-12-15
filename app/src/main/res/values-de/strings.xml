@@ -336,4 +336,5 @@
     <string name="settings_section_about">Sitzung &amp; App-Info</string>
     <string name="sign_out_confirm_title">Abmelden?</string>
     <string name="sign_out_confirm_message">Du wirst von deiner aktuellen Sitzung abgemeldet.</string>
+    <string name="notif_and_others">%1$s und %2$d weitere</string>
 </resources>

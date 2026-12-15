@@ -336,4 +336,5 @@
     <string name="settings_section_about">セッション・アプリ情報</string>
     <string name="sign_out_confirm_title">サインアウトしますか？</string>
     <string name="sign_out_confirm_message">現在のアカウントからサインアウトします。</string>
+    <string name="notif_and_others">%1$s（ほか%2$d人）</string>
 </resources>

@@ -336,4 +336,5 @@
     <string name="settings_section_about">Sesión e información</string>
     <string name="sign_out_confirm_title">¿Cerrar sesión?</string>
     <string name="sign_out_confirm_message">Se cerrará la sesión actual de tu cuenta.</string>
+    <string name="notif_and_others">%1$s y %2$d más</string>
 </resources>

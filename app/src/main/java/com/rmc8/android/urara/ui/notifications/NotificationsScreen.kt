@@ -154,7 +154,7 @@ fun NotificationsScreen(
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             when {
-                uiState.isInitialLoading && uiState.notifications.isEmpty() -> {
+                uiState.isInitialLoading && uiState.groupedNotifications.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
@@ -162,7 +162,7 @@ fun NotificationsScreen(
                         CircularProgressIndicator()
                     }
                 }
-                uiState.notifications.isEmpty() -> {
+                uiState.groupedNotifications.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
@@ -180,19 +180,20 @@ fun NotificationsScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(
-                            items = uiState.notifications,
-                            key = { it.uri },
+                            items = uiState.groupedNotifications,
+                            key = { it.id },
                         ) { item ->
+                            val primaryDid = item.actors.firstOrNull()?.did.orEmpty()
                             NotificationRow(
                                 item = item,
                                 onClick = {
                                     if (item.reason == "follow" || item.targetPostUri == null) {
-                                        onAuthorClick(item.authorDid)
+                                        if (primaryDid.isNotBlank()) onAuthorClick(primaryDid)
                                     } else {
                                         onPostClick(item.targetPostUri)
                                     }
                                 },
-                                onAuthorClick = { onAuthorClick(item.authorDid) },
+                                onAuthorClick = onAuthorClick,
                             )
                             HorizontalDivider(
                                 thickness = 0.5.dp,
@@ -221,9 +222,9 @@ fun NotificationsScreen(
 
 @Composable
 private fun NotificationRow(
-    item: NotificationUiModel,
+    item: GroupedNotificationUiModel,
     onClick: () -> Unit,
-    onAuthorClick: () -> Unit,
+    onAuthorClick: (String) -> Unit,
 ) {
     val (icon, tint, textRes) = when (item.reason) {
         "like" -> Triple(Icons.Default.Favorite, Color(0xFFF91880), R.string.notif_liked)
@@ -268,17 +269,19 @@ private fun NotificationRow(
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onAuthorClick),
-                ) {
-                    UserAvatar(
-                        avatarUrl = item.authorAvatarUrl,
-                        size = 32.dp,
-                    )
+                item.actors.take(5).forEach { actor ->
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { onAuthorClick(actor.did) },
+                    ) {
+                        UserAvatar(
+                            avatarUrl = actor.avatarUrl,
+                            size = 32.dp,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 val relTime = item.relativeTime.asString()
@@ -293,8 +296,14 @@ private fun NotificationRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            val firstActorName = item.actors.firstOrNull()?.displayName.orEmpty()
+            val actorText = if (item.actors.size > 1) {
+                stringResource(R.string.notif_and_others, firstActorName, item.actors.size - 1)
+            } else {
+                firstActorName
+            }
             Text(
-                text = stringResource(textRes, item.authorDisplayName),
+                text = stringResource(textRes, actorText),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (!item.isRead) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 2,
