@@ -276,12 +276,12 @@ fun ComposePostScreen(
 
     val extrasValid = threadExtras.all { it.text.text.isNotBlank() || it.images.isNotEmpty() }
     val canSubmit = !uiState.isPosting && extrasValid && (
-        textValue.text.isNotBlank() ||
-            attachedImages.isNotEmpty() ||
-            attachedVideoUri != null ||
-            linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
-            uiState.quotingPost != null
-        )
+            textValue.text.isNotBlank() ||
+                    attachedImages.isNotEmpty() ||
+                    attachedVideoUri != null ||
+                    linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
+                    uiState.quotingPost != null
+            )
 
     Scaffold(
         topBar = {
@@ -590,6 +590,9 @@ fun ComposePostScreen(
                 }
             }
 
+            // Value-based text fields and VisualTransformation are deprecated; migrate this field to
+            // the state-based OutlinedTextField with OutputTransformation.
+            @Suppress("DEPRECATION")
             val linkHighlightTransformation = remember(customLinks, accentColor) {
                 VisualTransformation { annotated ->
                     TransformedText(
@@ -1642,7 +1645,8 @@ private fun LinkTextDialog(
     var label by remember(initialLabel) { mutableStateOf(initialLabel) }
     var url by remember { mutableStateOf("https://") }
     val trimmedUrl = url.trim()
-    val isValid = label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) && trimmedUrl.length > "https://".length
+    val isValid =
+        label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) && trimmedUrl.length > "https://".length
 
     AlertDialog(
         onDismissRequest = onDismiss,

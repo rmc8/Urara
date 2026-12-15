@@ -37,7 +37,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -158,6 +159,7 @@ fun ChatScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.errorMessage != null && uiState.convos.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -169,6 +171,7 @@ fun ChatScreen(
                         )
                     }
                 }
+
                 uiState.convos.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -180,6 +183,7 @@ fun ChatScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -296,7 +300,10 @@ fun ChatScreen(
     }
 
     if (showNewDmSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
         ModalBottomSheet(
             onDismissRequest = { showNewDmSheet = false },
             sheetState = sheetState,
@@ -348,6 +355,7 @@ fun ChatScreen(
                             CircularProgressIndicator(modifier = Modifier.size(26.dp))
                         }
                     }
+
                     else -> {
                         LazyColumn(
                             modifier = Modifier

@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.rmc8.android.urara.data.remote.oauth.OAuthCallbackBus
 import com.rmc8.android.urara.ui.UraraApp
+import com.rmc8.android.urara.ui.util.BskyDeepLink
+import com.rmc8.android.urara.ui.util.BskyDeepLinkParser
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
     lateinit var oAuthCallbackBus: OAuthCallbackBus
 
     private var pendingSharePayload by mutableStateOf<SharedPostPayload?>(null)
+    private var pendingDeepLink by mutableStateOf<BskyDeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +38,8 @@ class MainActivity : ComponentActivity() {
             UraraApp(
                 pendingSharePayload = pendingSharePayload,
                 onConsumeSharePayload = { pendingSharePayload = null },
+                pendingDeepLink = pendingDeepLink,
+                onConsumeDeepLink = { pendingDeepLink = null },
             )
         }
     }
@@ -50,6 +55,13 @@ class MainActivity : ComponentActivity() {
         if (data != null && data.scheme == "com.rmc-8.urara" && data.path == "/oauth/callback") {
             oAuthCallbackBus.emit(data)
             return
+        }
+        if (intent?.action == Intent.ACTION_VIEW && data != null) {
+            val parsed = BskyDeepLinkParser.parse(data.toString())
+            if (parsed != null) {
+                pendingDeepLink = parsed
+                return
+            }
         }
         when (intent?.action) {
             Intent.ACTION_SEND -> {

@@ -53,6 +53,7 @@ class ChatConvoViewModelTest {
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 "/xrpc/chat.bsky.convo.updateRead" -> {
                     markedReadCalled = true
                     respond(
@@ -61,11 +62,13 @@ class ChatConvoViewModelTest {
                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                     )
                 }
+
                 "/xrpc/chat.bsky.convo.sendMessage" -> respond(
                     content = """{"id":"m3","text":"Third","sender":{"did":"did:plc:me"},"sentAt":"2026-12-15T10:02:00Z"}""",
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 else -> error("Unexpected request: ${request.url.encodedPath}")
             }
         }
@@ -88,5 +91,111 @@ class ChatConvoViewModelTest {
         viewModel.sendMessage("Third")
         val afterSend = viewModel.uiState.first { it.messages.size == 3 }
         assertEquals(listOf("First", "Second", "Third"), afterSend.messages.map { it.text })
+    }
+
+    @Test
+    fun `handles reactions delete mute accept and leave`() = runTest {
+        val engine = MockEngine { request ->
+            fun ok(content: String) = respond(
+                content = content,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+            when (request.url.encodedPath) {
+                "/xrpc/chat.bsky.convo.getMessages" -> ok(
+                    """
+                        {
+                          "messages": [
+                            {"id":"m1","text":"Hi","sender":{"did":"did:plc:me"},"sentAt":"2026-12-15T10:00:00Z"}
+                          ]
+                        }
+                    """.trimIndent(),
+                )
+
+                "/xrpc/chat.bsky.convo.updateRead" -> ok("{}")
+                "/xrpc/chat.bsky.convo.getConvo" -> ok(
+                    """{"convo":{"id":"convo-1","muted":false,"status":"pending"}}""",
+                )
+
+                "/xrpc/chat.bsky.convo.addReaction" -> ok(
+                    """
+                        {
+                          "message": {
+                            "id":"m1","text":"Hi","sender":{"did":"did:plc:me"},"sentAt":"2026-12-15T10:00:00Z",
+                            "reactions":[{"value":"👍","sender":{"did":"did:plc:me"}}]
+                          }
+                        }
+                    """.trimIndent(),
+                )
+
+                "/xrpc/chat.bsky.convo.removeReaction" -> ok(
+                    """
+                        {
+                          "message": {
+                            "id":"m1","text":"Hi","sender":{"did":"did:plc:me"},"sentAt":"2026-12-15T10:00:00Z",
+                            "reactions":[]
+                          }
+                        }
+                    """.trimIndent(),
+                )
+
+                "/xrpc/chat.bsky.convo.deleteMessageForSelf" -> ok("{}")
+                "/xrpc/chat.bsky.convo.muteConvo" -> ok(
+                    """{"convo":{"id":"convo-1","muted":true,"status":"pending"}}""",
+                )
+
+                "/xrpc/chat.bsky.convo.unmuteConvo" -> ok(
+                    """{"convo":{"id":"convo-1","muted":false,"status":"pending"}}""",
+                )
+
+                "/xrpc/chat.bsky.convo.acceptConvo" -> ok("{}")
+                "/xrpc/chat.bsky.convo.leaveConvo" -> ok("{}")
+                else -> error("Unexpected request: ${request.url.encodedPath}")
+            }
+        }
+        val sessionStore = FakeSessionStore(testSession())
+        val client = AtProtoClient(
+            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            sessionStore = sessionStore,
+            json = json,
+        )
+        val viewModel = ChatConvoViewModel(
+            atProtoClient = client,
+            sessionStore = sessionStore,
+            savedStateHandle = SavedStateHandle(mapOf("convoId" to "convo-1")),
+        )
+
+        val loaded = viewModel.uiState.first { !it.isLoading }
+        val message = loaded.messages.single()
+        assertEquals("pending", loaded.convoStatus)
+
+        viewModel.toggleReaction(message, "👍")
+        val reacted = viewModel.uiState.first { it.messages.single().reactions.isNotEmpty() }
+        assertEquals("👍", reacted.messages.single().reactions.single().value)
+
+        viewModel.toggleReaction(reacted.messages.single(), "👍")
+        val unreacted = viewModel.uiState.first { it.messages.single().reactions.isEmpty() }
+        assertEquals(1, unreacted.messages.size)
+
+        viewModel.toggleMuteConvo()
+        val muted = viewModel.uiState.first { it.isMuted }
+        assertEquals(true, muted.isMuted)
+
+        viewModel.toggleMuteConvo()
+        val unmuted = viewModel.uiState.first { !it.isMuted && !it.isUpdatingConvo }
+        assertEquals(false, unmuted.isMuted)
+
+        viewModel.acceptConvo()
+        val accepted = viewModel.uiState.first { it.convoStatus == "accepted" }
+        assertEquals("accepted", accepted.convoStatus)
+
+        var left = false
+        viewModel.leaveConvo { left = true }
+        viewModel.uiState.first { left }
+        assertTrue(left)
+
+        viewModel.deleteMessageForSelf(unreacted.messages.single())
+        val deleted = viewModel.uiState.first { it.messages.isEmpty() }
+        assertTrue(deleted.messages.isEmpty())
     }
 }

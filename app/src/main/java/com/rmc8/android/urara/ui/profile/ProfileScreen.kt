@@ -40,6 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -59,6 +60,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -79,7 +81,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -161,6 +164,9 @@ fun ProfileScreen(
     var showSignOutConfirm by remember { mutableStateOf(false) }
     var showAddToListDialog by remember { mutableStateOf(false) }
     var showAddToStarterPackDialog by remember { mutableStateOf(false) }
+    var showCreateListDialog by remember { mutableStateOf(false) }
+    var editingList by remember { mutableStateOf<ListView?>(null) }
+    var deletingList by remember { mutableStateOf<ListView?>(null) }
     val accountReportAction = LocalAccountReportAction.current
     var showOverflowMenu by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -331,6 +337,11 @@ fun ProfileScreen(
                                 }
                             }
                             ProfileTab.LISTS -> {
+                                if (uiState.isOwnProfile) {
+                                    item(key = "profile_create_list") {
+                                        CreateListRow(onClick = { showCreateListDialog = true })
+                                    }
+                                }
                                 if (uiState.lists.isEmpty()) {
                                     item(key = "profile_empty_lists") { ProfileEmptyTabState() }
                                 } else {
@@ -342,6 +353,40 @@ fun ProfileScreen(
                                             fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
                                             count = list.listItemCount,
                                             onClick = { onListClick(list.uri, list.name) },
+                                            trailing = if (uiState.isOwnProfile) {
+                                                {
+                                                    var menuOpen by remember { mutableStateOf(false) }
+                                                    Box {
+                                                        IconButton(onClick = { menuOpen = true }) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.MoreVert,
+                                                                contentDescription = stringResource(R.string.cd_more_options),
+                                                            )
+                                                        }
+                                                        DropdownMenu(
+                                                            expanded = menuOpen,
+                                                            onDismissRequest = { menuOpen = false },
+                                                        ) {
+                                                            DropdownMenuItem(
+                                                                text = { Text(stringResource(R.string.list_edit)) },
+                                                                onClick = {
+                                                                    menuOpen = false
+                                                                    editingList = list
+                                                                },
+                                                            )
+                                                            DropdownMenuItem(
+                                                                text = { Text(stringResource(R.string.list_delete)) },
+                                                                onClick = {
+                                                                    menuOpen = false
+                                                                    deletingList = list
+                                                                },
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                null
+                                            },
                                         )
                                     }
                                 }
@@ -734,6 +779,69 @@ fun ProfileScreen(
         )
     }
 
+    if (showCreateListDialog) {
+        ListEditorDialog(
+            title = stringResource(R.string.list_create_title),
+            showPurposeSelector = true,
+            isSaving = uiState.isUpdatingList,
+            onDismiss = { showCreateListDialog = false },
+            onSave = { name, description, purpose ->
+                viewModel.createList(name, description, purpose) { saved ->
+                    if (saved) showCreateListDialog = false
+                }
+            },
+        )
+    }
+
+    val listBeingEdited = editingList
+    if (listBeingEdited != null) {
+        ListEditorDialog(
+            title = stringResource(R.string.list_edit_title),
+            initialName = listBeingEdited.name,
+            initialDescription = listBeingEdited.description.orEmpty(),
+            initialPurpose = listBeingEdited.purpose,
+            isSaving = uiState.isUpdatingList,
+            onDismiss = { editingList = null },
+            onSave = { name, description, purpose ->
+                viewModel.updateList(listBeingEdited.uri, name, purpose, description) { saved ->
+                    if (saved) editingList = null
+                }
+            },
+        )
+    }
+
+    val listBeingDeleted = deletingList
+    if (listBeingDeleted != null) {
+        AlertDialog(
+            onDismissRequest = { if (!uiState.isUpdatingList) deletingList = null },
+            title = { Text(stringResource(R.string.list_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.list_delete_confirm_message, listBeingDeleted.name)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !uiState.isUpdatingList,
+                    onClick = {
+                        viewModel.deleteList(listBeingDeleted.uri) { deleted ->
+                            if (deleted) deletingList = null
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !uiState.isUpdatingList,
+                    onClick = { deletingList = null },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     if (showAddToListDialog) {
         MembershipSelectionDialog(
             title = stringResource(R.string.profile_add_to_list),
@@ -791,7 +899,10 @@ private fun MembershipSelectionDialog(
     entries: List<MembershipDialogEntry>,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1374,6 +1485,120 @@ private fun ProfileVideoGridRow(
 }
 
 @Composable
+private fun CreateListRow(onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.list_create),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+    }
+}
+
+@Composable
+private fun ListEditorDialog(
+    title: String,
+    initialName: String = "",
+    initialDescription: String = "",
+    initialPurpose: String = "app.bsky.graph.defs#curatelist",
+    showPurposeSelector: Boolean = false,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (name: String, description: String?, purpose: String) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var description by remember { mutableStateOf(initialDescription) }
+    var purpose by remember { mutableStateOf(initialPurpose) }
+    AlertDialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.list_name_label)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text(stringResource(R.string.list_description_label)) },
+                    minLines = 2,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (showPurposeSelector) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = purpose == "app.bsky.graph.defs#curatelist",
+                            onClick = { purpose = "app.bsky.graph.defs#curatelist" },
+                            enabled = !isSaving,
+                            label = { Text(stringResource(R.string.list_purpose_curated)) },
+                        )
+                        FilterChip(
+                            selected = purpose == "app.bsky.graph.defs#modlist",
+                            onClick = { purpose = "app.bsky.graph.defs#modlist" },
+                            enabled = !isSaving,
+                            label = { Text(stringResource(R.string.list_purpose_moderation)) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && !isSaving,
+                onClick = {
+                    onSave(
+                        name.trim(),
+                        description.trim().takeIf { it.isNotEmpty() },
+                        purpose,
+                    )
+                },
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !isSaving, onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
 private fun ProfileCollectionRow(
     title: String,
     description: String?,
@@ -1381,6 +1606,7 @@ private fun ProfileCollectionRow(
     fallbackIcon: ImageVector,
     count: Int?,
     onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -1455,6 +1681,7 @@ private fun ProfileCollectionRow(
                     )
                 }
             }
+            trailing?.invoke()
         }
         HorizontalDivider(
             thickness = 0.5.dp,

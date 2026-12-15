@@ -64,6 +64,7 @@ data class ProfileUiState(
     val isUpdatingModeration: Boolean = false,
     val isLoadingMemberships: Boolean = false,
     val isUpdatingMembership: Boolean = false,
+    val isUpdatingList: Boolean = false,
     val isOpeningMessage: Boolean = false,
     val cursor: String? = null,
     val errorMessage: UiText? = null,
@@ -193,6 +194,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is GetListsResponse -> {
                     _uiState.update { current ->
                         current.copy(
@@ -208,6 +210,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is GetActorStarterPacksResponse -> {
                     _uiState.update { current ->
                         current.copy(
@@ -227,6 +230,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is com.rmc8.android.urara.data.remote.model.TimelineResponse -> {
                     val mappedPosts = filterPostsForTab(tab, tabResult.feed.map { it.toUiModel() })
                     _uiState.update { current ->
@@ -287,6 +291,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is GetListsResponse -> {
                     _uiState.update { current ->
                         current.copy(
@@ -297,6 +302,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse -> {
                     _uiState.update { current ->
                         current.copy(
@@ -311,6 +317,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is com.rmc8.android.urara.data.remote.model.TimelineResponse -> {
                     val mappedPosts = filterPostsForTab(tab, result.feed.map { it.toUiModel() })
                     _uiState.update { current ->
@@ -373,7 +380,8 @@ class ProfileViewModel @Inject constructor(
                     state.copy(
                         isUpdatingFollow = false,
                         profile = latestProfile.copy(
-                            viewer = (latestProfile.viewer ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
+                            viewer = (latestProfile.viewer
+                                ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
                                 .copy(following = newFollowUri),
                         ),
                     )
@@ -644,6 +652,104 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    fun createList(
+        name: String,
+        description: String?,
+        purpose: String,
+        onDone: (Boolean) -> Unit,
+    ) {
+        if (_uiState.value.isUpdatingList) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingList = true, errorMessage = null) }
+            runCatching {
+                atProtoClient.createList(name = name, purpose = purpose, description = description)
+            }.onSuccess {
+                _uiState.update { it.copy(isUpdatingList = false) }
+                refreshLists()
+                onDone(true)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingList = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+                onDone(false)
+            }
+        }
+    }
+
+    fun updateList(
+        listUri: String,
+        name: String,
+        purpose: String,
+        description: String?,
+        onDone: (Boolean) -> Unit,
+    ) {
+        if (_uiState.value.isUpdatingList) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingList = true, errorMessage = null) }
+            runCatching {
+                atProtoClient.updateList(
+                    listUri = listUri,
+                    name = name,
+                    purpose = purpose,
+                    description = description,
+                )
+            }.onSuccess {
+                _uiState.update { it.copy(isUpdatingList = false) }
+                refreshLists()
+                onDone(true)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingList = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+                onDone(false)
+            }
+        }
+    }
+
+    fun deleteList(listUri: String, onDone: (Boolean) -> Unit) {
+        if (_uiState.value.isUpdatingList) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingList = true, errorMessage = null) }
+            runCatching {
+                atProtoClient.deleteList(listUri)
+            }.onSuccess {
+                _uiState.update { state ->
+                    state.copy(
+                        isUpdatingList = false,
+                        lists = state.lists.filterNot { it.uri == listUri },
+                    )
+                }
+                refreshLists()
+                onDone(true)
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingList = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+                onDone(false)
+            }
+        }
+    }
+
+    private fun refreshLists() {
+        val target = resolvedActor ?: _uiState.value.profile?.did ?: return
+        viewModelScope.launch {
+            runCatching {
+                atProtoClient.getLists(actor = target)
+            }.onSuccess { response ->
+                _uiState.update { it.copy(lists = response.lists) }
             }
         }
     }

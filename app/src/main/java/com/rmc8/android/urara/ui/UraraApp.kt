@@ -67,7 +67,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -151,6 +152,7 @@ import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
+import com.rmc8.android.urara.ui.util.BskyDeepLink
 import com.rmc8.android.urara.ui.util.CountFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -287,6 +289,11 @@ class AppViewModel @Inject constructor(
                     avatarUrl = it.avatar,
                 )
             }
+    }
+
+    suspend fun resolveActorDid(actor: String): String? {
+        if (actor.startsWith("did:")) return actor
+        return runCatching { atProtoClient.resolveHandle(actor) }.getOrNull()
     }
 
     fun switchAccount(did: String) {
@@ -572,6 +579,8 @@ fun UraraApp(
     appViewModel: AppViewModel = hiltViewModel(),
     pendingSharePayload: SharedPostPayload? = null,
     onConsumeSharePayload: () -> Unit = {},
+    pendingDeepLink: BskyDeepLink? = null,
+    onConsumeDeepLink: () -> Unit = {},
 ) {
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
@@ -635,6 +644,48 @@ fun UraraApp(
                         launchSingleTop = true
                     }
                 }
+            }
+
+            LaunchedEffect(pendingDeepLink) {
+                val deepLink = pendingDeepLink ?: return@LaunchedEffect
+                when (deepLink) {
+                    is BskyDeepLink.Profile -> {
+                        navController.navigate(ProfileRoute(deepLink.actor))
+                    }
+                    is BskyDeepLink.Post -> {
+                        val did = appViewModel.resolveActorDid(deepLink.actor) ?: deepLink.actor
+                        navController.navigate(
+                            PostThreadRoute("at://$did/app.bsky.feed.post/${deepLink.rkey}"),
+                        )
+                    }
+                    is BskyDeepLink.Feed -> {
+                        val did = appViewModel.resolveActorDid(deepLink.actor) ?: deepLink.actor
+                        navController.navigate(
+                            CollectionFeedRoute(
+                                mode = CollectionFeedMode.FEED.name,
+                                uri = "at://$did/app.bsky.feed.generator/${deepLink.rkey}",
+                                title = deepLink.actor,
+                            ),
+                        )
+                    }
+                    is BskyDeepLink.GraphList -> {
+                        val did = appViewModel.resolveActorDid(deepLink.actor) ?: deepLink.actor
+                        navController.navigate(
+                            CollectionFeedRoute(
+                                mode = CollectionFeedMode.LIST.name,
+                                uri = "at://$did/app.bsky.graph.list/${deepLink.rkey}",
+                                title = deepLink.actor,
+                            ),
+                        )
+                    }
+                    is BskyDeepLink.StarterPack -> {
+                        val did = appViewModel.resolveActorDid(deepLink.actor) ?: deepLink.actor
+                        navController.navigate(
+                            StarterPackDetailRoute("at://$did/app.bsky.graph.starterpack/${deepLink.rkey}"),
+                        )
+                    }
+                }
+                onConsumeDeepLink()
             }
 
             LaunchedEffect(currentUserDid) {
@@ -1705,7 +1756,10 @@ private fun AccountSwitcherBottomSheet(
     onAddAccount: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
