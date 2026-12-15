@@ -69,6 +69,7 @@
     <string name="quote_post">Citar publicação</string>
     <string name="embed_post_not_found">Publicação não encontrada ou excluída.</string>
     <string name="embed_post_blocked">Publicação de uma conta bloqueada.</string>
+    <string name="embed_post_detached">Removido pelo autor.</string>
     <string name="composer_quoting">Citando</string>
     <string name="tab_coming_soon">Em breve em uma atualização</string>
     <string name="profile_follow">Seguir</string>

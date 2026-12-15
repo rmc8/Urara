@@ -72,6 +72,7 @@
     <string name="quote_post">Quote post</string>
     <string name="embed_post_not_found">Post not found or deleted.</string>
     <string name="embed_post_blocked">Post from a blocked account.</string>
+    <string name="embed_post_detached">Removed by author.</string>
     <string name="composer_quoting">Quoting</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>

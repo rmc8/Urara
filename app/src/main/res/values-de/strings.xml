@@ -69,6 +69,7 @@
     <string name="quote_post">Beitrag zitieren</string>
     <string name="embed_post_not_found">Beitrag nicht gefunden oder gelöscht.</string>
     <string name="embed_post_blocked">Beitrag von einem blockierten Konto.</string>
+    <string name="embed_post_detached">Vom Autor entfernt.</string>
     <string name="composer_quoting">Zitiert</string>
     <string name="tab_coming_soon">Kommt in einem zukünftigen Update</string>
     <string name="profile_follow">Folgen</string>

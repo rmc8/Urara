@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RssFeed
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,6 +80,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedUnavailableReason
@@ -914,10 +916,10 @@ private fun QuotedCollectionCard(collection: QuotedCollectionUiModel) {
                     )
                 } else {
                     Icon(
-                        imageVector = if (collection.isFeed) {
-                            Icons.Default.RssFeed
-                        } else {
-                            Icons.AutoMirrored.Outlined.ListAlt
+                        imageVector = when (collection.type) {
+                            QuotedCollectionType.FEED -> Icons.Default.RssFeed
+                            QuotedCollectionType.LIST -> Icons.AutoMirrored.Outlined.ListAlt
+                            QuotedCollectionType.STARTER_PACK -> Icons.Outlined.Groups
                         },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
@@ -964,6 +966,7 @@ private fun QuotedUnavailableCard(reason: QuotedUnavailableReason) {
     val textRes = when (reason) {
         QuotedUnavailableReason.NOT_FOUND -> R.string.embed_post_not_found
         QuotedUnavailableReason.BLOCKED -> R.string.embed_post_blocked
+        QuotedUnavailableReason.DETACHED -> R.string.embed_post_detached
     }
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
