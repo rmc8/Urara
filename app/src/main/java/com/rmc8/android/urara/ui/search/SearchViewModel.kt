@@ -11,7 +11,9 @@ import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
 import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,15 +116,28 @@ class SearchViewModel @Inject constructor(
                 if (state.postsLoadedKey != expectedKey && !state.isLoadingPosts) {
                     _uiState.update { it.copy(isLoadingPosts = true, postsCursor = null) }
                     viewModelScope.launch {
-                        executeSearch(query = q, tab = SearchTab.POSTS, cursor = null, append = false, filters = state.filters)
+                        executeSearch(
+                            query = q,
+                            tab = SearchTab.POSTS,
+                            cursor = null,
+                            append = false,
+                            filters = state.filters
+                        )
                     }
                 }
             }
+
             SearchTab.USERS -> {
                 if (state.actorsLoadedKey != q && !state.isLoadingActors) {
                     _uiState.update { it.copy(isLoadingActors = true, actorsCursor = null) }
                     viewModelScope.launch {
-                        executeSearch(query = q, tab = SearchTab.USERS, cursor = null, append = false, filters = state.filters)
+                        executeSearch(
+                            query = q,
+                            tab = SearchTab.USERS,
+                            cursor = null,
+                            append = false,
+                            filters = state.filters
+                        )
                     }
                 }
             }
@@ -180,15 +195,28 @@ class SearchViewModel @Inject constructor(
                 if (state.isLoadingPosts || state.isLoadingMorePosts) return
                 viewModelScope.launch {
                     _uiState.update { it.copy(isLoadingMorePosts = true) }
-                    executeSearch(query = q, tab = SearchTab.POSTS, cursor = nextCursor, append = true, filters = state.filters)
+                    executeSearch(
+                        query = q,
+                        tab = SearchTab.POSTS,
+                        cursor = nextCursor,
+                        append = true,
+                        filters = state.filters
+                    )
                 }
             }
+
             SearchTab.USERS -> {
                 val nextCursor = state.actorsCursor ?: return
                 if (state.isLoadingActors || state.isLoadingMoreActors) return
                 viewModelScope.launch {
                     _uiState.update { it.copy(isLoadingMoreActors = true) }
-                    executeSearch(query = q, tab = SearchTab.USERS, cursor = nextCursor, append = true, filters = state.filters)
+                    executeSearch(
+                        query = q,
+                        tab = SearchTab.USERS,
+                        cursor = nextCursor,
+                        append = true,
+                        filters = state.filters
+                    )
                 }
             }
         }
@@ -213,6 +241,7 @@ class SearchViewModel @Inject constructor(
                     since = filters.since,
                     until = filters.until,
                 )
+
                 SearchTab.USERS -> atProtoClient.searchActors(query = query, cursor = cursor)
             }
         }.onSuccess { result ->
@@ -234,6 +263,7 @@ class SearchViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is SearchActorsResponse -> {
                     _uiState.update { current ->
                         val existing = current.actors.asSequence().map { it.did }.toHashSet()
@@ -265,75 +295,27 @@ class SearchViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        val currentLikeUri = post.viewerLikeUri
-        val isCurrentlyLiked = currentLikeUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerLikeUri = if (isCurrentlyLiked) null else "pending",
-                likeCount = (it.likeCount + if (isCurrentlyLiked) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyLiked) {
-                    atProtoClient.unlikePost(currentLikeUri)
-                    null
-                } else {
-                    atProtoClient.likePost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerLikeUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerLikeUri = currentLikeUri, likeCount = post.likeCount)
-                }
-            }
-        }
+        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun toggleRepost(post: PostUiModel) {
-        val currentRepostUri = post.viewerRepostUri
-        val isCurrentlyReposted = currentRepostUri != null
-        updatePost(post.uri) {
-            it.copy(
-                viewerRepostUri = if (isCurrentlyReposted) null else "pending",
-                repostCount = (it.repostCount + if (isCurrentlyReposted) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyReposted) {
-                    atProtoClient.unrepost(currentRepostUri)
-                    null
-                } else {
-                    atProtoClient.repost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newUri ->
-                updatePost(post.uri) { it.copy(viewerRepostUri = newUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerRepostUri = currentRepostUri, repostCount = post.repostCount)
-                }
-            }
-        }
+        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun deletePost(postUri: String) {
-        viewModelScope.launch {
-            runCatching {
-                atProtoClient.deletePost(postUri)
-            }.onSuccess {
+        PostActions.deletePost(
+            postUri = postUri,
+            client = atProtoClient,
+            scope = viewModelScope,
+            onSuccess = {
                 _uiState.update { state ->
                     state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
-                }
-            }
-        }
+            },
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+            },
+        )
     }
 
     fun clearError() {
@@ -342,11 +324,7 @@ class SearchViewModel @Inject constructor(
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
-            state.copy(
-                posts = state.posts.map { post ->
-                    if (post.uri == uri) transform(post) else post
-                },
-            )
+            state.copy(posts = state.posts.replacePost(uri, transform))
         }
     }
 }

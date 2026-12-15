@@ -11,8 +11,10 @@ import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,68 +131,19 @@ class PostThreadViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        val currentLikeUri = post.viewerLikeUri
-        val isCurrentlyLiked = currentLikeUri != null
-
-        updatePost(post.uri) { target ->
-            target.copy(
-                viewerLikeUri = if (isCurrentlyLiked) null else "pending",
-                likeCount = (target.likeCount + if (isCurrentlyLiked) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyLiked) {
-                    atProtoClient.unlikePost(currentLikeUri)
-                    null
-                } else {
-                    atProtoClient.likePost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newLikeUri ->
-                updatePost(post.uri) { it.copy(viewerLikeUri = newLikeUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerLikeUri = currentLikeUri, likeCount = post.likeCount)
-                }
-            }
-        }
+        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun toggleRepost(post: PostUiModel) {
-        val currentRepostUri = post.viewerRepostUri
-        val isCurrentlyReposted = currentRepostUri != null
-
-        updatePost(post.uri) { target ->
-            target.copy(
-                viewerRepostUri = if (isCurrentlyReposted) null else "pending",
-                repostCount = (target.repostCount + if (isCurrentlyReposted) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyReposted) {
-                    atProtoClient.unrepost(currentRepostUri)
-                    null
-                } else {
-                    atProtoClient.repost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newRepostUri ->
-                updatePost(post.uri) { it.copy(viewerRepostUri = newRepostUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(viewerRepostUri = currentRepostUri, repostCount = post.repostCount)
-                }
-            }
-        }
+        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun deletePost(targetUri: String, onFocusDeleted: () -> Unit) {
-        viewModelScope.launch {
-            runCatching {
-                atProtoClient.deletePost(targetUri)
-            }.onSuccess {
+        PostActions.deletePost(
+            postUri = targetUri,
+            client = atProtoClient,
+            scope = viewModelScope,
+            onSuccess = {
                 if (_uiState.value.focusPost?.uri == targetUri) {
                     onFocusDeleted()
                 } else {
@@ -201,12 +154,11 @@ class PostThreadViewModel @Inject constructor(
                         )
                     }
                 }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
-                }
-            }
-        }
+            },
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+            },
+        )
     }
 
     fun clearError() {
@@ -216,9 +168,11 @@ class PostThreadViewModel @Inject constructor(
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->
             state.copy(
-                parents = state.parents.map { if (it.uri == uri) transform(it) else it },
-                focusPost = state.focusPost?.let { if (it.uri == uri) transform(it) else it },
-                replies = state.replies.map { if (it.uri == uri) transform(it) else it },
+                parents = state.parents.replacePost(uri, transform),
+                focusPost = state.focusPost?.let { post ->
+                    if (post.uri == uri) transform(post) else post
+                },
+                replies = state.replies.replacePost(uri, transform),
             )
         }
     }

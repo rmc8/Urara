@@ -20,8 +20,10 @@ import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
+import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -414,69 +416,11 @@ class TimelineViewModel @Inject constructor(
     }
 
     fun toggleLike(post: PostUiModel) {
-        val currentLikeUri = post.viewerLikeUri
-        val isCurrentlyLiked = currentLikeUri != null
-
-        // 楽観的 UI 更新
-        updatePost(post.uri) { target ->
-            target.copy(
-                viewerLikeUri = if (isCurrentlyLiked) null else "pending",
-                likeCount = (target.likeCount + if (isCurrentlyLiked) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyLiked) {
-                    atProtoClient.unlikePost(currentLikeUri)
-                    null
-                } else {
-                    atProtoClient.likePost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newLikeUri ->
-                updatePost(post.uri) { it.copy(viewerLikeUri = newLikeUri) }
-            }.onFailure {
-                // 失敗時はロールバック
-                updatePost(post.uri) {
-                    it.copy(
-                        viewerLikeUri = currentLikeUri,
-                        likeCount = post.likeCount,
-                    )
-                }
-            }
-        }
+        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     fun toggleRepost(post: PostUiModel) {
-        val currentRepostUri = post.viewerRepostUri
-        val isCurrentlyReposted = currentRepostUri != null
-
-        updatePost(post.uri) { target ->
-            target.copy(
-                viewerRepostUri = if (isCurrentlyReposted) null else "pending",
-                repostCount = (target.repostCount + if (isCurrentlyReposted) -1 else 1).coerceAtLeast(0),
-            )
-        }
-
-        viewModelScope.launch {
-            runCatching {
-                if (isCurrentlyReposted) {
-                    atProtoClient.unrepost(currentRepostUri)
-                    null
-                } else {
-                    atProtoClient.repost(post.uri, post.cid).uri
-                }
-            }.onSuccess { newRepostUri ->
-                updatePost(post.uri) { it.copy(viewerRepostUri = newRepostUri) }
-            }.onFailure {
-                updatePost(post.uri) {
-                    it.copy(
-                        viewerRepostUri = currentRepostUri,
-                        repostCount = post.repostCount,
-                    )
-                }
-            }
-        }
+        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
     }
 
     suspend fun fetchLinkPreview(url: String): LinkPreview? {
@@ -530,6 +474,7 @@ class TimelineViewModel @Inject constructor(
                         thumbUrl = linkCard.thumbUrl,
                         accountDid = accountDid,
                     )
+
                     else -> null
                 }
                 val embed = when {
@@ -538,6 +483,7 @@ class TimelineViewModel @Inject constructor(
                         put("record", buildQuoteRecordRef(quoteTarget))
                         put("media", mediaEmbed)
                     }
+
                     quoteTarget != null -> buildQuoteRecordRef(quoteTarget)
                     else -> mediaEmbed
                 }
@@ -680,10 +626,11 @@ class TimelineViewModel @Inject constructor(
     }
 
     fun deletePost(postUri: String) {
-        viewModelScope.launch {
-            runCatching {
-                atProtoClient.deletePost(postUri)
-            }.onSuccess {
+        PostActions.deletePost(
+            postUri = postUri,
+            client = atProtoClient,
+            scope = viewModelScope,
+            onSuccess = {
                 feedCache.keys.toList().forEach { key ->
                     val entry = feedCache[key] ?: return@forEach
                     feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.uri == postUri })
@@ -691,12 +638,11 @@ class TimelineViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(errorMessage = error.toUiText(R.string.error_post_delete))
-                }
-            }
-        }
+            },
+            onError = { error ->
+                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+            },
+        )
     }
 
     fun muteAuthor(actorDid: String) {
@@ -781,18 +727,10 @@ class TimelineViewModel @Inject constructor(
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         feedCache.keys.toList().forEach { key ->
             val entry = feedCache[key] ?: return@forEach
-            feedCache[key] = entry.copy(
-                posts = entry.posts.map { post ->
-                    if (post.uri == uri) transform(post) else post
-                },
-            )
+            feedCache[key] = entry.copy(posts = entry.posts.replacePost(uri, transform))
         }
         _uiState.update { state ->
-            state.copy(
-                posts = state.posts.map { post ->
-                    if (post.uri == uri) transform(post) else post
-                },
-            )
+            state.copy(posts = state.posts.replacePost(uri, transform))
         }
     }
 }
@@ -862,6 +800,7 @@ private fun extractImages(embed: JsonObject?): List<PostImageUiModel> {
                 null
             }
         }
+
         else -> null
     } ?: return emptyList()
 
@@ -894,6 +833,7 @@ private fun extractVideoInfo(embed: JsonObject?): VideoEmbedInfo {
                 null
             }
         }
+
         else -> null
     } ?: return VideoEmbedInfo()
     val thumb = videoObj["thumbnail"]?.jsonPrimitive?.contentOrNull
@@ -927,6 +867,7 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
                 null
             }
         }
+
         else -> null
     } ?: return null
 
@@ -959,7 +900,7 @@ internal fun extractStandardSiteKind(associatedRefs: kotlinx.serialization.json.
     }
     if (collections.none { it.startsWith("site.standard.") }) return null
     val isPublicationOnly = collections.any { it == "site.standard.publication" } &&
-        collections.none { it == "site.standard.document" }
+            collections.none { it == "site.standard.document" }
     return if (isPublicationOnly) StandardSiteKind.PUBLICATION else StandardSiteKind.DOCUMENT
 }
 
@@ -1001,15 +942,19 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
                 ),
             )
         }
+
         "app.bsky.embed.record#viewNotFound" -> QuotedEmbedResult(
             unavailableReason = QuotedUnavailableReason.NOT_FOUND,
         )
+
         "app.bsky.embed.record#viewBlocked" -> QuotedEmbedResult(
             unavailableReason = QuotedUnavailableReason.BLOCKED,
         )
+
         "app.bsky.embed.record#viewDetached" -> QuotedEmbedResult(
             unavailableReason = QuotedUnavailableReason.DETACHED,
         )
+
         "app.bsky.feed.defs#generatorView" -> {
             val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val title = viewRecord["displayName"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -1027,6 +972,7 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
                 ),
             )
         }
+
         "app.bsky.graph.defs#listView" -> {
             val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val title = viewRecord["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -1044,6 +990,7 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
                 ),
             )
         }
+
         "app.bsky.graph.defs#starterPackViewBasic" -> {
             val recordObj = viewRecord["record"]?.jsonObject
             val title = recordObj?.get("name")?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -1059,6 +1006,7 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
                 ),
             )
         }
+
         else -> QuotedEmbedResult()
     }
 }
