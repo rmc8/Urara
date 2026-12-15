@@ -334,4 +334,6 @@
     <string name="settings_cache_cleared">Cache limpo</string>
     <string name="settings_section_preferences">Configurações detalhadas</string>
     <string name="settings_section_about">Sessão e informações</string>
+    <string name="sign_out_confirm_title">Sair da conta?</string>
+    <string name="sign_out_confirm_message">Você será desconectado da sessão atual.</string>
 </resources>

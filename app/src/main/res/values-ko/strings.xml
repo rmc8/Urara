@@ -334,4 +334,6 @@
     <string name="settings_cache_cleared">캐시를 지웠습니다</string>
     <string name="settings_section_preferences">세부 설정 항목</string>
     <string name="settings_section_about">세션 및 앱 정보</string>
+    <string name="sign_out_confirm_title">로그아웃하시겠습니까?</string>
+    <string name="sign_out_confirm_message">현재 계정 세션에서 로그아웃합니다.</string>
 </resources>

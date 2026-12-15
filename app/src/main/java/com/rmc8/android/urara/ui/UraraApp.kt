@@ -459,6 +459,7 @@ fun UraraApp(
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
             var showAccountSwitcher by remember { mutableStateOf(false) }
+            var showSignOutConfirm by remember { mutableStateOf(false) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
             val comingSoonText = stringResource(R.string.tab_coming_soon)
@@ -664,7 +665,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                appViewModel.logout()
+                                showSignOutConfirm = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
@@ -1259,6 +1260,31 @@ fun UraraApp(
                         navController.navigate(AddAccountRoute())
                     },
                     onDismiss = { showAccountSwitcher = false },
+                )
+            }
+            if (showSignOutConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showSignOutConfirm = false },
+                    title = { Text(stringResource(R.string.sign_out_confirm_title)) },
+                    text = { Text(stringResource(R.string.sign_out_confirm_message)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showSignOutConfirm = false
+                                appViewModel.logout()
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.cd_sign_out),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSignOutConfirm = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    },
                 )
             }
             }
