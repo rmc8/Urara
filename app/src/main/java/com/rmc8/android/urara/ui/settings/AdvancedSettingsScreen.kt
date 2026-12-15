@@ -72,6 +72,7 @@ fun AdvancedSettingsScreen(
     onContentAndMediaClick: () -> Unit = {},
     onNotificationSettingsClick: () -> Unit = {},
     onPrivacyAndAccountClick: () -> Unit = {},
+    onExperimentalSettingsClick: () -> Unit = {},
     onBackClick: () -> Unit,
     viewModel: AdvancedSettingsViewModel = hiltViewModel(),
 ) {
@@ -181,84 +182,11 @@ fun AdvancedSettingsScreen(
                 title = stringResource(R.string.drawer_privacy_account),
                 onClick = onPrivacyAndAccountClick,
             )
-            Text(
-                text = stringResource(R.string.settings_section_experimental),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            NavigationSettingRow(
+                icon = Icons.Outlined.PhotoLibrary,
+                title = stringResource(R.string.settings_section_experimental),
+                onClick = onExperimentalSettingsClick,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_show_timeline_quick_filter_bar),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                )
-                Switch(
-                    checked = localSettings.showTimelineQuickFilterBar,
-                    onCheckedChange = { viewModel.setShowTimelineQuickFilterBar(it) },
-                )
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_show_post_inspector),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                )
-                Switch(
-                    checked = localSettings.showPostInspector,
-                    onCheckedChange = { viewModel.setShowPostInspector(it) },
-                )
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_zen_mode),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                )
-                Switch(
-                    checked = localSettings.zenMode,
-                    onCheckedChange = { viewModel.setZenMode(it) },
-                )
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_media_gallery_mode),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp),
-                )
-                Switch(
-                    checked = localSettings.mediaGalleryMode,
-                    onCheckedChange = { viewModel.setMediaGalleryMode(it) },
-                )
-            }
             Text(
                 text = stringResource(R.string.settings_section_about),
                 style = MaterialTheme.typography.titleSmall,

@@ -135,6 +135,7 @@ import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
+import com.rmc8.android.urara.ui.settings.ExperimentalSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
 import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
 import com.rmc8.android.urara.ui.settings.ModerationScreen
@@ -165,6 +166,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
+
+@kotlinx.serialization.Serializable
+data object ExperimentalSettingsRoute
 
 @Composable
 fun UraraApp(
@@ -845,8 +849,14 @@ fun UraraApp(
                             onBackClick = { safePopBack() },
                         )
                     }
+                    composable<ExperimentalSettingsRoute> {
+                        ExperimentalSettingsScreen(
+                            onBackClick = { safePopBack() },
+                        )
+                    }
                     composable<AdvancedSettingsRoute> {
                         AdvancedSettingsScreen(
+                            onExperimentalSettingsClick = { navController.navigate(ExperimentalSettingsRoute) },
                             activeSession = activeSession,
                             currentAvatarUrl = currentProfile?.avatar,
                             currentDisplayName = currentProfile?.displayName,
