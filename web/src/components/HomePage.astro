@@ -71,57 +71,29 @@ const copy = HOME_COPY[lang];
     </div>
   </main>
   <style is:global>
-    html.urara-light body {
+    html:not(.dark) body {
       background: #f8fafc !important;
       color: #0f172a !important;
     }
-    html.urara-light .site-header,
-    html.urara-light .site-header a,
-    html.urara-light h1,
-    html.urara-light h2,
-    html.urara-light h3 {
+    html:not(.dark) .site-header,
+    html:not(.dark) .site-header a,
+    html:not(.dark) h1,
+    html:not(.dark) h2,
+    html:not(.dark) h3 {
       color: #0f172a !important;
     }
-    html.urara-light .text-slate-300,
-    html.urara-light .text-slate-400,
-    html.urara-light .text-slate-200 {
+    html:not(.dark) .text-slate-300,
+    html:not(.dark) .text-slate-400,
+    html:not(.dark) .text-slate-200 {
       color: #475569 !important;
     }
-    html.urara-light .bg-slate-900,
-    html.urara-light .bg-slate-900\/70 {
+    html:not(.dark) .bg-slate-900,
+    html:not(.dark) .bg-slate-900\/70 {
       background-color: #ffffff !important;
     }
-    html.urara-light .border-slate-800,
-    html.urara-light .border-slate-700 {
+    html:not(.dark) .border-slate-800,
+    html:not(.dark) .border-slate-700 {
       border-color: #e2e8f0 !important;
     }
   </style>
-  <script is:inline define:vars={{ currentLang: lang }}>
-    (function () {
-      var sel = document.getElementById('urara-lang-select');
-      if (sel) {
-        sel.value = currentLang === 'en' ? '/?lang=en' : '/' + currentLang + '/';
-      }
-      var btn = document.getElementById('urara-theme-toggle');
-      var root = document.documentElement;
-      function apply(mode) {
-        if (mode === 'light') {
-          root.classList.add('urara-light');
-          if (btn) btn.textContent = 'Dark';
-        } else {
-          root.classList.remove('urara-light');
-          if (btn) btn.textContent = 'Light';
-        }
-      }
-      var saved = localStorage.getItem('urara_web_theme') || 'dark';
-      apply(saved);
-      if (btn) {
-        btn.addEventListener('click', function () {
-          var next = root.classList.contains('urara-light') ? 'dark' : 'light';
-          localStorage.setItem('urara_web_theme', next);
-          apply(next);
-        });
-      }
-    })();
-  </script>
 </BaseLayout>
