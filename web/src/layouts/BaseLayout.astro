@@ -193,7 +193,13 @@ const {
             document.addEventListener('starwind-select:change', function (e) {
               var val = e && e.detail && e.detail.value;
               if (typeof val === 'string' && val.startsWith('/')) {
-                window.location.href = val;
+                var isPrivacy = /\/privacy\/?$/.test(window.location.pathname);
+                if (isPrivacy) {
+                  var langMatch = val.match(/^\/([a-z]{2})\//);
+                  window.location.href = langMatch ? '/' + langMatch[1] + '/privacy/' : '/privacy/';
+                } else {
+                  window.location.href = val;
+                }
               }
             });
           </script>
