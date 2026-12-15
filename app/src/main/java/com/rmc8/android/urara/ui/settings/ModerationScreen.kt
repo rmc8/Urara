@@ -150,6 +150,7 @@ fun ModerationScreen(
                         .fillMaxSize()
                         .padding(innerPadding),
                 ) {
+                    var muteMode by remember { mutableStateOf(0) } // 0=Server, 1=Local, 2=Regex
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -167,7 +168,11 @@ fun ModerationScreen(
                         )
                         Button(
                             onClick = {
-                                viewModel.addMutedWord(newWord)
+                                when (muteMode) {
+                                    0 -> viewModel.addMutedWord(newWord)
+                                    1 -> viewModel.addLocalMuteRule(newWord, isRegex = false)
+                                    2 -> viewModel.addLocalMuteRule(newWord, isRegex = true)
+                                }
                                 newWord = ""
                             },
                             enabled = newWord.isNotBlank() && !uiState.isUpdatingWord,
@@ -183,11 +188,34 @@ fun ModerationScreen(
                             }
                         }
                     }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 8.dp),
+                    ) {
+                        FilterChip(
+                            selected = muteMode == 0,
+                            onClick = { muteMode = 0 },
+                            label = { Text(stringResource(R.string.moderation_mode_server)) },
+                        )
+                        FilterChip(
+                            selected = muteMode == 1,
+                            onClick = { muteMode = 1 },
+                            label = { Text(stringResource(R.string.moderation_mode_local)) },
+                        )
+                        FilterChip(
+                            selected = muteMode == 2,
+                            onClick = { muteMode = 2 },
+                            label = { Text(stringResource(R.string.moderation_mode_regex)) },
+                        )
+                    }
                     HorizontalDivider(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    if (uiState.mutedWords.isEmpty()) {
+                    if (uiState.mutedWords.isEmpty() && uiState.localMuteRules.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,

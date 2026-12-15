@@ -423,4 +423,9 @@
     <string name="hashtag_menu_mute">Mute this hashtag</string>
     <string name="hashtag_menu_copy">Copy hashtag</string>
     <string name="post_menu_select_copy">Select &amp; copy text</string>
+    <string name="moderation_mode_server">Server</string>
+    <string name="moderation_mode_local">Local</string>
+    <string name="moderation_mode_regex">Regex</string>
+    <string name="timeline_filter_empty">No posts match the active filters.</string>
+    <string name="timeline_filter_clear">Clear filters</string>
 </resources>

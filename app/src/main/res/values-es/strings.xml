@@ -420,4 +420,9 @@
     <string name="hashtag_menu_mute">Silenciar este hashtag</string>
     <string name="hashtag_menu_copy">Copiar hashtag</string>
     <string name="post_menu_select_copy">Seleccionar y copiar texto</string>
+    <string name="moderation_mode_server">Servidor</string>
+    <string name="moderation_mode_local">Local</string>
+    <string name="moderation_mode_regex">Regex</string>
+    <string name="timeline_filter_empty">No hay publicaciones para los filtros.</string>
+    <string name="timeline_filter_clear">Limpiar filtros</string>
 </resources>

@@ -276,10 +276,29 @@ fun TimelineScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        EmptyWithRetryState(
-                            message = stringResource(R.string.profile_empty_tab),
-                            onRetry = viewModel::loadInitial,
-                        )
+                        if (isActivePage && uiState.activeFilters.isNotEmpty() && uiState.posts.isNotEmpty()) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(24.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.timeline_filter_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = viewModel::clearQuickFilters,
+                                ) {
+                                    Text(stringResource(R.string.timeline_filter_clear))
+                                }
+                            }
+                        } else {
+                            EmptyWithRetryState(
+                                message = stringResource(R.string.profile_empty_tab),
+                                onRetry = viewModel::loadInitial,
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
