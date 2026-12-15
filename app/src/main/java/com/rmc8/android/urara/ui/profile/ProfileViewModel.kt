@@ -189,7 +189,7 @@ class ProfileViewModel @Inject constructor(
                 is Pair<*, *> -> {
                     val profile = result.first as AuthorProfile
                     val feed = result.second as com.rmc8.android.urara.data.remote.model.TimelineResponse
-                    val mappedPosts = feed.feed.map { it.toUiModel() }
+                    val mappedPosts = filterPostsForTab(tab, feed.feed.map { it.toUiModel() })
                     _uiState.update { current ->
                         val existingUris = current.posts.asSequence().map { it.uri }.toHashSet()
                         current.copy(
@@ -262,7 +262,7 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
                 is com.rmc8.android.urara.data.remote.model.TimelineResponse -> {
-                    val mappedPosts = result.feed.map { it.toUiModel() }
+                    val mappedPosts = filterPostsForTab(tab, result.feed.map { it.toUiModel() })
                     _uiState.update { current ->
                         val existingUris = current.posts.asSequence().map { it.uri }.toHashSet()
                         current.copy(
@@ -421,6 +421,13 @@ class ProfileViewModel @Inject constructor(
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
+
+    private fun filterPostsForTab(tab: ProfileTab, posts: List<PostUiModel>): List<PostUiModel> =
+        when (tab) {
+            ProfileTab.MEDIA -> posts.filter { it.images.isNotEmpty() }
+            ProfileTab.VIDEOS -> posts.filter { it.hasVideo }
+            else -> posts
+        }
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->

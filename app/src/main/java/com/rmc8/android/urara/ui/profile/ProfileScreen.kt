@@ -2,12 +2,14 @@ package com.rmc8.android.urara.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Collections
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -52,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -212,12 +219,50 @@ fun ProfileScreen(
                         }
                     } else {
                         when (uiState.selectedTab) {
+                            ProfileTab.MEDIA -> {
+                                if (uiState.posts.isEmpty()) {
+                                    item(key = "profile_empty_media") { ProfileEmptyTabState() }
+                                } else {
+                                    val rows = uiState.posts.chunked(3)
+                                    items(
+                                        items = rows,
+                                        key = { row -> "media_${row.first().uri}" },
+                                    ) { row ->
+                                        ProfileMediaGridRow(
+                                            posts = row,
+                                            onImageClick = { images -> imageViewerState = images to 0 },
+                                        )
+                                    }
+                                }
+                            }
+                            ProfileTab.VIDEOS -> {
+                                if (uiState.posts.isEmpty()) {
+                                    item(key = "profile_empty_videos") { ProfileEmptyTabState() }
+                                } else {
+                                    val rows = uiState.posts.chunked(3)
+                                    items(
+                                        items = rows,
+                                        key = { row -> "video_${row.first().uri}" },
+                                    ) { row ->
+                                        ProfileVideoGridRow(
+                                            posts = row,
+                                            onPostClick = onPostClick,
+                                        )
+                                    }
+                                }
+                            }
                             ProfileTab.LISTS -> {
                                 if (uiState.lists.isEmpty()) {
                                     item(key = "profile_empty_lists") { ProfileEmptyTabState() }
                                 } else {
                                     items(uiState.lists, key = { it.uri }) { list ->
-                                        ProfileListCard(list = list)
+                                        ProfileCollectionRow(
+                                            title = list.name,
+                                            description = list.description,
+                                            avatarUrl = list.avatar,
+                                            fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
+                                            count = list.listItemCount,
+                                        )
                                     }
                                 }
                             }
@@ -226,7 +271,13 @@ fun ProfileScreen(
                                     item(key = "profile_empty_packs") { ProfileEmptyTabState() }
                                 } else {
                                     items(uiState.starterPacks, key = { it.uri }) { pack ->
-                                        ProfileStarterPackCard(pack = pack)
+                                        ProfileCollectionRow(
+                                            title = pack.record.name,
+                                            description = pack.record.description,
+                                            avatarUrl = null,
+                                            fallbackIcon = Icons.Outlined.Groups,
+                                            count = pack.listItemCount,
+                                        )
                                     }
                                 }
                             }
@@ -511,65 +562,175 @@ private fun ProfileEmptyTabState() {
 }
 
 @Composable
-private fun ProfileListCard(list: ListView) {
-    OutlinedCard(
-        shape = RoundedCornerShape(12.dp),
+private fun ProfileMediaGridRow(
+    posts: List<com.rmc8.android.urara.ui.timeline.PostUiModel>,
+    onImageClick: (List<PostImageUiModel>) -> Unit,
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 2.dp, vertical = 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = list.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!list.description.isNullOrBlank()) {
-                Text(
-                    text = list.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        for (col in 0 until 3) {
+            val post = posts.getOrNull(col)
+            if (post != null && post.images.isNotEmpty()) {
+                val firstImage = post.images.first()
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(1f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onImageClick(post.images) },
+                ) {
+                    AsyncImage(
+                        model = firstImage.thumbUrl,
+                        contentDescription = firstImage.alt.ifBlank { null },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (post.images.size > 1) {
+                        Icon(
+                            imageVector = Icons.Outlined.Collections,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(18.dp),
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun ProfileStarterPackCard(pack: StarterPackViewBasic) {
-    OutlinedCard(
-        shape = RoundedCornerShape(12.dp),
+private fun ProfileVideoGridRow(
+    posts: List<com.rmc8.android.urara.ui.timeline.PostUiModel>,
+    onPostClick: (String) -> Unit,
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 2.dp, vertical = 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = pack.record.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!pack.record.description.isNullOrBlank()) {
-                Text(
-                    text = pack.record.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        for (col in 0 until 3) {
+            val post = posts.getOrNull(col)
+            if (post != null) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(1f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onPostClick(post.uri) },
+                ) {
+                    if (!post.videoThumbUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = post.videoThumbUrl,
+                            contentDescription = post.text.takeIf { it.isNotBlank() },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.PlayCircleFilled,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(34.dp),
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileCollectionRow(
+    title: String,
+    description: String?,
+    avatarUrl: String?,
+    fallbackIcon: ImageVector,
+    count: Int?,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        imageVector = fallbackIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (count != null && count > 0) {
+                        Text(
+                            text = CountFormatter.formatCompact(count),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (!description.isNullOrBlank()) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
     }
 }

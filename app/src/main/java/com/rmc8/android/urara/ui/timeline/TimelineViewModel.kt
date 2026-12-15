@@ -70,6 +70,8 @@ data class PostUiModel(
     val text: String,
     val facets: List<Facet>,
     val images: List<PostImageUiModel>,
+    val hasVideo: Boolean = false,
+    val videoThumbUrl: String? = null,
     val externalLink: ExternalLinkUiModel? = null,
     val quotedPost: QuotedPostUiModel? = null,
     val relativeTime: UiText,
@@ -450,6 +452,7 @@ internal fun FeedViewPost.toUiModel(): PostUiModel {
 }
 
 internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
+    val (hasVideo, videoThumbUrl) = extractVideoInfo(embed)
     return PostUiModel(
         uri = uri,
         cid = cid,
@@ -460,6 +463,8 @@ internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
         text = record.text,
         facets = record.facets,
         images = extractImages(embed),
+        hasVideo = hasVideo,
+        videoThumbUrl = videoThumbUrl,
         externalLink = extractExternalLink(embed),
         quotedPost = extractQuotedPost(embed),
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
@@ -496,6 +501,25 @@ private fun extractImages(embed: JsonObject?): List<PostImageUiModel> {
         val alt = obj["alt"]?.jsonPrimitive?.contentOrNull.orEmpty()
         PostImageUiModel(thumbUrl = thumb, fullsizeUrl = fullsize, alt = alt)
     }
+}
+
+private fun extractVideoInfo(embed: JsonObject?): Pair<Boolean, String?> {
+    if (embed == null) return false to null
+    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return false to null
+    val videoObj = when (type) {
+        "app.bsky.embed.video#view" -> embed
+        "app.bsky.embed.recordWithMedia#view" -> {
+            val media = embed["media"]?.jsonObject
+            if (media?.get("\$type")?.jsonPrimitive?.contentOrNull == "app.bsky.embed.video#view") {
+                media
+            } else {
+                null
+            }
+        }
+        else -> null
+    } ?: return false to null
+    val thumb = videoObj["thumbnail"]?.jsonPrimitive?.contentOrNull
+    return true to thumb
 }
 
 private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
