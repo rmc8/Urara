@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AdvancedSettingsScreen(
     activeSession: UserSession?,
+    onModerationClick: () -> Unit = {},
     onContentAndMediaClick: () -> Unit = {},
     onNotificationSettingsClick: () -> Unit = {},
     onPrivacyAndAccountClick: () -> Unit = {},
@@ -97,6 +99,18 @@ fun AdvancedSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            Text(
+                text = stringResource(R.string.settings_section_preferences),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+            )
+            NavigationSettingRow(
+                icon = Icons.Outlined.Shield,
+                title = stringResource(R.string.drawer_moderation),
+                onClick = onModerationClick,
+            )
             NavigationSettingRow(
                 icon = Icons.Outlined.PhotoLibrary,
                 title = stringResource(R.string.drawer_content_media),
@@ -111,6 +125,13 @@ fun AdvancedSettingsScreen(
                 icon = Icons.Outlined.Lock,
                 title = stringResource(R.string.drawer_privacy_account),
                 onClick = onPrivacyAndAccountClick,
+            )
+            Text(
+                text = stringResource(R.string.settings_section_about),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
             )
             if (activeSession != null) {
                 InfoRow(

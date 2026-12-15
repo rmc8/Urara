@@ -332,4 +332,6 @@
     <string name="settings_section_interests">Intereses</string>
     <string name="settings_clear_cache">Borrar caché</string>
     <string name="settings_cache_cleared">Caché borrada</string>
+    <string name="settings_section_preferences">Ajustes detallados</string>
+    <string name="settings_section_about">Sesión e información</string>
 </resources>

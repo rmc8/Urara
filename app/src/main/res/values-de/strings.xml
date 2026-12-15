@@ -332,4 +332,6 @@
     <string name="settings_section_interests">Interessen</string>
     <string name="settings_clear_cache">Cache leeren</string>
     <string name="settings_cache_cleared">Cache geleert</string>
+    <string name="settings_section_preferences">Erweiterte Optionen</string>
+    <string name="settings_section_about">Sitzung &amp; App-Info</string>
 </resources>

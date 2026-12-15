@@ -332,4 +332,6 @@
     <string name="settings_section_interests">관심사</string>
     <string name="settings_clear_cache">캐시 지우기</string>
     <string name="settings_cache_cleared">캐시를 지웠습니다</string>
+    <string name="settings_section_preferences">세부 설정 항목</string>
+    <string name="settings_section_about">세션 및 앱 정보</string>
 </resources>

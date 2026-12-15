@@ -41,7 +41,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
@@ -635,21 +634,6 @@ fun UraraApp(
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
                             NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_moderation)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Shield,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(ModerationRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
                                 label = { Text(stringResource(R.string.drawer_advanced_settings)) },
                                 selected = false,
                                 icon = {
@@ -1062,6 +1046,7 @@ fun UraraApp(
                     composable<AdvancedSettingsRoute> {
                         AdvancedSettingsScreen(
                             activeSession = activeSession,
+                            onModerationClick = { navController.navigate(ModerationRoute) },
                             onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
                             onNotificationSettingsClick = { navController.navigate(NotificationSettingsRoute) },
                             onPrivacyAndAccountClick = { navController.navigate(PrivacyAndAccountRoute) },

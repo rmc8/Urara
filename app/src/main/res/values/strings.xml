@@ -335,4 +335,6 @@
     <string name="settings_section_interests">Interests</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_section_preferences">Detailed Settings</string>
+    <string name="settings_section_about">Session &amp; App Info</string>
 </resources>
