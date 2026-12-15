@@ -1038,144 +1038,53 @@ fun ComposePostScreen(
         }
     }
 
-    if (showLinkTextDialog) {
-        val sel = textValue.selection
-        val selStart = minOf(sel.start, sel.end).coerceIn(0, textValue.text.length)
-        val selEnd = maxOf(sel.start, sel.end).coerceIn(selStart, textValue.text.length)
-        val selectedLabel = textValue.text.substring(selStart, selEnd)
-        LinkTextDialog(
-            initialLabel = selectedLabel,
-            onDismiss = { showLinkTextDialog = false },
-            onInsert = { label, url ->
-                val cleanLabel = label.trim()
-                val cleanUrl = url.trim()
-                if (cleanLabel.isNotEmpty() && (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://"))) {
-                    val before = textValue.text.substring(0, selStart)
-                    val after = textValue.text.substring(selEnd)
-                    val newText = before + cleanLabel + after
-                    if (newText.length <= 300) {
-                        val shifted = RichTextFacetBuilder.adjustCustomLinks(customLinks, textValue.text, newText)
-                            .filterNot { selStart < it.endChar && (selStart + cleanLabel.length) > it.startChar }
-                        customLinks = shifted + CustomLinkSpan(
-                            startChar = selStart,
-                            endChar = selStart + cleanLabel.length,
-                            uri = cleanUrl,
-                        )
-                        val newCursor = selStart + cleanLabel.length
-                        textValue = TextFieldValue(
-                            text = newText,
-                            selection = TextRange(newCursor),
-                        )
-                    }
-                }
-                showLinkTextDialog = false
-            },
-        )
-    }
-
-    if (showLanguageDialog) {
-        PostLanguageDialog(
-            selectedLang = selectedLang,
-            onDismiss = { showLanguageDialog = false },
-            onSelect = { lang ->
-                selectedLang = lang
-                showLanguageDialog = false
-            },
-        )
-    }
-
-    if (showReplyControlDialog) {
-        ReplyRestrictionDialog(
-            selected = replyRestriction,
-            disableQuotes = disableQuotes,
-            onToggleDisableQuotes = { disableQuotes = !disableQuotes },
-            onDismiss = { showReplyControlDialog = false },
-            onSelect = { restriction ->
-                replyRestriction = restriction
-                showReplyControlDialog = false
-            },
-        )
-    }
-
-    if (showAccountPickerDialog) {
-        ComposeAccountPickerDialog(
-            accounts = uiState.savedAccounts,
-            selectedDid = selectedAccountDid,
-            onDismiss = { showAccountPickerDialog = false },
-            onSelectAccount = { account ->
-                showAccountPickerDialog = false
-                if (account.isSessionExpired) {
-                    onReauthAccountClick(account)
-                } else {
-                    selectedAccountDid = account.did
-                }
-            },
-            onAddAccount = {
-                showAccountPickerDialog = false
-                onAddAccountClick()
-            },
-        )
-    }
-
-    val targetAltIndex = altEditIndex
-    if (targetAltIndex != null && targetAltIndex in attachedImages.indices) {
-        AltTextDialog(
-            initialAlt = attachedImages[targetAltIndex].alt,
-            onDismiss = { altEditIndex = null },
-            onSave = { newAlt ->
-                attachedImages = attachedImages.mapIndexed { i, item ->
-                    if (i == targetAltIndex) item.copy(alt = newAlt) else item
-                }
-                altEditIndex = null
-            },
-        )
-    }
-
-    if (showDraftsDialog) {
-        AlertDialog(
-            onDismissRequest = { showDraftsDialog = false },
-            title = { Text(stringResource(R.string.composer_drafts_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    drafts.forEach { draft ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    textValue = TextFieldValue(draft.text)
-                                    selectedLang = draft.lang
-                                    loadedDraftId = draft.id
-                                    showDraftsDialog = false
-                                }
-                                .padding(vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = draft.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = { onDeleteDraft(draft.id) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.action_delete),
-                                )
-                            }
-                        }
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDraftsDialog = false }) {
-                    Text(stringResource(R.string.cd_close))
-                }
-            },
-        )
-    }
+    ComposePostDialogs(
+        showLinkTextDialog = showLinkTextDialog,
+        textValue = textValue,
+        customLinks = customLinks,
+        onDismissLinkTextDialog = { showLinkTextDialog = false },
+        onInsertLinkText = { newTextValue, updatedLinks ->
+            textValue = newTextValue
+            customLinks = updatedLinks
+        },
+        showLanguageDialog = showLanguageDialog,
+        selectedLang = selectedLang,
+        onDismissLanguageDialog = { showLanguageDialog = false },
+        onSelectLanguage = { selectedLang = it },
+        showReplyControlDialog = showReplyControlDialog,
+        replyRestriction = replyRestriction,
+        disableQuotes = disableQuotes,
+        onToggleDisableQuotes = { disableQuotes = !disableQuotes },
+        onDismissReplyControlDialog = { showReplyControlDialog = false },
+        onSelectReplyRestriction = { replyRestriction = it },
+        showAccountPickerDialog = showAccountPickerDialog,
+        savedAccounts = uiState.savedAccounts,
+        selectedAccountDid = selectedAccountDid,
+        onDismissAccountPickerDialog = { showAccountPickerDialog = false },
+        onSelectAccount = { account ->
+            if (account.isSessionExpired) {
+                onReauthAccountClick(account)
+            } else {
+                selectedAccountDid = account.did
+            }
+        },
+        onAddAccountClick = onAddAccountClick,
+        altEditIndex = altEditIndex,
+        attachedImages = attachedImages,
+        onDismissAltDialog = { altEditIndex = null },
+        onSaveAlt = { index, newAlt ->
+            attachedImages = attachedImages.mapIndexed { i, item ->
+                if (i == index) item.copy(alt = newAlt) else item
+            }
+        },
+        showDraftsDialog = showDraftsDialog,
+        drafts = drafts,
+        onDismissDraftsDialog = { showDraftsDialog = false },
+        onLoadDraft = { draft ->
+            textValue = TextFieldValue(draft.text)
+            selectedLang = draft.lang
+            loadedDraftId = draft.id
+        },
+        onDeleteDraft = onDeleteDraft,
+    )
 }
