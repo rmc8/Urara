@@ -83,6 +83,17 @@
     <string name="profile_add_to_starter_pack">Adicionar ao pacote inicial</string>
     <string name="profile_report">Denunciar conta</string>
     <string name="cd_more_options">Mais opções</string>
+
+    <!-- Notifications -->
+    <string name="notif_liked">%1$s curtiu sua publicação</string>
+    <string name="notif_reposted">%1$s republicou sua publicação</string>
+    <string name="notif_followed">%1$s seguiu você</string>
+    <string name="notif_replied">%1$s respondeu a você</string>
+    <string name="notif_mentioned">%1$s mencionou você</string>
+    <string name="notif_quoted">%1$s citou sua publicação</string>
+    <string name="notif_interacted">%1$s interagiu com você</string>
+    <string name="notif_empty">Nenhuma notificação ainda.</string>
+    <string name="error_notifications_load">Falha ao carregar notificações.</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

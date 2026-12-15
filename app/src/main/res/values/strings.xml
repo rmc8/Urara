@@ -86,6 +86,17 @@
     <string name="profile_add_to_starter_pack">Add to starter pack</string>
     <string name="profile_report">Report account</string>
     <string name="cd_more_options">More options</string>
+
+    <!-- Notifications -->
+    <string name="notif_liked">%1$s liked your post</string>
+    <string name="notif_reposted">%1$s reposted your post</string>
+    <string name="notif_followed">%1$s followed you</string>
+    <string name="notif_replied">%1$s replied to you</string>
+    <string name="notif_mentioned">%1$s mentioned you</string>
+    <string name="notif_quoted">%1$s quoted your post</string>
+    <string name="notif_interacted">%1$s interacted with you</string>
+    <string name="notif_empty">No notifications yet.</string>
+    <string name="error_notifications_load">Failed to load notifications.</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

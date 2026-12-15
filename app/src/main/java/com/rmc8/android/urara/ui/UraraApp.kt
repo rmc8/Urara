@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +55,8 @@ import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.ui.login.LoginScreen
+import com.rmc8.android.urara.ui.notifications.NotificationsScreen
+import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
@@ -152,6 +156,8 @@ fun UraraApp(
 
         AuthState.Authenticated -> {
             val navController = rememberNavController()
+            val notificationsViewModel: NotificationsViewModel = hiltViewModel()
+            val notifState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
             val showBottomBar = currentDest?.let { dest ->
@@ -204,16 +210,32 @@ fun UraraApp(
                                                     }
                                                 },
                                         ) {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelResId),
-                                                tint = if (selected) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                            BadgedBox(
+                                                badge = {
+                                                    if (tab.route == NotificationsRoute && notifState.unreadCount > 0) {
+                                                        Badge {
+                                                            Text(
+                                                                text = if (notifState.unreadCount > 99) {
+                                                                    "99+"
+                                                                } else {
+                                                                    notifState.unreadCount.toString()
+                                                                },
+                                                            )
+                                                        }
+                                                    }
                                                 },
-                                                modifier = Modifier.size(24.dp),
-                                            )
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                    contentDescription = stringResource(tab.labelResId),
+                                                    tint = if (selected) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -253,9 +275,15 @@ fun UraraApp(
                         )
                     }
                     composable<NotificationsRoute> {
-                        PlaceholderTabScreen(
-                            title = stringResource(R.string.nav_notifications),
+                        NotificationsScreen(
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
                             bottomBarPadding = bottomPadding,
+                            viewModel = notificationsViewModel,
                         )
                     }
                     composable<MyProfileRoute> {

@@ -17,6 +17,7 @@ import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -25,6 +26,8 @@ import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
+import com.rmc8.android.urara.data.remote.model.UnreadCountResponse
+import com.rmc8.android.urara.data.remote.model.UpdateSeenRequest
 import com.rmc8.android.urara.data.remote.model.UploadBlobResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -223,6 +226,40 @@ class AtProtoClient @Inject constructor(
 
     suspend fun unblockActor(blockUri: String) {
         deleteRecord(collection = "app.bsky.graph.block", recordUri = blockUri)
+    }
+
+    suspend fun listNotifications(
+        cursor: String? = null,
+        limit: Int = 30,
+    ): NotificationsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.listNotifications") {
+                bearerAuth(session.accessJwt)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getUnreadNotificationCount(): Int {
+        val response: UnreadCountResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getUnreadCount") {
+                bearerAuth(session.accessJwt)
+            }
+        }
+        return response.count
+    }
+
+    suspend fun updateNotificationsSeen(seenAt: String = Instant.now().toString()) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.updateSeen") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(UpdateSeenRequest(seenAt = seenAt))
+            }
+        }
     }
 
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {

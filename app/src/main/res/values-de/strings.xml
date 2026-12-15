@@ -83,6 +83,17 @@
     <string name="profile_add_to_starter_pack">Zum Starter-Paket hinzufügen</string>
     <string name="profile_report">Konto melden</string>
     <string name="cd_more_options">Weitere Optionen</string>
+
+    <!-- Notifications -->
+    <string name="notif_liked">%1$s gefällt dein Beitrag</string>
+    <string name="notif_reposted">%1$s hat deinen Beitrag repostet</string>
+    <string name="notif_followed">%1$s folgt dir</string>
+    <string name="notif_replied">%1$s hat dir geantwortet</string>
+    <string name="notif_mentioned">%1$s hat dich erwähnt</string>
+    <string name="notif_quoted">%1$s hat deinen Beitrag zitiert</string>
+    <string name="notif_interacted">%1$s hat mit dir interagiert</string>
+    <string name="notif_empty">Noch keine Mitteilungen.</string>
+    <string name="error_notifications_load">Mitteilungen konnten nicht geladen werden.</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
