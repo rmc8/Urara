@@ -87,6 +87,7 @@ android {
 }
 
 dependencies {
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

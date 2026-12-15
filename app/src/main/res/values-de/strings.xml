@@ -435,4 +435,9 @@
     <string name="settings_media_gallery_mode">Mediengalerie-Modus (3-spaltig)</string>
     <string name="post_menu_inspect">Beitrag untersuchen</string>
     <string name="post_inspector_copy_uri">AT-URI kopieren</string>
+    <string name="settings_tip_jar_title">Urara unterstützen</string>
+    <string name="tip_jar_description">Unterstütze die Entwicklung von Urara über Google Play.</string>
+    <string name="tip_jar_unavailable">Trinkgeld-Optionen sind derzeit nicht verfügbar.</string>
+    <string name="tip_jar_thank_you">Danke für deine Unterstützung!</string>
+    <string name="settings_section_experimental">Experimentelle Funktionen</string>
 </resources>
