@@ -70,6 +70,7 @@
     <string name="profile_tab_replies">Replies</string>
     <string name="profile_tab_media">Media</string>
     <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_feeds">Feeds</string>
     <string name="profile_tab_lists">Lists</string>
     <string name="profile_tab_starter_packs">Starter Packs</string>
     <string name="profile_empty_tab">Nothing here yet.</string>

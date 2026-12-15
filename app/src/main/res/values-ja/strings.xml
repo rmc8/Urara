@@ -67,6 +67,7 @@
     <string name="profile_tab_replies">返信</string>
     <string name="profile_tab_media">メディア</string>
     <string name="profile_tab_videos">ビデオ</string>
+    <string name="profile_tab_feeds">フィード</string>
     <string name="profile_tab_lists">リスト</string>
     <string name="profile_tab_starter_packs">スターターパック</string>
     <string name="profile_empty_tab">まだ何もありません</string>

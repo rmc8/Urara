@@ -67,6 +67,7 @@
     <string name="profile_tab_replies">답글</string>
     <string name="profile_tab_media">미디어</string>
     <string name="profile_tab_videos">동영상</string>
+    <string name="profile_tab_feeds">피드</string>
     <string name="profile_tab_lists">리스트</string>
     <string name="profile_tab_starter_packs">스타터 팩</string>
     <string name="profile_empty_tab">아직 아무것도 없습니다.</string>

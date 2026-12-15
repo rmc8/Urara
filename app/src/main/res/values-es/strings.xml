@@ -67,6 +67,7 @@
     <string name="profile_tab_replies">Respuestas</string>
     <string name="profile_tab_media">Multimedia</string>
     <string name="profile_tab_videos">Videos</string>
+    <string name="profile_tab_feeds">Feeds</string>
     <string name="profile_tab_lists">Listas</string>
     <string name="profile_tab_starter_packs">Paquetes de inicio</string>
     <string name="profile_empty_tab">Aún no hay nada aquí.</string>

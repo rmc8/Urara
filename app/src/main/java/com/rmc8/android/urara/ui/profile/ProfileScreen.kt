@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircleFilled
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Groups
@@ -230,6 +231,21 @@ fun ProfileScreen(
                                         ProfileVideoGridRow(
                                             posts = row,
                                             onPostClick = onPostClick,
+                                        )
+                                    }
+                                }
+                            }
+                            ProfileTab.FEEDS -> {
+                                if (uiState.feeds.isEmpty()) {
+                                    item(key = "profile_empty_feeds") { ProfileEmptyTabState() }
+                                } else {
+                                    items(uiState.feeds, key = { it.uri }) { feed ->
+                                        ProfileCollectionRow(
+                                            title = feed.displayName,
+                                            description = feed.description,
+                                            avatarUrl = feed.avatar,
+                                            fallbackIcon = Icons.Default.RssFeed,
+                                            count = feed.likeCount,
                                         )
                                     }
                                 }
@@ -780,6 +796,7 @@ private fun ProfileTabsBar(
                 ProfileTab.REPLIES -> R.string.profile_tab_replies
                 ProfileTab.MEDIA -> R.string.profile_tab_media
                 ProfileTab.VIDEOS -> R.string.profile_tab_videos
+                ProfileTab.FEEDS -> R.string.profile_tab_feeds
                 ProfileTab.LISTS -> R.string.profile_tab_lists
                 ProfileTab.STARTER_PACKS -> R.string.profile_tab_starter_packs
             }

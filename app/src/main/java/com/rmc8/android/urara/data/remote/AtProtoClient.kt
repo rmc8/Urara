@@ -11,6 +11,7 @@ import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
+import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
@@ -133,6 +134,23 @@ class AtProtoClient @Inject constructor(
     ): GetListsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getLists") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getActorFeeds(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetActorFeedsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getActorFeeds") {
                 bearerAuth(session.accessJwt)
                 parameter("actor", actor)
                 parameter("limit", limit)

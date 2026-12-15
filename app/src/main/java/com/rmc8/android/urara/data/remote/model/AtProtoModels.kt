@@ -255,6 +255,23 @@ data class GetListsResponse(
 )
 
 @Serializable
+data class GetActorFeedsResponse(
+    val feeds: List<GeneratorView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class GeneratorView(
+    val uri: String,
+    val cid: String = "",
+    val did: String = "",
+    val displayName: String = "",
+    val description: String? = null,
+    val avatar: String? = null,
+    val likeCount: Int? = null,
+)
+
+@Serializable
 data class ListView(
     val uri: String,
     val cid: String = "",
