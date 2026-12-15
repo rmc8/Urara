@@ -85,7 +85,7 @@
     <string name="theme_color_blue">Bleu</string>
     <string name="theme_color_sky">Ciel</string>
     <string name="theme_color_indigo">Indigo</string>
-    <string name="theme_color_teal">Bleu sarcelle</string>
+    <string name="theme_color_teal">Sarcelle</string>
     <string name="theme_color_cyan">Cyan</string>
     <string name="theme_color_emerald">Émeraude</string>
     <string name="theme_color_olive">Olive</string>
@@ -93,13 +93,13 @@
     <string name="theme_color_orange">Orange</string>
     <string name="theme_color_red">Cramoisi</string>
     <string name="theme_color_pink">Rose</string>
-    <string name="theme_color_rose">Vieux rose</string>
+    <string name="theme_color_rose">Rosé</string>
     <string name="theme_color_violet">Violet</string>
     <string name="theme_color_lavender">Lavande</string>
     <string name="theme_color_slate">Ardoise</string>
     <string name="theme_color_vermilion">Vermillon</string>
     <string name="theme_color_amber">Ambre</string>
-    <string name="theme_color_lime">Citron vert</string>
+    <string name="theme_color_lime">Lime</string>
     <string name="theme_color_forest">Forêt</string>
     <string name="theme_color_cerulean">Céruléen</string>
     <string name="theme_color_navy">Marine</string>
