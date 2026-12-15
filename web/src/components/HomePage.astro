@@ -61,7 +61,7 @@ const copy = HOME_COPY[lang];
           </div>
           <span>|</span>
           <button type="button" id="urara-preview-zen" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Zen</button>
-          <button type="button" id="urara-preview-media" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Media</button>
+          <button type="button" id="urara-preview-media" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Media: Grid</button>
         </div>
         <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
         <div class="flex items-center gap-2.5 text-xs">
@@ -74,18 +74,33 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
-        <div id="urara-preview-image" class="overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60">
-          <svg class="h-32 w-full" viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <linearGradient id="urara-sky" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="var(--urara-accent, #0ea5e9)" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.1" />
-              </linearGradient>
-            </defs>
-            <rect width="400" height="140" fill="url(#urara-sky)" />
-            <circle cx="320" cy="40" r="16" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.45" />
-            <path d="M0 115 L90 65 L175 105 L260 55 L400 115 L400 140 L0 140 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.2" />
-          </svg>
+        <div id="urara-preview-image" class="grid grid-cols-2 gap-2">
+          <div class="overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60">
+            <svg class="h-28 w-full" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="urara-sky-1" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--urara-accent, #0ea5e9)" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#0f172a" stop-opacity="0.1" />
+                </linearGradient>
+              </defs>
+              <rect width="300" height="120" fill="url(#urara-sky-1)" />
+              <circle cx="240" cy="34" r="14" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.45" />
+              <path d="M0 100 L70 55 L145 92 L215 48 L300 100 L300 120 L0 120 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.22" />
+            </svg>
+          </div>
+          <div class="overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60">
+            <svg class="h-28 w-full" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="300" height="120" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.1" />
+              <circle cx="90" cy="60" r="28" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.25" />
+              <circle cx="190" cy="52" r="20" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.35" />
+            </svg>
+          </div>
+          <div class="col-span-2 overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60">
+            <svg class="h-20 w-full" viewBox="0 0 400 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="400" height="90" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.08" />
+              <path d="M0 70 Q100 30 200 60 T400 45 L400 90 L0 90 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.2" />
+            </svg>
+          </div>
         </div>
         <div id="urara-preview-meta" class="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-400">
           <span class="inline-flex items-center gap-1.5" aria-label="Reply">
@@ -162,10 +177,32 @@ const copy = HOME_COPY[lang];
       var mediaBtn = document.getElementById('urara-preview-media');
       var previewImg = document.getElementById('urara-preview-image');
       if (mediaBtn && previewImg) {
+        var mediaMode = 'grid';
         mediaBtn.addEventListener('click', function () {
-          var hidden = previewImg.style.display === 'none';
-          previewImg.style.display = hidden ? 'block' : 'none';
-          mediaBtn.style.borderColor = hidden ? '' : 'var(--urara-accent, #0ea5e9)';
+          if (mediaMode === 'grid') {
+            mediaMode = 'scroll';
+            previewImg.style.display = 'flex';
+            previewImg.className = 'flex gap-2 overflow-x-auto pb-1 snap-x';
+            Array.from(previewImg.children).forEach(function (item) {
+              item.className = 'min-w-[200px] shrink-0 snap-start overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60';
+            });
+            mediaBtn.textContent = 'Media: Scroll';
+            mediaBtn.style.borderColor = 'var(--urara-accent, #0ea5e9)';
+          } else if (mediaMode === 'scroll') {
+            mediaMode = 'off';
+            previewImg.style.display = 'none';
+            mediaBtn.textContent = 'Media: Off';
+            mediaBtn.style.borderColor = '';
+          } else {
+            mediaMode = 'grid';
+            previewImg.style.display = 'grid';
+            previewImg.className = 'grid grid-cols-2 gap-2';
+            Array.from(previewImg.children).forEach(function (item, idx) {
+              item.className = (idx === 2 ? 'col-span-2 ' : '') + 'overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60';
+            });
+            mediaBtn.textContent = 'Media: Grid';
+            mediaBtn.style.borderColor = '';
+          }
         });
       }
     })();
