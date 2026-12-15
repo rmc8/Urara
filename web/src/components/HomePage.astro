@@ -32,8 +32,16 @@ const copy = HOME_COPY[lang];
     </script>
   )}
   <main class="mx-auto max-w-4xl px-4 py-8 space-y-10 text-slate-100">
-    <div class="flex items-center justify-end gap-4 text-xs text-slate-300">
+    <div class="flex items-center justify-end gap-3 text-xs text-slate-300">
       <a href="/blog/" class="hover:text-white">{copy.navBlog}</a>
+      <button
+        id="urara-theme-toggle"
+        type="button"
+        aria-label="Toggle theme"
+        class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+      >
+        Theme
+      </button>
       <select
         aria-label="Language"
         onchange="window.location.href = this.value"
@@ -86,4 +94,54 @@ const copy = HOME_COPY[lang];
       </div>
     </div>
   </main>
+  <style is:global>
+    html.urara-light body {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+    }
+    html.urara-light .site-header,
+    html.urara-light .site-header a,
+    html.urara-light h1,
+    html.urara-light h2,
+    html.urara-light h3 {
+      color: #0f172a !important;
+    }
+    html.urara-light .text-slate-300,
+    html.urara-light .text-slate-400,
+    html.urara-light .text-slate-200 {
+      color: #475569 !important;
+    }
+    html.urara-light .bg-slate-900,
+    html.urara-light .bg-slate-900\/70 {
+      background-color: #ffffff !important;
+    }
+    html.urara-light .border-slate-800,
+    html.urara-light .border-slate-700 {
+      border-color: #e2e8f0 !important;
+    }
+  </style>
+  <script is:inline>
+    (function () {
+      var btn = document.getElementById('urara-theme-toggle');
+      var root = document.documentElement;
+      function apply(mode) {
+        if (mode === 'light') {
+          root.classList.add('urara-light');
+          if (btn) btn.textContent = 'Dark';
+        } else {
+          root.classList.remove('urara-light');
+          if (btn) btn.textContent = 'Light';
+        }
+      }
+      var saved = localStorage.getItem('urara_web_theme') || 'dark';
+      apply(saved);
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = root.classList.contains('urara-light') ? 'dark' : 'light';
+          localStorage.setItem('urara_web_theme', next);
+          apply(next);
+        });
+      }
+    })();
+  </script>
 </BaseLayout>
