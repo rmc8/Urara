@@ -22,7 +22,7 @@ const { Content } = await render(post);
       <span>{post.data.pubDate.toISOString().slice(0, 10)}</span>
     </div>
     <h1 class="text-3xl font-semibold tracking-tight text-white pb-2">{post.data.title}</h1>
-    <article class="border-t border-slate-800 pt-8 space-y-4 text-sm leading-relaxed text-slate-300">
+    <article class="border-t border-slate-800 pt-8 space-y-5 text-sm leading-relaxed text-slate-300 [&_h3]:pt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-white [&_ul]:space-y-2">
       <Content />
     </article>
   </main>

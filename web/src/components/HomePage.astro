@@ -43,12 +43,14 @@ const copy = HOME_COPY[lang];
       </div>
     </section>
 
-    <section class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+    <section class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
       {copy.cards.map((card) => (
-        <div class="border-t border-slate-800 pt-5 space-y-2">
-          <h2 class="text-base font-semibold text-white">{card.title}</h2>
-          <p class="text-xs text-slate-400">{card.desc}</p>
-          <p class="text-sm text-slate-300 leading-relaxed pt-1">{card.body}</p>
+        <div class="border-t border-slate-800 pt-6 space-y-3">
+          <div class="space-y-1">
+            <h2 class="text-base font-semibold text-white">{card.title}</h2>
+            <p class="text-xs text-slate-400">{card.desc}</p>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">{card.body}</p>
         </div>
       ))}
     </section>
