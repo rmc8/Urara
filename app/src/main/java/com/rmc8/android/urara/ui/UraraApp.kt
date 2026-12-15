@@ -512,6 +512,9 @@ fun UraraApp(
                         val timelineViewModel: TimelineViewModel = hiltViewModel(backStack)
                         TimelineScreen(
                             showQuickFilterBar = localAppSettings.showTimelineQuickFilterBar,
+                            showPostInspector = localAppSettings.showPostInspector,
+                            zenMode = localAppSettings.zenMode,
+                            mediaGalleryMode = localAppSettings.mediaGalleryMode,
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },

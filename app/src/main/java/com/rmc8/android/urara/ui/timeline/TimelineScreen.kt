@@ -1,17 +1,22 @@
 package com.rmc8.android.urara.ui.timeline
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -82,6 +87,9 @@ fun TimelineScreen(
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     showQuickFilterBar: Boolean = false,
+    showPostInspector: Boolean = false,
+    zenMode: Boolean = false,
+    mediaGalleryMode: Boolean = false,
     onMenuClick: () -> Unit = {},
     onOwnProfileClick: () -> Unit = {},
     currentAvatarUrl: String? = null,
@@ -304,6 +312,28 @@ fun TimelineScreen(
                             )
                         }
                     }
+                } else if (mediaGalleryMode) {
+                    val mediaPosts = pagePosts.filter { it.images.isNotEmpty() || it.videoThumbUrl != null }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = PaddingValues(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        gridItems(mediaPosts, key = { it.uri }) { post ->
+                            val thumb = post.images.firstOrNull()?.thumbUrl ?: post.videoThumbUrl
+                            coil3.compose.AsyncImage(
+                                model = thumb,
+                                contentDescription = post.text.take(40),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clickable { onPostClick(post.uri) },
+                            )
+                        }
+                    }
                 } else {
                     LazyColumn(
                         state = pageListState,
@@ -338,6 +368,8 @@ fun TimelineScreen(
                                 onAuthorClick = onAuthorClick,
                                 onTagClick = onTagClick,
                                 onMuteTag = viewModel::muteTag,
+                                showPostInspector = showPostInspector,
+                                zenMode = zenMode,
                                 isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                                 onDeleteClick = { pendingDeleteUri = post.uri },
                                 onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
