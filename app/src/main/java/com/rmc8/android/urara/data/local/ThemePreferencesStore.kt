@@ -33,6 +33,7 @@ enum class AccentColorOption {
     PINK,
     ROSE,
     VIOLET,
+    SLATE,
 }
 
 data class ThemeSettings(

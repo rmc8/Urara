@@ -8,8 +8,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +61,7 @@ import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.theme.accentPreviewColor
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSettingsScreen(
     themeSettings: ThemeSettings,
@@ -249,68 +247,70 @@ fun ThemeSettingsScreen(
                     themeSettings.lightAccentColor
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    AccentColorOption.entries.forEach { option ->
-                        val selected = selectedAccent == option
-                        val swatchColor = accentPreviewColor(option, editingDarkAccent)
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                    AccentColorOption.entries.chunked(6).forEach { rowOptions ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(swatchColor ?: MaterialTheme.colorScheme.primaryContainer)
-                                    .border(
-                                        width = if (selected) 2.5.dp else 0.5.dp,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.onSurface
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
+                            rowOptions.forEach { option ->
+                                val selected = selectedAccent == option
+                                val swatchColor = accentPreviewColor(option, editingDarkAccent)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchColor ?: MaterialTheme.colorScheme.primaryContainer)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 0.5.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            shape = CircleShape,
+                                        )
+                                        .clickable {
+                                            if (editingDarkAccent) {
+                                                onSelectDarkAccentColor(option)
+                                            } else {
+                                                onSelectLightAccentColor(option)
+                                            }
                                         },
-                                        shape = CircleShape,
-                                    )
-                                    .clickable {
-                                        if (editingDarkAccent) {
-                                            onSelectDarkAccentColor(option)
-                                        } else {
-                                            onSelectLightAccentColor(option)
-                                        }
-                                    },
-                            ) {
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        tint = if (swatchColor != null) {
-                                            if (editingDarkAccent) Color(0xFF111418) else Color.White
-                                        } else {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                } else if (option == AccentColorOption.DYNAMIC) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.AutoAwesome,
-                                        contentDescription = stringResource(R.string.theme_accent_dynamic),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(20.dp),
-                                    )
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = if (swatchColor != null) {
+                                                if (editingDarkAccent) Color(0xFF111418) else Color.White
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            },
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    } else if (option == AccentColorOption.DYNAMIC) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.AutoAwesome,
+                                            contentDescription = stringResource(R.string.theme_accent_dynamic),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
                                 }
                             }
-                            if (option == AccentColorOption.DYNAMIC) {
-                                Text(
-                                    text = stringResource(R.string.theme_accent_dynamic),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
+                    }
+                    if (selectedAccent == AccentColorOption.DYNAMIC) {
+                        Text(
+                            text = stringResource(R.string.theme_accent_dynamic),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

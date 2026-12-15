@@ -176,6 +176,16 @@ private val ACCENT_PALETTES = mapOf(
         darkContainer = Color(0xFF473771),
         darkOnContainer = Color(0xFFE6DFF5),
     ),
+    AccentColorOption.SLATE to AccentPalette(
+        lightPrimary = Color(0xFF3E4752),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFE1E5EA),
+        lightOnContainer = Color(0xFF1A1F24),
+        darkPrimary = Color(0xFFC4CBD4),
+        darkOnPrimary = Color(0xFF1F242A),
+        darkContainer = Color(0xFF384049),
+        darkOnContainer = Color(0xFFE1E5EA),
+    ),
 )
 
 fun accentPreviewColor(option: AccentColorOption, isDark: Boolean): Color? {
