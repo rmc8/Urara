@@ -420,4 +420,16 @@
     <string name="hashtag_menu_mute">このハッシュタグをミュート</string>
     <string name="hashtag_menu_copy">ハッシュタグをコピー</string>
     <string name="post_menu_select_copy">テキストを選択してコピー</string>
+    <string name="moderation_mode_server">サーバー</string>
+    <string name="moderation_mode_local">ローカル</string>
+    <string name="moderation_mode_regex">正規表現</string>
+    <string name="timeline_filter_empty">フィルターに一致する投稿がありません。</string>
+    <string name="timeline_filter_clear">フィルターを解除</string>
+    <string name="settings_show_timeline_quick_filter_bar">タイムラインのクイックフィルターバーを表示</string>
+    <string name="composer_auto_split_thread">スレッドに自動分割</string>
+    <string name="settings_show_post_inspector">投稿の AT-URI インスペクターを表示</string>
+    <string name="settings_zen_mode">Zen モード（数値・時間非表示）</string>
+    <string name="settings_media_gallery_mode">メディアギャラリー表示（3列グリッド）</string>
+    <string name="post_menu_inspect">投稿メタデータを確認</string>
+    <string name="post_inspector_copy_uri">AT-URI をコピー</string>
 </resources>

@@ -1,16 +1,22 @@
 package com.rmc8.android.urara.ui.timeline
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -80,6 +86,10 @@ fun TimelineScreen(
     onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    showQuickFilterBar: Boolean = false,
+    showPostInspector: Boolean = false,
+    zenMode: Boolean = false,
+    mediaGalleryMode: Boolean = false,
     onMenuClick: () -> Unit = {},
     onOwnProfileClick: () -> Unit = {},
     currentAvatarUrl: String? = null,
@@ -212,11 +222,13 @@ fun TimelineScreen(
                         }
                     }
                 }
-                TimelineQuickFilterBar(
-                    activeFilters = uiState.activeFilters,
-                    onToggleFilter = viewModel::toggleQuickFilter,
-                    onClearFilters = viewModel::clearQuickFilters,
-                )
+                AnimatedVisibility(visible = showQuickFilterBar || uiState.activeFilters.isNotEmpty()) {
+                    TimelineQuickFilterBar(
+                        activeFilters = uiState.activeFilters,
+                        onToggleFilter = viewModel::toggleQuickFilter,
+                        onClearFilters = viewModel::clearQuickFilters,
+                    )
+                }
                 HorizontalDivider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
@@ -276,10 +288,51 @@ fun TimelineScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        EmptyWithRetryState(
-                            message = stringResource(R.string.profile_empty_tab),
-                            onRetry = viewModel::loadInitial,
-                        )
+                        if (isActivePage && uiState.activeFilters.isNotEmpty() && uiState.posts.isNotEmpty()) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(24.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.timeline_filter_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = viewModel::clearQuickFilters,
+                                ) {
+                                    Text(stringResource(R.string.timeline_filter_clear))
+                                }
+                            }
+                        } else {
+                            EmptyWithRetryState(
+                                message = stringResource(R.string.profile_empty_tab),
+                                onRetry = viewModel::loadInitial,
+                            )
+                        }
+                    }
+                } else if (mediaGalleryMode) {
+                    val mediaPosts = pagePosts.filter { it.images.isNotEmpty() || it.videoThumbUrl != null }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = PaddingValues(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        gridItems(mediaPosts, key = { it.uri }) { post ->
+                            val thumb = post.images.firstOrNull()?.thumbUrl ?: post.videoThumbUrl
+                            coil3.compose.AsyncImage(
+                                model = thumb,
+                                contentDescription = post.text.take(40),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clickable { onPostClick(post.uri) },
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -315,16 +368,20 @@ fun TimelineScreen(
                                 onAuthorClick = onAuthorClick,
                                 onTagClick = onTagClick,
                                 onMuteTag = viewModel::muteTag,
+                                showPostInspector = showPostInspector,
+                                zenMode = zenMode,
                                 isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                                 onDeleteClick = { pendingDeleteUri = post.uri },
                                 onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
                                 onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
                             )
-                            TimelineQuickFilterBar(
-                    activeFilters = uiState.activeFilters,
-                    onToggleFilter = viewModel::toggleQuickFilter,
-                    onClearFilters = viewModel::clearQuickFilters,
-                )
+                            AnimatedVisibility(visible = showQuickFilterBar || uiState.activeFilters.isNotEmpty()) {
+                    TimelineQuickFilterBar(
+                        activeFilters = uiState.activeFilters,
+                        onToggleFilter = viewModel::toggleQuickFilter,
+                        onClearFilters = viewModel::clearQuickFilters,
+                    )
+                }
                 HorizontalDivider(
                                 thickness = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,
