@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.timeline
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -78,7 +80,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
+import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
@@ -102,6 +106,7 @@ fun ComposePostScreen(
     var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
     var altEditIndex by remember { mutableStateOf<Int?>(null) }
     var showLinkTextDialog by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
 
@@ -110,6 +115,17 @@ fun ComposePostScreen(
     ) { uris ->
         if (uris.isNotEmpty()) {
             attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
+            linkCard = null
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val capturedUri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && capturedUri != null) {
+            attachedImages = (attachedImages + AttachedImageDraft(capturedUri)).take(4)
             linkCard = null
         }
     }
@@ -241,6 +257,19 @@ fun ComposePostScreen(
                             )
                         }
                         IconButton(
+                            onClick = {
+                                val uri = ImageAttachmentProcessor.createCameraCaptureUri(context)
+                                pendingCameraUri = uri
+                                cameraLauncher.launch(uri)
+                            },
+                            enabled = !uiState.isPosting && attachedImages.size < 4,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoCamera,
+                                contentDescription = stringResource(R.string.cd_take_photo),
+                            )
+                        }
+                        IconButton(
                             onClick = { showLinkTextDialog = true },
                             enabled = !uiState.isPosting,
                         ) {
@@ -296,6 +325,39 @@ fun ComposePostScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
+            val handle = uiState.currentUserHandle
+            if (!handle.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                ) {
+                    UserAvatar(
+                        avatarUrl = uiState.currentUserAvatarUrl,
+                        size = 36.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        val displayName = uiState.currentUserDisplayName ?: handle
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "@$handle",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
             val linkHighlightTransformation = remember(customLinks, accentColor) {
                 VisualTransformation { annotated ->
                     TransformedText(

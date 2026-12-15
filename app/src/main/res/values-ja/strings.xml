@@ -26,6 +26,7 @@
     <string name="composer_submit">投稿</string>
     <string name="composer_placeholder">いまどうしてる？</string>
     <string name="cd_attach_image">画像を添付</string>
+    <string name="cd_take_photo">カメラで撮影</string>
     <string name="cd_attach_link">リンクカードを設定</string>
     <string name="composer_alt_label">ALT テキスト</string>
     <string name="composer_alt_placeholder">画像の説明を入力…</string>

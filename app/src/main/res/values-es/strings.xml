@@ -26,6 +26,7 @@
     <string name="composer_submit">Publicar</string>
     <string name="composer_placeholder">¿Qué está pasando?</string>
     <string name="cd_attach_image">Adjuntar imágenes</string>
+    <string name="cd_take_photo">Tomar foto</string>
     <string name="cd_attach_link">Adjuntar tarjeta de enlace</string>
     <string name="composer_alt_label">Texto ALT</string>
     <string name="composer_alt_placeholder">Describe esta imagen…</string>

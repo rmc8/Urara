@@ -106,6 +106,9 @@ data class LinkCardDraft(
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
     val currentUserDid: String? = null,
+    val currentUserHandle: String? = null,
+    val currentUserDisplayName: String? = null,
+    val currentUserAvatarUrl: String? = null,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -126,7 +129,24 @@ class TimelineViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val session = sessionStore.getSession()
-            _uiState.update { it.copy(currentUserDid = session?.did) }
+            _uiState.update {
+                it.copy(
+                    currentUserDid = session?.did,
+                    currentUserHandle = session?.handle,
+                )
+            }
+            if (session != null) {
+                runCatching { atProtoClient.getProfile(session.did) }
+                    .onSuccess { profile ->
+                        _uiState.update {
+                            it.copy(
+                                currentUserHandle = profile.handle,
+                                currentUserDisplayName = profile.displayName?.takeIf { name -> name.isNotBlank() },
+                                currentUserAvatarUrl = profile.avatar,
+                            )
+                        }
+                    }
+            }
         }
         loadInitial()
     }

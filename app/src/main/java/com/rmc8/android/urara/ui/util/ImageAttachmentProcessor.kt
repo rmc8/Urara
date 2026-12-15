@@ -6,9 +6,11 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -22,6 +24,16 @@ data class ProcessedImage(
 object ImageAttachmentProcessor {
     private const val MAX_DIMENSION = 2048
     private const val MAX_BYTES = 950_000
+
+    fun createCameraCaptureUri(context: Context): Uri {
+        val dir = File(context.cacheDir, "camera_captures").apply { mkdirs() }
+        val file = File.createTempFile("capture_", ".jpg", dir)
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+    }
 
     suspend fun process(context: Context, uri: Uri): ProcessedImage? = withContext(Dispatchers.IO) {
         runCatching {

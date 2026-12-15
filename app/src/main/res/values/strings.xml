@@ -29,6 +29,7 @@
     <string name="composer_submit">Post</string>
     <string name="composer_placeholder">What\'s up?</string>
     <string name="cd_attach_image">Attach images</string>
+    <string name="cd_take_photo">Take photo</string>
     <string name="cd_attach_link">Attach link card</string>
     <string name="composer_alt_label">ALT text</string>
     <string name="composer_alt_placeholder">Describe this image…</string>

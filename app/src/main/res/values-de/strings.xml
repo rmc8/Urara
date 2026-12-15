@@ -26,6 +26,7 @@
     <string name="composer_submit">Posten</string>
     <string name="composer_placeholder">Was gibt\'s Neues?</string>
     <string name="cd_attach_image">Bilder anhängen</string>
+    <string name="cd_take_photo">Foto aufnehmen</string>
     <string name="cd_attach_link">Link-Vorschau anhängen</string>
     <string name="composer_alt_label">ALT-Text</string>
     <string name="composer_alt_placeholder">Dieses Bild beschreiben…</string>

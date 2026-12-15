@@ -26,6 +26,7 @@
     <string name="composer_submit">Publier</string>
     <string name="composer_placeholder">Quoi de neuf ?</string>
     <string name="cd_attach_image">Joindre des images</string>
+    <string name="cd_take_photo">Prendre une photo</string>
     <string name="cd_attach_link">Joindre une carte de lien</string>
     <string name="composer_alt_label">Texte ALT</string>
     <string name="composer_alt_placeholder">Décrire cette image…</string>

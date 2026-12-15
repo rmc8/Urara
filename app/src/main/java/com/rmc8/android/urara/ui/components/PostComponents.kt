@@ -354,7 +354,7 @@ fun PostImageGrid(
 }
 
 @Composable
-private fun UserAvatar(
+fun UserAvatar(
     avatarUrl: String?,
     size: androidx.compose.ui.unit.Dp,
 ) {

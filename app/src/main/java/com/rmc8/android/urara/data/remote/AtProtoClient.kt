@@ -3,6 +3,7 @@ package com.rmc8.android.urara.data.remote
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
@@ -75,6 +76,15 @@ class AtProtoClient @Inject constructor(
             setBody(CreateSessionRequest(identifier = identifier.trim(), password = appPassword))
         }
         return decodeOrThrow(response)
+    }
+
+    suspend fun getProfile(actor: String): AuthorProfile {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getProfile") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+            }
+        }
     }
 
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {

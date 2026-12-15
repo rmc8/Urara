@@ -26,6 +26,7 @@
     <string name="composer_submit">게시</string>
     <string name="composer_placeholder">무슨 일이 일어나고 있나요?</string>
     <string name="cd_attach_image">이미지 첨부</string>
+    <string name="cd_take_photo">사진 찍기</string>
     <string name="cd_attach_link">링크 카드 첨부</string>
     <string name="composer_alt_label">ALT 텍스트</string>
     <string name="composer_alt_placeholder">이 이미지 설명…</string>
