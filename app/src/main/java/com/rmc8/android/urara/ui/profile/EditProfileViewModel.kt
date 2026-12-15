@@ -230,6 +230,10 @@ class EditProfileViewModel @Inject constructor(
                     atProtoClient.uploadBlob(processed.bytes, processed.mimeType)
                 }
 
+                val (linkRefs, removedLinkUris) = atProtoClient.upsertProfileLinks(
+                    originalLinks = snapshot.originalLinks,
+                    updatedLinks = normalizedLinks,
+                )
                 atProtoClient.updateProfile(
                     displayName = snapshot.displayName,
                     description = snapshot.description,
@@ -238,11 +242,9 @@ class EditProfileViewModel @Inject constructor(
                     removeAvatar = snapshot.removeAvatar,
                     newBannerBlob = bannerBlob,
                     removeBanner = snapshot.removeBanner,
+                    linkRefs = linkRefs,
                 )
-                atProtoClient.syncProfileLinks(
-                    originalLinks = snapshot.originalLinks,
-                    updatedLinks = normalizedLinks,
-                )
+                atProtoClient.deleteRemovedProfileLinks(removedLinkUris)
             }.onSuccess {
                 _uiState.update { it.copy(isSaving = false, isSaved = true) }
             }.onFailure { throwable ->
