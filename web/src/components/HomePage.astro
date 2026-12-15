@@ -61,6 +61,7 @@ const copy = HOME_COPY[lang];
           </div>
           <span>|</span>
           <button type="button" id="urara-preview-zen" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Zen</button>
+          <button type="button" id="urara-preview-media" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Media</button>
         </div>
         <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
         <div class="flex items-center gap-2.5 text-xs">
@@ -73,6 +74,19 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
+        <div id="urara-preview-image" class="overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60">
+          <svg class="h-32 w-full" viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="urara-sky" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--urara-accent, #0ea5e9)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.1" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="140" fill="url(#urara-sky)" />
+            <circle cx="320" cy="40" r="16" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.45" />
+            <path d="M0 115 L90 65 L175 105 L260 55 L400 115 L400 140 L0 140 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.2" />
+          </svg>
+        </div>
         <div id="urara-preview-meta" class="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-400">
           <span class="inline-flex items-center gap-1.5" aria-label="Reply">
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -143,6 +157,15 @@ const copy = HOME_COPY[lang];
           var hidden = meta.style.display === 'none';
           meta.style.display = hidden ? 'flex' : 'none';
           zenBtn.style.borderColor = hidden ? '' : 'var(--urara-accent, #0ea5e9)';
+        });
+      }
+      var mediaBtn = document.getElementById('urara-preview-media');
+      var previewImg = document.getElementById('urara-preview-image');
+      if (mediaBtn && previewImg) {
+        mediaBtn.addEventListener('click', function () {
+          var hidden = previewImg.style.display === 'none';
+          previewImg.style.display = hidden ? 'block' : 'none';
+          mediaBtn.style.borderColor = hidden ? '' : 'var(--urara-accent, #0ea5e9)';
         });
       }
     })();
