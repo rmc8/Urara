@@ -132,6 +132,17 @@ class TimelineViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TimelineUiState())
     val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
 
+    private data class FeedCacheEntry(
+        val posts: List<PostUiModel>,
+        val cursor: String?,
+    )
+
+    private val feedCache = mutableMapOf<String, FeedCacheEntry>()
+
+    companion object {
+        private const val FOLLOWING_FEED_KEY = "__following__"
+    }
+
     init {
         viewModelScope.launch {
             val session = sessionStore.getSession()
@@ -159,14 +170,30 @@ class TimelineViewModel @Inject constructor(
     }
 
     fun loadInitial() {
+        val targetFeedUri = _uiState.value.selectedFeedUri
         viewModelScope.launch {
             _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            fetchTimeline(cursor = null, append = false)
+            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
         }
     }
 
     fun selectFeed(feedUri: String?) {
         if (_uiState.value.selectedFeedUri == feedUri) return
+        val key = feedUri ?: FOLLOWING_FEED_KEY
+        val cached = feedCache[key]
+        if (cached != null) {
+            _uiState.update {
+                it.copy(
+                    selectedFeedUri = feedUri,
+                    posts = cached.posts,
+                    cursor = cached.cursor,
+                    isInitialLoading = false,
+                    isLoadingMore = false,
+                    errorMessage = null,
+                )
+            }
+            return
+        }
         _uiState.update {
             it.copy(
                 selectedFeedUri = feedUri,
@@ -178,15 +205,16 @@ class TimelineViewModel @Inject constructor(
             )
         }
         viewModelScope.launch {
-            fetchTimeline(cursor = null, append = false)
+            fetchTimeline(cursor = null, append = false, targetFeedUri = feedUri)
         }
     }
 
     fun refresh() {
         if (_uiState.value.isRefreshing) return
+        val targetFeedUri = _uiState.value.selectedFeedUri
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetchTimeline(cursor = null, append = false)
+            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
             loadSavedFeeds()
         }
     }
@@ -217,43 +245,58 @@ class TimelineViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMore = true) }
-            fetchTimeline(cursor = nextCursor, append = true)
+            fetchTimeline(cursor = nextCursor, append = true, targetFeedUri = state.selectedFeedUri)
         }
     }
 
-    private suspend fun fetchTimeline(cursor: String?, append: Boolean) {
-        val activeFeedUri = _uiState.value.selectedFeedUri
+    private suspend fun fetchTimeline(
+        cursor: String?,
+        append: Boolean,
+        targetFeedUri: String? = _uiState.value.selectedFeedUri,
+    ) {
+        val key = targetFeedUri ?: FOLLOWING_FEED_KEY
         runCatching {
-            if (activeFeedUri == null) {
+            if (targetFeedUri == null) {
                 atProtoClient.getTimeline(cursor = cursor)
             } else {
-                atProtoClient.getFeed(feedUri = activeFeedUri, cursor = cursor)
+                atProtoClient.getFeed(feedUri = targetFeedUri, cursor = cursor)
             }
         }.onSuccess { response ->
             val mapped = response.feed.map { it.toUiModel() }
+            val existingPosts = feedCache[key]?.posts.orEmpty()
+            val merged = if (append) {
+                (existingPosts + mapped).distinctBy { it.uri }
+            } else {
+                mapped.distinctBy { it.uri }
+            }
+            feedCache[key] = FeedCacheEntry(posts = merged, cursor = response.cursor)
+
             _uiState.update { current ->
-                val merged = if (append) {
-                    (current.posts + mapped).distinctBy { it.uri }
+                if (current.selectedFeedUri != targetFeedUri) {
+                    current
                 } else {
-                    mapped.distinctBy { it.uri }
+                    current.copy(
+                        posts = merged,
+                        cursor = response.cursor,
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = null,
+                    )
                 }
-                current.copy(
-                    posts = merged,
-                    cursor = response.cursor,
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = null,
-                )
             }
         }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_timeline_load),
-                )
+            _uiState.update { current ->
+                if (current.selectedFeedUri != targetFeedUri) {
+                    current
+                } else {
+                    current.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_timeline_load),
+                    )
+                }
             }
         }
     }
@@ -451,6 +494,10 @@ class TimelineViewModel @Inject constructor(
             runCatching {
                 atProtoClient.deletePost(postUri)
             }.onSuccess {
+                feedCache.keys.toList().forEach { key ->
+                    val entry = feedCache[key] ?: return@forEach
+                    feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.uri == postUri })
+                }
                 _uiState.update { state ->
                     state.copy(posts = state.posts.filterNot { it.uri == postUri })
                 }
@@ -473,6 +520,14 @@ class TimelineViewModel @Inject constructor(
     }
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
+        feedCache.keys.toList().forEach { key ->
+            val entry = feedCache[key] ?: return@forEach
+            feedCache[key] = entry.copy(
+                posts = entry.posts.map { post ->
+                    if (post.uri == uri) transform(post) else post
+                },
+            )
+        }
         _uiState.update { state ->
             state.copy(
                 posts = state.posts.map { post ->
