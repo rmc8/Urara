@@ -51,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AccentColorOption
@@ -248,31 +250,38 @@ fun ThemeSettingsScreen(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    AccentColorOption.entries.chunked(6).forEach { rowOptions ->
+                    AccentColorOption.entries.chunked(4).forEach { rowOptions ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             rowOptions.forEach { option ->
                                 val selected = selectedAccent == option
                                 val swatchColor = accentPreviewColor(option, editingDarkAccent)
-                                Box(
-                                    contentAlignment = Alignment.Center,
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(swatchColor ?: MaterialTheme.colorScheme.primaryContainer)
-                                        .border(
-                                            width = if (selected) 2.5.dp else 0.5.dp,
-                                            color = if (selected) {
-                                                MaterialTheme.colorScheme.onSurface
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (selected) {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
                                             } else {
-                                                MaterialTheme.colorScheme.outlineVariant
+                                                Color.Transparent
                                             },
-                                            shape = CircleShape,
+                                        )
+                                        .border(
+                                            width = if (selected) 1.dp else 0.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
                                         )
                                         .clickable {
                                             if (editingDarkAccent) {
@@ -280,37 +289,57 @@ fun ThemeSettingsScreen(
                                             } else {
                                                 onSelectLightAccentColor(option)
                                             }
-                                        },
+                                        }
+                                        .padding(vertical = 8.dp, horizontal = 4.dp),
                                 ) {
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = if (swatchColor != null) {
-                                                if (editingDarkAccent) Color(0xFF111418) else Color.White
-                                            } else {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            },
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    } else if (option == AccentColorOption.DYNAMIC) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.AutoAwesome,
-                                            contentDescription = stringResource(R.string.theme_accent_dynamic),
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp),
-                                        )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(swatchColor ?: MaterialTheme.colorScheme.primaryContainer)
+                                            .border(
+                                                width = 0.5.dp,
+                                                color = MaterialTheme.colorScheme.outlineVariant,
+                                                shape = CircleShape,
+                                            ),
+                                    ) {
+                                        if (selected) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = if (swatchColor != null) {
+                                                    if (editingDarkAccent) Color(0xFF111418) else Color.White
+                                                } else {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                },
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        } else if (option == AccentColorOption.DYNAMIC) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
                                     }
+                                    Text(
+                                        text = stringResource(accentLabelRes(option)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             }
                         }
-                    }
-                    if (selectedAccent == AccentColorOption.DYNAMIC) {
-                        Text(
-                            text = stringResource(R.string.theme_accent_dynamic),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
@@ -372,4 +401,23 @@ fun ThemeSettingsScreen(
             }
         }
     }
+}
+
+private fun accentLabelRes(option: AccentColorOption): Int = when (option) {
+    AccentColorOption.DYNAMIC -> R.string.theme_accent_dynamic
+    AccentColorOption.BLUE -> R.string.theme_color_blue
+    AccentColorOption.SKY -> R.string.theme_color_sky
+    AccentColorOption.INDIGO -> R.string.theme_color_indigo
+    AccentColorOption.TEAL -> R.string.theme_color_teal
+    AccentColorOption.CYAN -> R.string.theme_color_cyan
+    AccentColorOption.EMERALD -> R.string.theme_color_emerald
+    AccentColorOption.OLIVE -> R.string.theme_color_olive
+    AccentColorOption.YELLOW -> R.string.theme_color_yellow
+    AccentColorOption.ORANGE -> R.string.theme_color_orange
+    AccentColorOption.RED -> R.string.theme_color_red
+    AccentColorOption.PINK -> R.string.theme_color_pink
+    AccentColorOption.ROSE -> R.string.theme_color_rose
+    AccentColorOption.VIOLET -> R.string.theme_color_violet
+    AccentColorOption.LAVENDER -> R.string.theme_color_lavender
+    AccentColorOption.SLATE -> R.string.theme_color_slate
 }

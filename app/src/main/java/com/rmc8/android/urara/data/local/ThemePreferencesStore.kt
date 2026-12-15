@@ -23,16 +23,20 @@ enum class ThemeMode {
 
 enum class AccentColorOption {
     DYNAMIC,
+    RED,
+    ORANGE,
+    YELLOW,
+    OLIVE,
+    EMERALD,
+    TEAL,
+    CYAN,
+    SKY,
     BLUE,
     INDIGO,
-    TEAL,
-    EMERALD,
-    YELLOW,
-    ORANGE,
-    RED,
+    VIOLET,
+    LAVENDER,
     PINK,
     ROSE,
-    VIOLET,
     SLATE,
 }
 
