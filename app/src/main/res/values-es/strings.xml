@@ -211,4 +211,20 @@
     <string name="error_no_session">No se encontró una sesión activa.</string>
     <string name="error_session_expired">Tu sesión ha caducado. Inicia sesión de nuevo.</string>
     <string name="error_http_status">Error de red (%1$d)</string>
+    <string name="moderation_tab_mutes">Silenciados</string>
+    <string name="moderation_tab_blocks">Bloqueados</string>
+    <string name="moderation_tab_words">Palabras</string>
+    <string name="moderation_empty_mutes">No hay cuentas silenciadas</string>
+    <string name="moderation_empty_blocks">No hay cuentas bloqueadas</string>
+    <string name="moderation_empty_words">No hay palabras silenciadas</string>
+    <string name="moderation_unmute">Quitar silencio</string>
+    <string name="moderation_unblock">Desbloquear</string>
+    <string name="moderation_add_word_label">Añadir palabra o etiqueta</string>
+    <string name="moderation_remove_word">Eliminar palabra</string>
+    <string name="error_moderation_load">No se pudo cargar moderación</string>
+    <string name="error_moderation_action">No se pudo actualizar moderación</string>
+    <string name="language_open_system_settings">Abrir ajustes de idioma</string>
+    <string name="settings_auth_method">Autenticación</string>
+    <string name="settings_app_version">Versión de la app</string>
+    <string name="settings_privacy_policy">Política de privacidad</string>
 </resources>

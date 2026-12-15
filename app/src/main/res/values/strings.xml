@@ -214,4 +214,20 @@
     <string name="error_no_session">No active login session found.</string>
     <string name="error_session_expired">Your session has expired. Please sign in again.</string>
     <string name="error_http_status">Network error (%1$d)</string>
+    <string name="moderation_tab_mutes">Muted accounts</string>
+    <string name="moderation_tab_blocks">Blocked accounts</string>
+    <string name="moderation_tab_words">Muted words</string>
+    <string name="moderation_empty_mutes">No muted accounts</string>
+    <string name="moderation_empty_blocks">No blocked accounts</string>
+    <string name="moderation_empty_words">No muted words</string>
+    <string name="moderation_unmute">Unmute</string>
+    <string name="moderation_unblock">Unblock</string>
+    <string name="moderation_add_word_label">Add muted word or tag</string>
+    <string name="moderation_remove_word">Remove muted word</string>
+    <string name="error_moderation_load">Failed to load moderation settings</string>
+    <string name="error_moderation_action">Failed to update moderation setting</string>
+    <string name="language_open_system_settings">Open system language settings</string>
+    <string name="settings_auth_method">Authentication</string>
+    <string name="settings_app_version">App version</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
 </resources>

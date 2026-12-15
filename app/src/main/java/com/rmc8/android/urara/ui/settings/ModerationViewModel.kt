@@ -1,0 +1,146 @@
+package com.rmc8.android.urara.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.MutedWord
+import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.toUiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ModerationUiState(
+    val mutes: List<AuthorProfile> = emptyList(),
+    val blocks: List<AuthorProfile> = emptyList(),
+    val mutedWords: List<MutedWord> = emptyList(),
+    val isLoading: Boolean = true,
+    val isUpdatingWord: Boolean = false,
+    val errorMessage: UiText? = null,
+)
+
+@HiltViewModel
+class ModerationViewModel @Inject constructor(
+    private val atProtoClient: AtProtoClient,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ModerationUiState())
+    val uiState: StateFlow<ModerationUiState> = _uiState.asStateFlow()
+
+    init {
+        loadAll()
+    }
+
+    fun loadAll() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            runCatching {
+                val mutesDeferred = async { atProtoClient.getMutes().mutes }
+                val blocksDeferred = async { atProtoClient.getBlocks().blocks }
+                val wordsDeferred = async { atProtoClient.getMutedWords() }
+                Triple(mutesDeferred.await(), blocksDeferred.await(), wordsDeferred.await())
+            }.onSuccess { (mutes, blocks, words) ->
+                _uiState.update {
+                    it.copy(
+                        mutes = mutes,
+                        blocks = blocks,
+                        mutedWords = words,
+                        isLoading = false,
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.toUiText(R.string.error_moderation_load),
+                    )
+                }
+            }
+        }
+    }
+
+    fun unmuteActor(actorDid: String) {
+        val previous = _uiState.value.mutes
+        _uiState.update { it.copy(mutes = it.mutes.filterNot { m -> m.did == actorDid }) }
+        viewModelScope.launch {
+            runCatching { atProtoClient.unmuteActor(actorDid) }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            mutes = previous,
+                            errorMessage = error.toUiText(R.string.error_moderation_action),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun unblockActor(actor: AuthorProfile) {
+        val blockUri = actor.viewer?.blocking ?: return
+        val previous = _uiState.value.blocks
+        _uiState.update { it.copy(blocks = it.blocks.filterNot { b -> b.did == actor.did }) }
+        viewModelScope.launch {
+            runCatching { atProtoClient.unblockActor(blockUri) }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            blocks = previous,
+                            errorMessage = error.toUiText(R.string.error_moderation_action),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun addMutedWord(word: String) {
+        val trimmed = word.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingWord = true, errorMessage = null) }
+            runCatching { atProtoClient.addMutedWord(trimmed) }
+                .onSuccess { updated ->
+                    _uiState.update { it.copy(mutedWords = updated, isUpdatingWord = false) }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isUpdatingWord = false,
+                            errorMessage = error.toUiText(R.string.error_moderation_action),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun removeMutedWord(idOrValue: String) {
+        val previous = _uiState.value.mutedWords
+        _uiState.update {
+            it.copy(mutedWords = it.mutedWords.filterNot { w -> w.id == idOrValue || w.value == idOrValue })
+        }
+        viewModelScope.launch {
+            runCatching { atProtoClient.removeMutedWord(idOrValue) }
+                .onSuccess { updated ->
+                    _uiState.update { it.copy(mutedWords = updated) }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            mutedWords = previous,
+                            errorMessage = error.toUiText(R.string.error_moderation_action),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+}

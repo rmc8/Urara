@@ -111,6 +111,9 @@ import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
+import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
+import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
+import com.rmc8.android.urara.ui.settings.ModerationScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
@@ -305,6 +308,15 @@ data object EditProfileRoute
 
 @Serializable
 data object ThemeSettingsRoute
+
+@Serializable
+data object LanguageSettingsRoute
+
+@Serializable
+data object ModerationRoute
+
+@Serializable
+data object AdvancedSettingsRoute
 
 @Serializable
 data class AddAccountRoute(
@@ -527,7 +539,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                showAccountSwitcher = true
+                                navController.navigate(ThemeSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -541,18 +553,8 @@ fun UraraApp(
                                 )
                             },
                             onClick = {
-                                drawerScope.launch {
-                                    drawerState.close()
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                                            data = Uri.fromParts("package", context.packageName, null)
-                                        }
-                                        runCatching { context.startActivity(intent) }
-                                            .onFailure { appSnackbarHostState.showSnackbar(comingSoonText) }
-                                    } else {
-                                        appSnackbarHostState.showSnackbar(comingSoonText)
-                                    }
-                                }
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(LanguageSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -567,7 +569,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                showAccountSwitcher = true
+                                navController.navigate(ModerationRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -582,7 +584,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                showAccountSwitcher = true
+                                navController.navigate(AdvancedSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -941,6 +943,25 @@ fun UraraApp(
                             onSelectLightAccentColor = appViewModel::setLightAccentColor,
                             onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
                             onFontScaleChange = appViewModel::setFontScale,
+                        )
+                    }
+                    composable<LanguageSettingsRoute> {
+                        LanguageSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                        )
+                    }
+                    composable<ModerationRoute> {
+                        ModerationScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                        )
+                    }
+                    composable<AdvancedSettingsRoute> {
+                        AdvancedSettingsScreen(
+                            activeSession = activeSession,
+                            onBackClick = { navController.popBackStack() },
                         )
                     }
                     composable<ChatRoute> {

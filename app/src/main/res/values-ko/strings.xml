@@ -211,4 +211,20 @@
     <string name="error_no_session">활성 로그인 세션을 찾을 수 없습니다.</string>
     <string name="error_session_expired">세션이 만료되었습니다. 다시 로그인해 주세요.</string>
     <string name="error_http_status">네트워크 오류 (%1$d)</string>
+    <string name="moderation_tab_mutes">뮤트</string>
+    <string name="moderation_tab_blocks">차단</string>
+    <string name="moderation_tab_words">뮤트 단어</string>
+    <string name="moderation_empty_mutes">뮤트한 계정이 없습니다</string>
+    <string name="moderation_empty_blocks">차단한 계정이 없습니다</string>
+    <string name="moderation_empty_words">뮤트한 단어가 없습니다</string>
+    <string name="moderation_unmute">해제</string>
+    <string name="moderation_unblock">해제</string>
+    <string name="moderation_add_word_label">뮤트할 단어나 태그</string>
+    <string name="moderation_remove_word">뮤트 단어 삭제</string>
+    <string name="error_moderation_load">모더레이션 설정을 불러오지 못했습니다</string>
+    <string name="error_moderation_action">모더레이션 설정을 업데이트하지 못했습니다</string>
+    <string name="language_open_system_settings">시스템 언어 설정 열기</string>
+    <string name="settings_auth_method">인증 방식</string>
+    <string name="settings_app_version">앱 버전</string>
+    <string name="settings_privacy_policy">개인정보처리방침</string>
 </resources>
