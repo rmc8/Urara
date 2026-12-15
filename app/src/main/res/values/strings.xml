@@ -67,6 +67,13 @@
     <string name="dm_new_chat_title">New message</string>
     <string name="dm_search_user_placeholder">Search by name or handle</string>
     <string name="dm_cannot_message">Messages disabled</string>
+    <string name="dm_mute_convo">Mute conversation</string>
+    <string name="dm_unmute_convo">Unmute conversation</string>
+    <string name="dm_leave_convo">Leave conversation</string>
+    <string name="dm_leave_confirm_message">Are you sure you want to leave this conversation?</string>
+    <string name="dm_accept_convo">Accept</string>
+    <string name="dm_request_banner">Message request</string>
+    <string name="dm_delete_for_me">Delete for me</string>
     <string name="dm_scope_hint">Direct messages require an App Password with DM access.</string>
     <string name="drawer_switch_account">Switch account</string>
     <string name="account_add">Add account</string>

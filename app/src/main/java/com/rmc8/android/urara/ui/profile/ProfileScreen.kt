@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -65,6 +66,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -105,6 +107,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.ListView
 import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
+import com.rmc8.android.urara.data.remote.model.canBeMessaged
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
@@ -139,6 +142,7 @@ fun ProfileScreen(
     onListClick: (String, String) -> Unit = { _, _ -> },
     onEditProfileClick: () -> Unit = {},
     onComposeClick: (String?) -> Unit = {},
+    onOpenMessage: (convoId: String, title: String) -> Unit = { _, _ -> },
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -237,7 +241,9 @@ fun ProfileScreen(
                                 profile = profile,
                                 isOwnProfile = uiState.isOwnProfile,
                                 isUpdatingFollow = uiState.isUpdatingFollow,
+                                isOpeningMessage = uiState.isOpeningMessage,
                                 onToggleFollow = viewModel::toggleFollow,
+                                onMessageClick = { viewModel.openDirectMessage(onOpenMessage) },
                                 onEditProfileClick = onEditProfileClick,
                                 onBannerClick = { bannerUrl ->
                                     imageViewerState = listOf(PostImageUiModel(bannerUrl, bannerUrl, "")) to 0
@@ -887,7 +893,9 @@ private fun ProfileHeader(
     profile: AuthorProfile,
     isOwnProfile: Boolean,
     isUpdatingFollow: Boolean,
+    isOpeningMessage: Boolean,
     onToggleFollow: () -> Unit,
+    onMessageClick: () -> Unit,
     onEditProfileClick: () -> Unit,
     onBannerClick: (String) -> Unit,
     onAvatarClick: (String) -> Unit,
@@ -967,7 +975,24 @@ private fun ProfileHeader(
                     }
                 } else {
                     val isFollowing = profile.viewer?.following != null
-                    Box(modifier = Modifier.padding(top = 8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        if (profile.canBeMessaged()) {
+                            OutlinedIconButton(
+                                onClick = onMessageClick,
+                                enabled = !isOpeningMessage,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MailOutline,
+                                    contentDescription = stringResource(R.string.nav_dm),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                         if (isFollowing) {
                             OutlinedButton(
                                 onClick = onToggleFollow,

@@ -64,6 +64,13 @@
     <string name="dm_new_chat_title">새 메시지</string>
     <string name="dm_search_user_placeholder">이름 또는 핸들로 검색</string>
     <string name="dm_cannot_message">메시지 수신 불가</string>
+    <string name="dm_mute_convo">대화 음소거</string>
+    <string name="dm_unmute_convo">음소거 해제</string>
+    <string name="dm_leave_convo">대화 나가기</string>
+    <string name="dm_leave_confirm_message">이 대화에서 나가시겠습니까?</string>
+    <string name="dm_accept_convo">수락</string>
+    <string name="dm_request_banner">메시지 요청</string>
+    <string name="dm_delete_for_me">내 화면에서 삭제</string>
     <string name="dm_scope_hint">DM을 사용하려면 채팅 권한이 있는 앱 비밀번호가 필요합니다.</string>
     <string name="drawer_switch_account">계정 전환</string>
     <string name="account_add">계정 추가</string>

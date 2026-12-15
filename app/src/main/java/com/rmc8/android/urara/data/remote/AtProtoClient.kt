@@ -12,6 +12,7 @@ import com.rmc8.android.urara.data.remote.model.BlockRecord
 import com.rmc8.android.urara.data.remote.model.ChatMessageInput
 import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
 import com.rmc8.android.urara.data.remote.model.CreateAppPasswordRequest
+import com.rmc8.android.urara.data.remote.model.ConvoIdRequest
 import com.rmc8.android.urara.data.remote.model.ConvoView
 import com.rmc8.android.urara.data.remote.model.CreateAppPasswordResponse
 import com.rmc8.android.urara.data.remote.model.FeedAndThreadPrefs
@@ -23,6 +24,7 @@ import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateReportRequest
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteBookmarkRequest
+import com.rmc8.android.urara.data.remote.model.DeleteMessageForSelfRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
@@ -37,6 +39,8 @@ import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
 import com.rmc8.android.urara.data.remote.model.GetListsWithMembershipResponse
 import com.rmc8.android.urara.data.remote.model.GetQuotesResponse
+import com.rmc8.android.urara.data.remote.model.MessageReactionRequest
+import com.rmc8.android.urara.data.remote.model.ReactionActionResponse
 import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
@@ -1061,6 +1065,126 @@ class AtProtoClient @Inject constructor(
                 header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
                 contentType(ContentType.Application.Json)
                 setBody(UpdateReadRequest(convoId = convoId, messageId = messageId))
+            }
+        }
+    }
+
+    suspend fun getConvo(convoId: String): ConvoView {
+        val response: GetConvoResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvo") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                parameter("convoId", convoId)
+            }
+        }
+        return response.convo
+    }
+
+    suspend fun acceptConvo(convoId: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.acceptConvo") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(ConvoIdRequest(convoId = convoId))
+            }
+        }
+    }
+
+    suspend fun muteConvo(convoId: String): ConvoView {
+        val response: GetConvoResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.muteConvo") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(ConvoIdRequest(convoId = convoId))
+            }
+        }
+        return response.convo
+    }
+
+    suspend fun unmuteConvo(convoId: String): ConvoView {
+        val response: GetConvoResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.unmuteConvo") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(ConvoIdRequest(convoId = convoId))
+            }
+        }
+        return response.convo
+    }
+
+    suspend fun leaveConvo(convoId: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.leaveConvo") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(ConvoIdRequest(convoId = convoId))
+            }
+        }
+    }
+
+    suspend fun addMessageReaction(
+        convoId: String,
+        messageId: String,
+        value: String,
+    ): JsonObject {
+        val response: ReactionActionResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.addReaction") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    MessageReactionRequest(
+                        convoId = convoId,
+                        messageId = messageId,
+                        value = value,
+                    ),
+                )
+            }
+        }
+        return response.message
+    }
+
+    suspend fun removeMessageReaction(
+        convoId: String,
+        messageId: String,
+        value: String,
+    ): JsonObject {
+        val response: ReactionActionResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.removeReaction") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    MessageReactionRequest(
+                        convoId = convoId,
+                        messageId = messageId,
+                        value = value,
+                    ),
+                )
+            }
+        }
+        return response.message
+    }
+
+    suspend fun deleteMessageForSelf(
+        convoId: String,
+        messageId: String,
+    ) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.deleteMessageForSelf") {
+                applyAuth(session)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    DeleteMessageForSelfRequest(
+                        convoId = convoId,
+                        messageId = messageId,
+                    ),
+                )
             }
         }
     }

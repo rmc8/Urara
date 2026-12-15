@@ -64,6 +64,13 @@
     <string name="dm_new_chat_title">Neue Nachricht</string>
     <string name="dm_search_user_placeholder">Nach Name oder Handle suchen</string>
     <string name="dm_cannot_message">Nachrichten deaktiviert</string>
+    <string name="dm_mute_convo">Unterhaltung stummschalten</string>
+    <string name="dm_unmute_convo">Stummschaltung aufheben</string>
+    <string name="dm_leave_convo">Unterhaltung verlassen</string>
+    <string name="dm_leave_confirm_message">Möchtest du diese Unterhaltung wirklich verlassen?</string>
+    <string name="dm_accept_convo">Akzeptieren</string>
+    <string name="dm_request_banner">Nachrichtenanfrage</string>
+    <string name="dm_delete_for_me">Für mich löschen</string>
     <string name="dm_scope_hint">Für Direktnachrichten ist ein App-Passwort mit Chat-Berechtigung erforderlich.</string>
     <string name="drawer_switch_account">Konto wechseln</string>
     <string name="account_add">Konto hinzufügen</string>

@@ -64,6 +64,13 @@
     <string name="dm_new_chat_title">Nouveau message</string>
     <string name="dm_search_user_placeholder">Rechercher par nom ou identifiant</string>
     <string name="dm_cannot_message">Messages désactivés</string>
+    <string name="dm_mute_convo">Couper le son</string>
+    <string name="dm_unmute_convo">Réactiver le son</string>
+    <string name="dm_leave_convo">Quitter la conversation</string>
+    <string name="dm_leave_confirm_message">Voulez-vous vraiment quitter cette conversation ?</string>
+    <string name="dm_accept_convo">Accepter</string>
+    <string name="dm_request_banner">Demande de message</string>
+    <string name="dm_delete_for_me">Supprimer pour moi</string>
     <string name="dm_scope_hint">Les messages privés nécessitent un mot de passe d\'application avec accès au chat.</string>
     <string name="drawer_switch_account">Changer de compte</string>
     <string name="account_add">Ajouter un compte</string>

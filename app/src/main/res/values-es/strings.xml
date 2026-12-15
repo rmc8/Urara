@@ -64,6 +64,13 @@
     <string name="dm_new_chat_title">Nuevo mensaje</string>
     <string name="dm_search_user_placeholder">Buscar por nombre o usuario</string>
     <string name="dm_cannot_message">Mensajes desactivados</string>
+    <string name="dm_mute_convo">Silenciar conversación</string>
+    <string name="dm_unmute_convo">Activar notificaciones</string>
+    <string name="dm_leave_convo">Salir de la conversación</string>
+    <string name="dm_leave_confirm_message">¿Seguro que quieres salir de esta conversación?</string>
+    <string name="dm_accept_convo">Aceptar</string>
+    <string name="dm_request_banner">Solicitud de mensaje</string>
+    <string name="dm_delete_for_me">Eliminar para mí</string>
     <string name="dm_scope_hint">Los mensajes directos requieren una contraseña de aplicación con permiso de chat.</string>
     <string name="drawer_switch_account">Cambiar de cuenta</string>
     <string name="account_add">Agregar cuenta</string>
