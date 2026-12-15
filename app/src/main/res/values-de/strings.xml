@@ -22,7 +22,7 @@
     <string name="error_network">Verbindung zum Server oder Netzwerk fehlgeschlagen.</string>
     <string name="error_login_failed">Anmeldung fehlgeschlagen.</string>
 
-    <!-- Timeline & Composer -->
+    <!-- Timeline &amp; Composer -->
     <string name="cd_sign_out">Abmelden</string>
     <string name="cd_new_post">Neuer Beitrag</string>
     <string name="cd_scroll_to_top">Nach oben</string>
@@ -54,7 +54,7 @@
     <string name="reply_control_mentioned">Erwähnte Nutzer</string>
     <string name="reply_control_nobody">Niemand</string>
 
-    <!-- Navigation & Profile -->
+    <!-- Navigation &amp; Profile -->
     <string name="nav_home">Start</string>
     <string name="nav_search">Suche</string>
     <string name="nav_notifications">Mitteilungen</string>
@@ -221,7 +221,7 @@
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
 
-    <!-- Post & Delete Dialog -->
+    <!-- Post &amp; Delete Dialog -->
     <string name="post_reposted_by">Repostet von %1$s</string>
     <string name="cd_reply">Antworten</string>
     <string name="cd_repost">Reposten</string>
@@ -230,7 +230,7 @@
     <string name="delete_dialog_title">Beitrag löschen</string>
     <string name="delete_dialog_message">Diesen Beitrag löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
 
-    <!-- Thread & Reply -->
+    <!-- Thread &amp; Reply -->
     <string name="thread_title">Thread</string>
     <string name="thread_reply_placeholder">Antwort schreiben…</string>
     <string name="cd_send_reply">Antwort senden</string>
@@ -419,4 +419,5 @@
     <string name="hashtag_menu_search">Diesen Hashtag suchen</string>
     <string name="hashtag_menu_mute">Diesen Hashtag stummschalten</string>
     <string name="hashtag_menu_copy">Hashtag kopieren</string>
+    <string name="post_menu_select_copy">Text auswählen &amp; kopieren</string>
 </resources>

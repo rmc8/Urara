@@ -419,4 +419,5 @@
     <string name="hashtag_menu_search">Rechercher ce hashtag</string>
     <string name="hashtag_menu_mute">Masquer ce hashtag</string>
     <string name="hashtag_menu_copy">Copier le hashtag</string>
+    <string name="post_menu_select_copy">Sélectionner et copier</string>
 </resources>

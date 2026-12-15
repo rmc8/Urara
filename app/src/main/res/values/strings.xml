@@ -25,7 +25,7 @@
     <string name="error_network">Could not connect to the server or network.</string>
     <string name="error_login_failed">Sign-in failed.</string>
 
-    <!-- Timeline & Composer -->
+    <!-- Timeline &amp; Composer -->
     <string name="cd_sign_out">Sign out</string>
     <string name="cd_new_post">New post</string>
     <string name="cd_scroll_to_top">Scroll to top</string>
@@ -57,7 +57,7 @@
     <string name="reply_control_mentioned">Mentioned users</string>
     <string name="reply_control_nobody">Nobody</string>
 
-    <!-- Navigation & Profile -->
+    <!-- Navigation &amp; Profile -->
     <string name="nav_home">Home</string>
     <string name="nav_search">Search</string>
     <string name="nav_notifications">Notifications</string>
@@ -224,7 +224,7 @@
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>
 
-    <!-- Post & Delete Dialog -->
+    <!-- Post &amp; Delete Dialog -->
     <string name="post_reposted_by">Reposted by %1$s</string>
     <string name="cd_reply">Reply</string>
     <string name="cd_repost">Repost</string>
@@ -233,7 +233,7 @@
     <string name="delete_dialog_title">Delete post</string>
     <string name="delete_dialog_message">Delete this post? This action cannot be undone.</string>
 
-    <!-- Thread & Reply -->
+    <!-- Thread &amp; Reply -->
     <string name="thread_title">Thread</string>
     <string name="thread_reply_placeholder">Write your reply…</string>
     <string name="cd_send_reply">Send reply</string>
@@ -422,4 +422,5 @@
     <string name="hashtag_menu_search">Search this hashtag</string>
     <string name="hashtag_menu_mute">Mute this hashtag</string>
     <string name="hashtag_menu_copy">Copy hashtag</string>
+    <string name="post_menu_select_copy">Select &amp; copy text</string>
 </resources>

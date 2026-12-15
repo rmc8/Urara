@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.components
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -22,6 +23,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -592,6 +594,26 @@ fun PostItem(
                         onClick = onLikeClick,
                     )
                     var showMoreMenu by remember { mutableStateOf(false) }
+                    var showSelectCopyDialog by remember { mutableStateOf(false) }
+                    if (showSelectCopyDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showSelectCopyDialog = false },
+                            title = { Text(stringResource(R.string.post_menu_select_copy)) },
+                            text = {
+                                SelectionContainer {
+                                    Text(
+                                        text = post.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showSelectCopyDialog = false }) {
+                                    Text(stringResource(R.string.cd_close))
+                                }
+                            },
+                        )
+                    }
                     val context = LocalContext.current
                     val extraActions = LocalPostExtraActions.current
                     val isBookmarked = post.uri in extraActions.bookmarkedUris
@@ -621,6 +643,13 @@ fun PostItem(
                                         showMoreMenu = false
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         clipboard?.setPrimaryClip(ClipData.newPlainText("post", post.text))
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_select_copy)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showSelectCopyDialog = true
                                     },
                                 )
                             }
