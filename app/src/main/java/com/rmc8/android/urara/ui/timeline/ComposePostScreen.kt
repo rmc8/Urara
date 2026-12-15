@@ -1,0 +1,542 @@
+package com.rmc8.android.urara.ui.timeline
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.rmc8.android.urara.R
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
+import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComposePostScreen(
+    onBackClick: () -> Unit,
+    viewModel: TimelineViewModel,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
+
+    var text by remember { mutableStateOf("") }
+    var attachedImages by remember { mutableStateOf<List<AttachedImageDraft>>(emptyList()) }
+    var linkCard by remember { mutableStateOf<LinkCardDraft?>(null) }
+    var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
+    var altEditIndex by remember { mutableStateOf<Int?>(null) }
+    val remaining = 300 - text.length
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
+            linkCard = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        val message = uiState.errorMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message.asString(context))
+            viewModel.clearError()
+        }
+    }
+
+    val detectedUrl = remember(text) { RichTextFacetBuilder.extractFirstUrl(text) }
+    LaunchedEffect(detectedUrl, attachedImages.isEmpty()) {
+        if (detectedUrl != null &&
+            attachedImages.isEmpty() &&
+            linkCard == null &&
+            dismissedDetectedUrl != detectedUrl
+        ) {
+            linkCard = LinkCardDraft(uri = detectedUrl, isLoading = true)
+            val preview = viewModel.fetchLinkPreview(detectedUrl)
+            linkCard = if (preview != null) {
+                LinkCardDraft(
+                    uri = preview.uri,
+                    title = preview.title,
+                    description = preview.description,
+                    thumbUrl = preview.thumbUrl,
+                    isLoading = false,
+                )
+            } else {
+                LinkCardDraft(uri = detectedUrl, isLoading = false)
+            }
+        }
+    }
+
+    val canSubmit = !uiState.isPosting && (
+        text.isNotBlank() ||
+            attachedImages.isNotEmpty() ||
+            linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true
+        )
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    navigationIcon = {
+                        TextButton(
+                            onClick = onBackClick,
+                            enabled = !uiState.isPosting,
+                        ) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = stringResource(R.string.composer_title),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    actions = {
+                        Button(
+                            onClick = {
+                                viewModel.createPost(
+                                    text = text,
+                                    images = attachedImages,
+                                    linkCard = linkCard,
+                                    context = context,
+                                    onSuccess = onBackClick,
+                                )
+                            },
+                            enabled = canSubmit,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            if (uiState.isPosting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            } else {
+                                Text(stringResource(R.string.composer_submit))
+                            }
+                        }
+                    },
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding(),
+                ) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IconButton(
+                            onClick = {
+                                imagePickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                            enabled = !uiState.isPosting && attachedImages.size < 4,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Image,
+                                contentDescription = stringResource(R.string.cd_attach_image),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (linkCard == null) {
+                                    linkCard = LinkCardDraft(uri = detectedUrl ?: "https://")
+                                } else {
+                                    dismissedDetectedUrl = linkCard?.uri
+                                    linkCard = null
+                                }
+                            },
+                            enabled = !uiState.isPosting && attachedImages.isEmpty(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Link,
+                                contentDescription = stringResource(R.string.cd_attach_link),
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { (text.length / 300f).coerceIn(0f, 1f) },
+                            modifier = Modifier.weight(1f),
+                            color = if (remaining <= 20) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                        )
+                        Text(
+                            text = "$remaining",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (remaining <= 20) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { if (it.length <= 300) text = it },
+                placeholder = { Text(stringResource(R.string.composer_placeholder)) },
+                minLines = 6,
+                enabled = !uiState.isPosting,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+            )
+
+            if (attachedImages.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AttachedImagesStrip(
+                    images = attachedImages,
+                    enabled = !uiState.isPosting,
+                    onEditAlt = { index -> altEditIndex = index },
+                    onRemove = { index ->
+                        attachedImages = attachedImages.filterIndexed { i, _ -> i != index }
+                    },
+                )
+            }
+
+            val currentLink = linkCard
+            if (currentLink != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                LinkCardEditor(
+                    draft = currentLink,
+                    enabled = !uiState.isPosting,
+                    onChange = { linkCard = it },
+                    onFetchPreview = { url ->
+                        coroutineScope.launch {
+                            linkCard = currentLink.copy(isLoading = true)
+                            val preview = viewModel.fetchLinkPreview(url)
+                            linkCard = if (preview != null) {
+                                LinkCardDraft(
+                                    uri = preview.uri,
+                                    title = preview.title,
+                                    description = preview.description,
+                                    thumbUrl = preview.thumbUrl,
+                                    isLoading = false,
+                                )
+                            } else {
+                                currentLink.copy(isLoading = false)
+                            }
+                        }
+                    },
+                    onDismiss = {
+                        dismissedDetectedUrl = currentLink.uri
+                        linkCard = null
+                    },
+                )
+            }
+        }
+    }
+
+    val targetAltIndex = altEditIndex
+    if (targetAltIndex != null && targetAltIndex in attachedImages.indices) {
+        AltTextDialog(
+            initialAlt = attachedImages[targetAltIndex].alt,
+            onDismiss = { altEditIndex = null },
+            onSave = { newAlt ->
+                attachedImages = attachedImages.mapIndexed { i, item ->
+                    if (i == targetAltIndex) item.copy(alt = newAlt) else item
+                }
+                altEditIndex = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun AttachedImagesStrip(
+    images: List<AttachedImageDraft>,
+    enabled: Boolean,
+    onEditAlt: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(images) { index, item ->
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+            ) {
+                AsyncImage(
+                    model = item.uri,
+                    contentDescription = item.alt.ifBlank { null },
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                IconButton(
+                    onClick = { onRemove(index) },
+                    enabled = enabled,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(24.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Surface(
+                    color = if (item.alt.isNotBlank()) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Black.copy(alpha = 0.65f)
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp)
+                        .clickable(enabled = enabled) { onEditAlt(index) },
+                ) {
+                    Text(
+                        text = if (item.alt.isNotBlank()) "ALT ✓" else "+ ALT",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkCardEditor(
+    draft: LinkCardDraft,
+    enabled: Boolean,
+    onChange: (LinkCardDraft) -> Unit,
+    onFetchPreview: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = if (draft.isLoading) {
+                        stringResource(R.string.composer_link_loading)
+                    } else {
+                        stringResource(R.string.cd_attach_link)
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    enabled = enabled,
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = draft.uri,
+                    onValueChange = { onChange(draft.copy(uri = it)) },
+                    label = { Text(stringResource(R.string.composer_link_url_label)) },
+                    singleLine = true,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = { onFetchPreview(draft.uri.trim()) },
+                    enabled = enabled && !draft.isLoading && draft.uri.trim().startsWith("http"),
+                ) {
+                    if (draft.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.composer_link_fetch),
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = draft.title,
+                onValueChange = { onChange(draft.copy(title = it)) },
+                label = { Text(stringResource(R.string.composer_link_title_label)) },
+                singleLine = true,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = draft.description,
+                onValueChange = { onChange(draft.copy(description = it)) },
+                label = { Text(stringResource(R.string.composer_link_description_label)) },
+                maxLines = 2,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AltTextDialog(
+    initialAlt: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var alt by remember(initialAlt) { mutableStateOf(initialAlt) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_alt_label)) },
+        text = {
+            OutlinedTextField(
+                value = alt,
+                onValueChange = { if (it.length <= 1000) alt = it },
+                placeholder = { Text(stringResource(R.string.composer_alt_placeholder)) },
+                minLines = 3,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(alt) }) {
+                Text(stringResource(R.string.composer_alt_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
