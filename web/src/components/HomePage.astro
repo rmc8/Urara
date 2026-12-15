@@ -1,8 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/starwind/card';
 import { Button } from '@/components/starwind/button';
-import { Badge } from '@/components/starwind/badge';
 import { HOME_COPY, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from '../i18n/translations';
 
 interface Props {
@@ -45,17 +43,13 @@ const copy = HOME_COPY[lang];
       </div>
     </section>
 
-    <section class="grid gap-4 sm:grid-cols-2">
+    <section class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
       {copy.cards.map((card) => (
-        <Card class="border-slate-800 bg-slate-900/70 text-slate-100">
-          <CardHeader>
-            <CardTitle class="text-white">{card.title}</CardTitle>
-            <CardDescription class="text-slate-400">{card.desc}</CardDescription>
-          </CardHeader>
-          <CardContent class="text-sm text-slate-300">
-            {card.body}
-          </CardContent>
-        </Card>
+        <div class="border-t border-slate-800 pt-5 space-y-2">
+          <h2 class="text-base font-semibold text-white">{card.title}</h2>
+          <p class="text-xs text-slate-400">{card.desc}</p>
+          <p class="text-sm text-slate-300 leading-relaxed pt-1">{card.body}</p>
+        </div>
       ))}
     </section>
 
