@@ -28,8 +28,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import android.app.Activity
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rmc8.android.urara.data.billing.TipJarBillingManager
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,6 +79,7 @@ fun AdvancedSettingsScreen(
     val resources = LocalResources.current
     val isClearingCache by viewModel.isClearingCache.collectAsStateWithLifecycle()
     val localSettings by viewModel.localSettings.collectAsStateWithLifecycle()
+    var showTipJarDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val openUrl: (String) -> Unit = { url ->
@@ -314,6 +323,25 @@ fun AdvancedSettingsScreen(
                 )
                 Text(stringResource(R.string.settings_clear_cache))
             }
+            OutlinedButton(
+                onClick = { showTipJarDialog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Text(stringResource(R.string.settings_tip_jar_title))
+            }
+            if (showTipJarDialog) {
+                TipJarDialog(
+                    onDismiss = { showTipJarDialog = false },
+                    onThankYou = {
+                        showTipJarDialog = false
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(resources.getString(R.string.tip_jar_thank_you))
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -412,5 +440,65 @@ private fun NavigationSettingRow(
     HorizontalDivider(
         thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+@Composable
+private fun TipJarDialog(
+    onDismiss: () -> Unit,
+    onThankYou: () -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val manager = remember(context) {
+        TipJarBillingManager(
+            context = context,
+            onThankYou = onThankYou,
+            onError = {},
+        )
+    }
+    DisposableEffect(manager) {
+        manager.startConnection()
+        onDispose { manager.endConnection() }
+    }
+    val tiers by manager.tiers.collectAsStateWithLifecycle()
+    val isLoading by manager.isLoading.collectAsStateWithLifecycle()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_tip_jar_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.tip_jar_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                when {
+                    isLoading -> CircularProgressIndicator()
+                    tiers.isEmpty() -> Text(
+                        text = stringResource(R.string.tip_jar_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> tiers.forEach { tier ->
+                        OutlinedButton(
+                            onClick = {
+                                if (activity != null) {
+                                    manager.launchPurchase(activity, tier)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("${tier.title} (${tier.formattedPrice})")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cd_close))
+            }
+        },
     )
 }

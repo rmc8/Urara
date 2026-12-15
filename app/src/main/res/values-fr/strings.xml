@@ -435,4 +435,8 @@
     <string name="settings_media_gallery_mode">Mode galerie média (3 colonnes)</string>
     <string name="post_menu_inspect">Inspecter la publication</string>
     <string name="post_inspector_copy_uri">Copier l\'AT-URI</string>
+    <string name="settings_tip_jar_title">Soutenir Urara</string>
+    <string name="tip_jar_description">Soutenez le développement d\'Urara via Google Play.</string>
+    <string name="tip_jar_unavailable">Les options ne sont pas disponibles.</string>
+    <string name="tip_jar_thank_you">Merci pour votre soutien !</string>
 </resources>

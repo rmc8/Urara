@@ -435,4 +435,8 @@
     <string name="settings_media_gallery_mode">メディアギャラリー表示（3列グリッド）</string>
     <string name="post_menu_inspect">投稿メタデータを確認</string>
     <string name="post_inspector_copy_uri">AT-URI をコピー</string>
+    <string name="settings_tip_jar_title">開発者を支援（投げ銭）</string>
+    <string name="tip_jar_description">Google Play 課金を通じて Urara の開発を支援できます。</string>
+    <string name="tip_jar_unavailable">現在このビルドでは支援アイテムを取得できません。</string>
+    <string name="tip_jar_thank_you">Urara へのご支援ありがとうございます！</string>
 </resources>

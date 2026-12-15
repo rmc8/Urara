@@ -438,4 +438,8 @@
     <string name="settings_media_gallery_mode">Media gallery mode (3-column grid)</string>
     <string name="post_menu_inspect">Inspect post</string>
     <string name="post_inspector_copy_uri">Copy AT-URI</string>
+    <string name="settings_tip_jar_title">Support Urara (Tip Jar)</string>
+    <string name="tip_jar_description">Support ongoing development of Urara via Google Play.</string>
+    <string name="tip_jar_unavailable">Tip options are currently unavailable on this build.</string>
+    <string name="tip_jar_thank_you">Thank you for supporting Urara!</string>
 </resources>
