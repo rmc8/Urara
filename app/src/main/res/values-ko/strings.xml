@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">임시 저장했습니다</string>
     <string name="composer_drafts_count">임시 글 (%1$d)</string>
     <string name="composer_drafts_title">임시 글 목록</string>
+    <string name="action_save">저장</string>
+    <string name="list_create">목록 만들기</string>
+    <string name="list_create_title">새 목록</string>
+    <string name="list_edit">목록 편집</string>
+    <string name="list_edit_title">목록 편집</string>
+    <string name="list_delete">목록 삭제</string>
+    <string name="list_delete_confirm_title">목록을 삭제할까요?</string>
+    <string name="list_delete_confirm_message">\"%1$s\" 목록이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="list_name_label">이름</string>
+    <string name="list_description_label">설명 (선택)</string>
+    <string name="list_purpose_curated">큐레이션</string>
+    <string name="list_purpose_moderation">모더레이션</string>
 </resources>

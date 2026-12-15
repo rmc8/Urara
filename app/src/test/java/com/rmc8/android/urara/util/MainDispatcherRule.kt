@@ -1,6 +1,9 @@
 package com.rmc8.android.urara.util
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,4 +23,13 @@ class MainDispatcherRule(
     override fun finished(description: Description) {
         Dispatchers.resetMain()
     }
+}
+
+/**
+ * Cancels background work started by a ViewModel before the test resets
+ * `Dispatchers.Main`, preventing late coroutine resumptions from leaking into
+ * the next test.
+ */
+fun ViewModel.cancelScopeForTest() {
+    viewModelScope.cancel()
 }

@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">Brouillon enregistré</string>
     <string name="composer_drafts_count">Brouillons (%1$d)</string>
     <string name="composer_drafts_title">Brouillons</string>
+    <string name="action_save">Enregistrer</string>
+    <string name="list_create">Créer une liste</string>
+    <string name="list_create_title">Nouvelle liste</string>
+    <string name="list_edit">Modifier la liste</string>
+    <string name="list_edit_title">Modifier la liste</string>
+    <string name="list_delete">Supprimer la liste</string>
+    <string name="list_delete_confirm_title">Supprimer la liste ?</string>
+    <string name="list_delete_confirm_message">« %1$s » sera supprimé. Cette action est irréversible.</string>
+    <string name="list_name_label">Nom</string>
+    <string name="list_description_label">Description (facultatif)</string>
+    <string name="list_purpose_curated">Sélection</string>
+    <string name="list_purpose_moderation">Modération</string>
 </resources>

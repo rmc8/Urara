@@ -63,6 +63,7 @@ interface SessionStore {
 @Singleton
 class DataStoreSessionStore @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val cipher: SessionCipher,
 ) : SessionStore {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -84,7 +85,7 @@ class DataStoreSessionStore @Inject constructor(
     private fun decodeAccounts(prefs: Preferences): List<UserSession> {
         val raw = prefs[Keys.ACCOUNTS_JSON]
         if (!raw.isNullOrBlank()) {
-            return runCatching { json.decodeFromString<List<UserSession>>(raw) }
+            return runCatching { json.decodeFromString<List<UserSession>>(cipher.decrypt(raw)) }
                 .getOrDefault(emptyList())
         }
         val legacyDid = prefs[Keys.DID]
@@ -146,7 +147,7 @@ class DataStoreSessionStore @Inject constructor(
                 avatarUrl = session.avatarUrl ?: existing?.avatarUrl,
             )
             val updated = current.filterNot { it.did == session.did } + merged
-            prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(updated)
+            prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(updated))
             prefs[Keys.ACTIVE_DID] = merged.did
             clearLegacyKeys(prefs)
         }
@@ -165,7 +166,7 @@ class DataStoreSessionStore @Inject constructor(
             } else {
                 current + merged
             }
-            prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(updated)
+            prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(updated))
             if (prefs[Keys.ACTIVE_DID] == null) {
                 prefs[Keys.ACTIVE_DID] = merged.did
             }
@@ -191,7 +192,7 @@ class DataStoreSessionStore @Inject constructor(
                     account
                 }
             }
-            prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(updated)
+            prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(updated))
             clearLegacyKeys(prefs)
         }
     }
@@ -211,7 +212,7 @@ class DataStoreSessionStore @Inject constructor(
                     account
                 }
             }
-            prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(updated)
+            prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(updated))
             clearLegacyKeys(prefs)
         }
     }
@@ -221,7 +222,7 @@ class DataStoreSessionStore @Inject constructor(
         context.sessionDataStore.edit { prefs ->
             val current = decodeAccounts(prefs)
             if (current.any { it.did == did }) {
-                prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(current)
+                prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(current))
                 prefs[Keys.ACTIVE_DID] = did
                 clearLegacyKeys(prefs)
                 switched = true
@@ -238,7 +239,7 @@ class DataStoreSessionStore @Inject constructor(
             if (remaining.isEmpty()) {
                 prefs.clear()
             } else {
-                prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(remaining)
+                prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(remaining))
                 if (activeDid == did || remaining.none { it.did == activeDid }) {
                     prefs[Keys.ACTIVE_DID] = remaining.first().did
                 }
@@ -255,7 +256,7 @@ class DataStoreSessionStore @Inject constructor(
                 prefs.clear()
             } else {
                 val remaining = current.filterNot { it.did == active.did }
-                prefs[Keys.ACCOUNTS_JSON] = json.encodeToString(remaining)
+                prefs[Keys.ACCOUNTS_JSON] = cipher.encrypt(json.encodeToString(remaining))
                 prefs[Keys.ACTIVE_DID] = remaining.first().did
                 clearLegacyKeys(prefs)
             }

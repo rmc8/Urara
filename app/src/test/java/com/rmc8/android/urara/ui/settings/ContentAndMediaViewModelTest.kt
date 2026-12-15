@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.ImageLayoutMode
 import com.rmc8.android.urara.data.local.LocalAppSettings
@@ -148,5 +149,6 @@ class ContentAndMediaViewModelTest {
         viewModel.setImageLayoutMode(ImageLayoutMode.HORIZONTAL_SQUARE)
         assertEquals(ImageLayoutMode.HORIZONTAL_SQUARE, fakeStore.settingsFlow.first().imageLayoutMode)
         assertEquals(2, putCalls)
+        viewModel.cancelScopeForTest()
     }
 }

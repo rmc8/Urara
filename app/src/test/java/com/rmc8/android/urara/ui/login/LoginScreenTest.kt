@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.login
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -51,5 +52,6 @@ class LoginScreenTest {
         composeRule.onNodeWithText("Sign in with App Password").performScrollTo().performClick()
         composeRule.onNodeWithText("Sign in").performScrollTo().performClick()
         composeRule.onNodeWithText("Please enter your handle and App Password.").performScrollTo().assertIsDisplayed()
+        viewModel.cancelScopeForTest()
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,7 @@ fun PrivacyAndAccountScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var newPasswordName by remember { mutableStateOf("") }
@@ -83,7 +85,7 @@ fun PrivacyAndAccountScreen(
             }.onSuccess {
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
-                        context.getString(R.string.account_export_done),
+                        resources.getString(R.string.account_export_done),
                     )
                 }
             }

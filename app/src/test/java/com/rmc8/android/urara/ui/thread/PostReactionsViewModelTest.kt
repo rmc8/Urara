@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.thread
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -128,5 +129,6 @@ class PostReactionsViewModelTest {
         viewModel.toggleFollow(unfollowed.reposts.actors.first())
         val rolledBack = viewModel.uiState.first { it.errorMessage != null }
         assertNull(rolledBack.reposts.actors.first().viewer?.following)
+        viewModel.cancelScopeForTest()
     }
 }

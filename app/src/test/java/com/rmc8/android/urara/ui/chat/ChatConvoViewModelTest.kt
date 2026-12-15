@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.chat
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -91,6 +92,7 @@ class ChatConvoViewModelTest {
         viewModel.sendMessage("Third")
         val afterSend = viewModel.uiState.first { it.messages.size == 3 }
         assertEquals(listOf("First", "Second", "Third"), afterSend.messages.map { it.text })
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -197,5 +199,6 @@ class ChatConvoViewModelTest {
         viewModel.deleteMessageForSelf(unreacted.messages.single())
         val deleted = viewModel.uiState.first { it.messages.isEmpty() }
         assertTrue(deleted.messages.isEmpty())
+        viewModel.cancelScopeForTest()
     }
 }

@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
@@ -13,6 +14,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -40,6 +42,9 @@ class ModerationViewModelTest {
         var unmutedActor: String? = null
         var deletedBlockRkey: String? = null
         var putPreferencesCalled = 0
+        val unmuteRequested = CompletableDeferred<Unit>()
+        val unblockRequested = CompletableDeferred<Unit>()
+        val secondPreferencesPut = CompletableDeferred<Unit>()
 
         val engine = MockEngine { request ->
             when (request.url.encodedPath) {
@@ -48,40 +53,49 @@ class ModerationViewModelTest {
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 "/xrpc/app.bsky.graph.getBlocks" -> respond(
                     content = """{"blocks":[{"did":"did:plc:b1","handle":"blocked.bsky.social","viewer":{"blocking":"at://did:plc:me/app.bsky.graph.block/blk1"}}]}""",
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 "/xrpc/app.bsky.actor.getPreferences" -> respond(
                     content = """{"preferences":[{"${'$'}type":"app.bsky.actor.defs#mutedWordsPref","items":[{"id":"w1","value":"spoiler","targets":["content","tag"],"actorTarget":"all"}]}]}""",
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 "/xrpc/app.bsky.graph.unmuteActor" -> {
                     unmutedActor = "did:plc:m1"
+                    unmuteRequested.complete(Unit)
                     respond(
                         content = "{}",
                         status = HttpStatusCode.OK,
                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                     )
                 }
+
                 "/xrpc/com.atproto.repo.deleteRecord" -> {
                     deletedBlockRkey = "blk1"
+                    unblockRequested.complete(Unit)
                     respond(
                         content = "{}",
                         status = HttpStatusCode.OK,
                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                     )
                 }
+
                 "/xrpc/app.bsky.actor.putPreferences" -> {
                     putPreferencesCalled++
+                    if (putPreferencesCalled >= 2) secondPreferencesPut.complete(Unit)
                     respond(
                         content = "{}",
                         status = HttpStatusCode.OK,
                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                     )
                 }
+
                 else -> error("Unexpected request: ${request.url.encodedPath}")
             }
         }
@@ -100,11 +114,13 @@ class ModerationViewModelTest {
         assertEquals(1, loaded.mutedWords.size)
 
         viewModel.unmuteActor("did:plc:m1")
+        unmuteRequested.await()
         val afterUnmute = viewModel.uiState.first { it.mutes.isEmpty() }
         assertEquals("did:plc:m1", unmutedActor)
         assertTrue(afterUnmute.mutes.isEmpty())
 
         viewModel.unblockActor(loaded.blocks.first())
+        unblockRequested.await()
         val afterUnblock = viewModel.uiState.first { it.blocks.isEmpty() }
         assertEquals("blk1", deletedBlockRkey)
         assertTrue(afterUnblock.blocks.isEmpty())
@@ -115,9 +131,11 @@ class ModerationViewModelTest {
         assertEquals("crypto", afterAdd.mutedWords.last().value)
 
         viewModel.removeMutedWord("w1")
-        val afterRemove = viewModel.uiState.first { !it.isUpdatingWord }
+        secondPreferencesPut.await()
+        val afterRemove = viewModel.uiState.first { !it.isUpdatingWord && it.mutedWords.isEmpty() }
         assertEquals(2, putPreferencesCalled)
         assertTrue(afterRemove.mutedWords.isEmpty())
         httpClient.close()
+        viewModel.cancelScopeForTest()
     }
 }

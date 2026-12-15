@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.profile
 
+import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.UserSession
@@ -129,6 +130,7 @@ class ProfileViewModelTest {
         val unfollowed = viewModel.uiState.first { !it.isUpdatingFollow }
         assertEquals(10, unfollowed.profile?.followersCount)
         assertNull(unfollowed.profile?.viewer?.following)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -173,6 +175,7 @@ class ProfileViewModelTest {
         assertNull(afterFail.profile?.viewer?.following)
         assertNotNull(afterFail.errorMessage)
         assertEquals(UiText.Dynamic("InternalServerError"), afterFail.errorMessage)
+        viewModel.cancelScopeForTest()
     }
 
     @Test
@@ -304,5 +307,6 @@ class ProfileViewModelTest {
         assertTrue(deleteBody.contains(""""rkey":"l1""""))
         val afterDelete = viewModel.uiState.first { it.lists.isEmpty() && !it.isUpdatingList }
         assertTrue(afterDelete.lists.isEmpty())
+        viewModel.cancelScopeForTest()
     }
 }

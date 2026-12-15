@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -28,16 +29,18 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="com.rmc-8.urara"
-                    android:path="/oauth/callback" />
+                    android:path="/oauth/callback"
+                    tools:ignore="AppLinkUrlError" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="bsky.app" android:pathPrefix="/profile" />
-                <data android:scheme="https" android:host="bsky.app" android:pathPrefix="/starter-pack" />
-                <data android:scheme="https" android:host="www.bsky.app" android:pathPrefix="/profile" />
-                <data android:scheme="https" android:host="www.bsky.app" android:pathPrefix="/starter-pack" />
+                <data android:scheme="https" />
+                <data android:host="bsky.app" />
+                <data android:host="www.bsky.app" />
+                <data android:pathPrefix="/profile" />
+                <data android:pathPrefix="/starter-pack" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
