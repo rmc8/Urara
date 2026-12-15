@@ -321,4 +321,6 @@
     <string name="search_filter_domain">도메인</string>
     <string name="search_filter_since">시작일 (YYYY-MM-DD)</string>
     <string name="search_filter_until">종료일 (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">반응 수 숨기기</string>
+    <string name="settings_hide_reaction_counts_desc">게시물의 좋아요, 재게시, 답글 수를 숨깁니다</string>
 </resources>

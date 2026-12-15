@@ -121,6 +121,12 @@ fun ContentAndMediaSettingsScreen(
                     checked = localSettings.reduceMotion,
                     onCheckedChange = viewModel::setReduceMotion,
                 )
+                ToggleSettingRow(
+                    title = stringResource(R.string.settings_hide_reaction_counts),
+                    subtitle = stringResource(R.string.settings_hide_reaction_counts_desc),
+                    checked = localSettings.hideReactionCounts,
+                    onCheckedChange = viewModel::setHideReactionCounts,
+                )
 
                 SettingsSectionHeader(stringResource(R.string.settings_section_following_feed))
                 ToggleSettingRow(

@@ -321,4 +321,6 @@
     <string name="search_filter_domain">Dominio</string>
     <string name="search_filter_since">Desde (YYYY-MM-DD)</string>
     <string name="search_filter_until">Hasta (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">Ocultar contadores de reacciones</string>
+    <string name="settings_hide_reaction_counts_desc">Ocultar el número de me gusta, republicaciones y respuestas</string>
 </resources>

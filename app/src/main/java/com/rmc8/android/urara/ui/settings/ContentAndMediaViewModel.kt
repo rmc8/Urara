@@ -84,6 +84,10 @@ class ContentAndMediaViewModel @Inject constructor(
         viewModelScope.launch { appPreferencesStore.setReduceMotion(enabled) }
     }
 
+    fun setHideReactionCounts(enabled: Boolean) {
+        viewModelScope.launch { appPreferencesStore.setHideReactionCounts(enabled) }
+    }
+
     fun updateFeedView(transform: (FeedViewPrefs) -> FeedViewPrefs) {
         val previous = _uiState.value.feedView
         val updated = transform(previous)

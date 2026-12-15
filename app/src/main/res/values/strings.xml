@@ -324,4 +324,6 @@
     <string name="search_filter_domain">Domain</string>
     <string name="search_filter_since">Since (YYYY-MM-DD)</string>
     <string name="search_filter_until">Until (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">Hide reaction counts</string>
+    <string name="settings_hide_reaction_counts_desc">Hide like, repost, and reply numbers on posts</string>
 </resources>

@@ -321,4 +321,6 @@
     <string name="search_filter_domain">Domínio</string>
     <string name="search_filter_since">De (YYYY-MM-DD)</string>
     <string name="search_filter_until">Até (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">Ocultar contagens de reações</string>
+    <string name="settings_hide_reaction_counts_desc">Ocultar contagens de curtidas, reposts e respostas</string>
 </resources>

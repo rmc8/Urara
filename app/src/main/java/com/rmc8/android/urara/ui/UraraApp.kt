@@ -68,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -107,6 +108,7 @@ import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
+import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.feeds.FeedsScreen
 import com.rmc8.android.urara.ui.login.LoginScreen
@@ -417,6 +419,9 @@ fun UraraApp(
     val localAppSettings by appViewModel.localAppSettings.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
+    CompositionLocalProvider(
+        LocalHideReactionCounts provides localAppSettings.hideReactionCounts,
+    ) {
     when (authState) {
         AuthState.Loading -> {
             Box(
@@ -1270,6 +1275,7 @@ fun UraraApp(
             }
             }
         }
+    }
     }
     }
 }

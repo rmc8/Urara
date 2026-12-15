@@ -42,6 +42,10 @@ private class FakeAppPreferencesStore : AppPreferencesStore {
         state.value = state.value.copy(reduceMotion = enabled)
     }
 
+    override suspend fun setHideReactionCounts(enabled: Boolean) {
+        state.value = state.value.copy(hideReactionCounts = enabled)
+    }
+
     override suspend fun setPrimaryPostLanguage(languageCode: String) {
         state.value = state.value.copy(primaryPostLanguage = languageCode)
     }

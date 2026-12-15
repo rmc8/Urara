@@ -321,4 +321,6 @@
     <string name="search_filter_domain">Domaine</string>
     <string name="search_filter_since">Depuis (YYYY-MM-DD)</string>
     <string name="search_filter_until">Jusqu\'au (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">Masquer les compteurs de réactions</string>
+    <string name="settings_hide_reaction_counts_desc">Masquer le nombre de J\'aime, republications et réponses</string>
 </resources>

@@ -321,4 +321,6 @@
     <string name="search_filter_domain">ドメイン</string>
     <string name="search_filter_since">開始日 (YYYY-MM-DD)</string>
     <string name="search_filter_until">終了日 (YYYY-MM-DD)</string>
+    <string name="settings_hide_reaction_counts">リアクション数を非表示にする</string>
+    <string name="settings_hide_reaction_counts_desc">投稿のいいね・リポスト・返信などの数値を隠します</string>
 </resources>
