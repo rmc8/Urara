@@ -131,4 +131,58 @@ class TimelineMapperTest {
         val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
         assertEquals("reposter.bsky.social", model.repostedBy)
     }
+
+    @Test
+    fun `toUiModel detects Standard site document and publication embeds`() {
+        val docRaw = """
+            {
+              "post": {
+                "uri": "at://did:plc:1/app.bsky.feed.post/5",
+                "cid": "cid5",
+                "author": { "did": "did:plc:1", "handle": "alice.bsky.social" },
+                "record": { "text": "post", "createdAt": "2026-12-15T00:00:00Z" },
+                "embed": {
+                  "${"$"}type": "app.bsky.embed.external#view",
+                  "external": {
+                    "uri": "https://blog.example.com/entry",
+                    "title": "Longform Entry",
+                    "description": "Details",
+                    "associatedRefs": [
+                      { "uri": "at://did:plc:abc/site.standard.publication/main" },
+                      { "uri": "at://did:plc:abc/site.standard.document/entry1" }
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val pubRaw = """
+            {
+              "post": {
+                "uri": "at://did:plc:1/app.bsky.feed.post/6",
+                "cid": "cid6",
+                "author": { "did": "did:plc:1", "handle": "alice.bsky.social" },
+                "record": { "text": "pub", "createdAt": "2026-12-15T00:00:00Z" },
+                "embed": {
+                  "${"$"}type": "app.bsky.embed.external#view",
+                  "external": {
+                    "uri": "https://pub.example.com/",
+                    "title": "My Publication",
+                    "description": "Weekly essays",
+                    "associatedRefs": [
+                      { "uri": "at://did:plc:abc/site.standard.publication/main" }
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val docModel = json.decodeFromString<FeedViewPost>(docRaw).toUiModel()
+        val pubModel = json.decodeFromString<FeedViewPost>(pubRaw).toUiModel()
+
+        assertEquals(StandardSiteKind.DOCUMENT, docModel.externalLink?.standardSiteKind)
+        assertEquals(StandardSiteKind.PUBLICATION, pubModel.externalLink?.standardSiteKind)
+    }
 }

@@ -44,12 +44,18 @@ data class PostImageUiModel(
     val alt: String,
 )
 
+enum class StandardSiteKind {
+    DOCUMENT,
+    PUBLICATION,
+}
+
 data class ExternalLinkUiModel(
     val uri: String,
     val title: String,
     val description: String,
     val thumbUrl: String?,
     val domain: String,
+    val standardSiteKind: StandardSiteKind? = null,
 )
 
 data class QuotedPostUiModel(
@@ -722,6 +728,7 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
     val description = externalObj["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
     val thumbUrl = externalObj["thumb"]?.jsonPrimitive?.contentOrNull
     val domain = runCatching { URI(uri).host?.removePrefix("www.") }.getOrNull().orEmpty().ifBlank { uri }
+    val standardSiteKind = extractStandardSiteKind(externalObj["associatedRefs"]?.jsonArray)
 
     return ExternalLinkUiModel(
         uri = uri,
@@ -729,7 +736,22 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
         description = description,
         thumbUrl = thumbUrl,
         domain = domain,
+        standardSiteKind = standardSiteKind,
     )
+}
+
+internal fun extractStandardSiteKind(associatedRefs: kotlinx.serialization.json.JsonArray?): StandardSiteKind? {
+    if (associatedRefs == null || associatedRefs.isEmpty()) return null
+    val collections = associatedRefs.mapNotNull { element ->
+        val refUri = runCatching { element.jsonObject["uri"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+            ?: return@mapNotNull null
+        if (!refUri.startsWith("at://")) return@mapNotNull null
+        refUri.removePrefix("at://").split('/').getOrNull(1)
+    }
+    if (collections.none { it.startsWith("site.standard.") }) return null
+    val isPublicationOnly = collections.any { it == "site.standard.publication" } &&
+        collections.none { it == "site.standard.document" }
+    return if (isPublicationOnly) StandardSiteKind.PUBLICATION else StandardSiteKind.DOCUMENT
 }
 
 private data class QuotedEmbedResult(

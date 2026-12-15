@@ -71,6 +71,9 @@
     <string name="embed_post_blocked">ブロック中のアカウントの投稿です。</string>
     <string name="embed_post_detached">投稿者により引用が解除されました。</string>
     <string name="composer_quoting">引用中</string>
+    <string name="standard_site_article">記事</string>
+    <string name="standard_site_publication">パブリケーション</string>
+    <string name="standard_site_read">記事を読む</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

@@ -71,6 +71,9 @@
     <string name="embed_post_blocked">Publicación de una cuenta bloqueada.</string>
     <string name="embed_post_detached">Eliminado por el autor.</string>
     <string name="composer_quoting">Citando</string>
+    <string name="standard_site_article">Artículo</string>
+    <string name="standard_site_publication">Publicación</string>
+    <string name="standard_site_read">Leer</string>
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>
