@@ -5,11 +5,14 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthClient
 import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthCrypto
+import com.rmc8.android.urara.data.remote.model.AppPasswordInfo
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.BlockRecord
 import com.rmc8.android.urara.data.remote.model.ChatMessageInput
 import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
+import com.rmc8.android.urara.data.remote.model.CreateAppPasswordRequest
+import com.rmc8.android.urara.data.remote.model.CreateAppPasswordResponse
 import com.rmc8.android.urara.data.remote.model.FeedAndThreadPrefs
 import com.rmc8.android.urara.data.remote.model.FeedViewPrefs
 import com.rmc8.android.urara.data.remote.model.ThreadViewPrefs
@@ -30,26 +33,31 @@ import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
 import com.rmc8.android.urara.data.remote.model.GetMutesResponse
+import com.rmc8.android.urara.data.remote.model.GetNotificationPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
+import com.rmc8.android.urara.data.remote.model.ListAppPasswordsResponse
 import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.NotificationPreferencesBody
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ProfileLink
 import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
+import com.rmc8.android.urara.data.remote.model.PutNotificationPreferencesV2Request
 import com.rmc8.android.urara.data.remote.model.PutPreferencesRequest
 import com.rmc8.android.urara.data.remote.model.PutRecordRequest
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
+import com.rmc8.android.urara.data.remote.model.RevokeAppPasswordRequest
 import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
 import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
 import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
@@ -571,6 +579,104 @@ class AtProtoClient @Inject constructor(
                 setBody(PutPreferencesRequest(preferences = withoutThreadPref + newPref))
             }
         }
+    }
+
+    suspend fun getChatDeclarationAllowIncoming(): String {
+        val record = runCatching {
+            executeAuthorized<GetRecordResponse> { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                    applyAuth(session)
+                    parameter("repo", session.did)
+                    parameter("collection", "chat.bsky.actor.declaration")
+                    parameter("rkey", "self")
+                }
+            }
+        }.getOrNull()
+        return record?.value?.get("allowIncoming")?.jsonPrimitive?.contentOrNull ?: "following"
+    }
+
+    suspend fun setChatDeclarationAllowIncoming(allowIncoming: String) {
+        val record = buildJsonObject {
+            put("\$type", JsonPrimitive("chat.bsky.actor.declaration"))
+            put("allowIncoming", JsonPrimitive(allowIncoming))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.putRecord") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    PutRecordRequest(
+                        repo = session.did,
+                        collection = "chat.bsky.actor.declaration",
+                        rkey = "self",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun listAppPasswords(): List<AppPasswordInfo> {
+        val response: ListAppPasswordsResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/com.atproto.server.listAppPasswords") {
+                applyAuth(session)
+            }
+        }
+        return response.passwords
+    }
+
+    suspend fun createAppPassword(
+        name: String,
+        privileged: Boolean = false,
+    ): CreateAppPasswordResponse {
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.createAppPassword") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(CreateAppPasswordRequest(name = name, privileged = privileged))
+            }
+        }
+    }
+
+    suspend fun revokeAppPassword(name: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.revokeAppPassword") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(RevokeAppPasswordRequest(name = name))
+            }
+        }
+    }
+
+    suspend fun exportRepoCarBytes(): ByteArray {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/com.atproto.sync.getRepo") {
+                applyAuth(session)
+                parameter("did", session.did)
+            }
+        }
+    }
+
+    suspend fun getNotificationPreferences(): NotificationPreferencesBody {
+        val response: GetNotificationPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        return response.preferences
+    }
+
+    suspend fun updateNotificationPreferences(
+        request: PutNotificationPreferencesV2Request,
+    ): NotificationPreferencesBody {
+        val response: GetNotificationPreferencesResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.putPreferencesV2") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+        }
+        return response.preferences
     }
 
     suspend fun listNotifications(

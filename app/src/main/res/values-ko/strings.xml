@@ -288,4 +288,26 @@
     <string name="language_section_content_desc">게시물과 피드에서 선호하는 언어</string>
     <string name="composer_alt_required_error">게시하기 전에 첨부된 모든 이미지에 대체 텍스트를 입력하세요</string>
     <string name="login_app_password_option">앱 비밀번호로 로그인</string>
+    <string name="drawer_privacy_account">개인정보 보호 및 계정</string>
+    <string name="drawer_notification_settings">알림 설정</string>
+    <string name="privacy_section_dm">DM 수신 허용 범위</string>
+    <string name="privacy_dm_everyone">모든 사용자</string>
+    <string name="privacy_dm_following">내가 팔로우하는 사용자</string>
+    <string name="privacy_dm_none">허용 안 함</string>
+    <string name="privacy_section_app_passwords">앱 비밀번호</string>
+    <string name="privacy_app_passwords_oauth_note">OAuth로 로그인한 상태에서는 앱 비밀번호를 관리할 수 없습니다.</string>
+    <string name="privacy_app_password_name_label">앱 비밀번호 이름</string>
+    <string name="privacy_app_password_created_title">앱 비밀번호가 생성되었습니다</string>
+    <string name="action_copy_close">복사 후 닫기</string>
+    <string name="account_section_data">계정 데이터</string>
+    <string name="account_export_car">저장소 내보내기 (.car)</string>
+    <string name="account_export_done">저장소를 내보냈습니다</string>
+    <string name="notif_pref_likes">좋아요</string>
+    <string name="notif_pref_replies">답글</string>
+    <string name="notif_pref_reposts">재게시</string>
+    <string name="notif_pref_mentions">멘션</string>
+    <string name="notif_pref_quotes">인용</string>
+    <string name="notif_pref_follows">팔로우</string>
+    <string name="notif_pref_everyone">모든 사용자</string>
+    <string name="notif_pref_follows_only">팔로우하는 사용자</string>
 </resources>

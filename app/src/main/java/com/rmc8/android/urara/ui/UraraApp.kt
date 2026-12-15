@@ -35,9 +35,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -123,6 +125,8 @@ import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
 import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
 import com.rmc8.android.urara.ui.settings.ModerationScreen
+import com.rmc8.android.urara.ui.settings.NotificationSettingsScreen
+import com.rmc8.android.urara.ui.settings.PrivacyAndAccountScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
@@ -348,6 +352,12 @@ data object ModerationRoute
 
 @Serializable
 data object ContentAndMediaRoute
+
+@Serializable
+data object PrivacyAndAccountRoute
+
+@Serializable
+data object NotificationSettingsRoute
 
 @Serializable
 data object AdvancedSettingsRoute
@@ -649,6 +659,36 @@ fun UraraApp(
                                 onClick = {
                                     drawerScope.launch { drawerState.close() }
                                     navController.navigate(ContentAndMediaRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_notification_settings)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.NotificationsActive,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(NotificationSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_privacy_account)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Lock,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    navController.navigate(PrivacyAndAccountRoute)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
@@ -1048,6 +1088,17 @@ fun UraraApp(
                     }
                     composable<ContentAndMediaRoute> {
                         ContentAndMediaSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                        )
+                    }
+                    composable<NotificationSettingsRoute> {
+                        NotificationSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                        )
+                    }
+                    composable<PrivacyAndAccountRoute> {
+                        PrivacyAndAccountScreen(
+                            handle = currentProfile?.handle ?: currentUserHandle,
                             onBackClick = { navController.popBackStack() },
                         )
                     }

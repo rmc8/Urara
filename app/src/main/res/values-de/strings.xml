@@ -288,4 +288,26 @@
     <string name="language_section_content_desc">Bevorzugte Sprachen für Beiträge und Feeds</string>
     <string name="composer_alt_required_error">Bitte füge allen Bildern vor dem Posten einen Alt-Text hinzu</string>
     <string name="login_app_password_option">Mit App-Passwort anmelden</string>
+    <string name="drawer_privacy_account">Datenschutz &amp; Konto</string>
+    <string name="drawer_notification_settings">Benachrichtigungen</string>
+    <string name="privacy_section_dm">Wer dir Direktnachrichten senden darf</string>
+    <string name="privacy_dm_everyone">Alle</string>
+    <string name="privacy_dm_following">Personen, denen ich folge</string>
+    <string name="privacy_dm_none">Niemand</string>
+    <string name="privacy_section_app_passwords">App-Passwörter</string>
+    <string name="privacy_app_passwords_oauth_note">App-Passwörter können bei Anmeldung über OAuth nicht verwaltet werden.</string>
+    <string name="privacy_app_password_name_label">Name des App-Passworts</string>
+    <string name="privacy_app_password_created_title">App-Passwort erstellt</string>
+    <string name="action_copy_close">Kopieren &amp; schließen</string>
+    <string name="account_section_data">Kontodaten</string>
+    <string name="account_export_car">Repository exportieren (.car)</string>
+    <string name="account_export_done">Repository exportiert</string>
+    <string name="notif_pref_likes">Likes</string>
+    <string name="notif_pref_replies">Antworten</string>
+    <string name="notif_pref_reposts">Reposts</string>
+    <string name="notif_pref_mentions">Erwähnungen</string>
+    <string name="notif_pref_quotes">Zitate</string>
+    <string name="notif_pref_follows">Neue Follower</string>
+    <string name="notif_pref_everyone">Alle</string>
+    <string name="notif_pref_follows_only">Personen, denen du folgst</string>
 </resources>

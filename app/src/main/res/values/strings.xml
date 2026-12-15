@@ -291,4 +291,26 @@
     <string name="language_section_content_desc">Preferred languages for posts and feeds</string>
     <string name="composer_alt_required_error">Please add alt text to all attached images before posting</string>
     <string name="login_app_password_option">Sign in with App Password</string>
+    <string name="drawer_privacy_account">Privacy &amp; account</string>
+    <string name="drawer_notification_settings">Notification settings</string>
+    <string name="privacy_section_dm">Who can send you DMs</string>
+    <string name="privacy_dm_everyone">Everyone</string>
+    <string name="privacy_dm_following">Users I follow</string>
+    <string name="privacy_dm_none">No one</string>
+    <string name="privacy_section_app_passwords">App Passwords</string>
+    <string name="privacy_app_passwords_oauth_note">App Passwords cannot be managed while signed in with OAuth. Sign in with an App Password or manage them on the web.</string>
+    <string name="privacy_app_password_name_label">App Password name</string>
+    <string name="privacy_app_password_created_title">App Password created</string>
+    <string name="action_copy_close">Copy &amp; close</string>
+    <string name="account_section_data">Account Data</string>
+    <string name="account_export_car">Export repository (.car)</string>
+    <string name="account_export_done">Repository exported</string>
+    <string name="notif_pref_likes">Likes</string>
+    <string name="notif_pref_replies">Replies</string>
+    <string name="notif_pref_reposts">Reposts</string>
+    <string name="notif_pref_mentions">Mentions</string>
+    <string name="notif_pref_quotes">Quotes</string>
+    <string name="notif_pref_follows">Follows</string>
+    <string name="notif_pref_everyone">Everyone</string>
+    <string name="notif_pref_follows_only">People you follow</string>
 </resources>

@@ -288,4 +288,26 @@
     <string name="language_section_content_desc">Langues préférées pour les publications et les flux</string>
     <string name="composer_alt_required_error">Veuillez ajouter un texte alternatif à toutes les images avant de publier</string>
     <string name="login_app_password_option">Se connecter avec un mot de passe d\'application</string>
+    <string name="drawer_privacy_account">Confidentialité et compte</string>
+    <string name="drawer_notification_settings">Paramètres de notification</string>
+    <string name="privacy_section_dm">Qui peut vous envoyer des messages privés</string>
+    <string name="privacy_dm_everyone">Tout le monde</string>
+    <string name="privacy_dm_following">Personnes que je suis</string>
+    <string name="privacy_dm_none">Personne</string>
+    <string name="privacy_section_app_passwords">Mots de passe d\'application</string>
+    <string name="privacy_app_passwords_oauth_note">Les mots de passe d\'application ne peuvent pas être gérés lorsque vous êtes connecté avec OAuth.</string>
+    <string name="privacy_app_password_name_label">Nom du mot de passe</string>
+    <string name="privacy_app_password_created_title">Mot de passe d\'application créé</string>
+    <string name="action_copy_close">Copier et fermer</string>
+    <string name="account_section_data">Données du compte</string>
+    <string name="account_export_car">Exporter le dépôt (.car)</string>
+    <string name="account_export_done">Dépôt exporté</string>
+    <string name="notif_pref_likes">J\'aime</string>
+    <string name="notif_pref_replies">Réponses</string>
+    <string name="notif_pref_reposts">Republications</string>
+    <string name="notif_pref_mentions">Mentions</string>
+    <string name="notif_pref_quotes">Citations</string>
+    <string name="notif_pref_follows">Abonnements</string>
+    <string name="notif_pref_everyone">Tout le monde</string>
+    <string name="notif_pref_follows_only">Personnes que vous suivez</string>
 </resources>

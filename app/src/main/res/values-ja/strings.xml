@@ -288,4 +288,26 @@
     <string name="language_section_content_desc">タイムラインやフィードで優先する言語</string>
     <string name="composer_alt_required_error">投稿する前にすべての画像へAltテキストを入力してください</string>
     <string name="login_app_password_option">アプリパスワードでサインイン</string>
+    <string name="drawer_privacy_account">プライバシーとアカウント</string>
+    <string name="drawer_notification_settings">通知設定</string>
+    <string name="privacy_section_dm">DMの受信許可</string>
+    <string name="privacy_dm_everyone">全員</string>
+    <string name="privacy_dm_following">フォロー中のユーザーのみ</string>
+    <string name="privacy_dm_none">誰からも受け取らない</string>
+    <string name="privacy_section_app_passwords">アプリパスワード</string>
+    <string name="privacy_app_passwords_oauth_note">OAuthログイン中はアプリパスワードを管理できません。アプリパスワードでログインするかWebから管理してください。</string>
+    <string name="privacy_app_password_name_label">アプリパスワード名</string>
+    <string name="privacy_app_password_created_title">アプリパスワードを作成しました</string>
+    <string name="action_copy_close">コピーして閉じる</string>
+    <string name="account_section_data">アカウントデータ</string>
+    <string name="account_export_car">リポジトリをエクスポート (.car)</string>
+    <string name="account_export_done">リポジトリをエクスポートしました</string>
+    <string name="notif_pref_likes">いいね</string>
+    <string name="notif_pref_replies">返信</string>
+    <string name="notif_pref_reposts">リポスト</string>
+    <string name="notif_pref_mentions">メンション</string>
+    <string name="notif_pref_quotes">引用</string>
+    <string name="notif_pref_follows">フォロー</string>
+    <string name="notif_pref_everyone">全員</string>
+    <string name="notif_pref_follows_only">フォロー中のユーザー</string>
 </resources>
