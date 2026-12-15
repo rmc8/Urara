@@ -116,9 +116,9 @@ class AtProtoOAuthClient @Inject constructor(
             normalizedService
         }
 
-        val protectedResource = fetchProtectedResourceMetadata(discoveredPds)
-        val authServerUrl = protectedResource.authorizationServers.firstOrNull()?.let(::normalizeBaseUrl)
-            ?: throw AtProtoException("Authorization server not found for $discoveredPds")
+        val protectedResource = runCatching { fetchProtectedResourceMetadata(discoveredPds) }.getOrNull()
+        val authServerUrl = protectedResource?.authorizationServers?.firstOrNull()?.let(::normalizeBaseUrl)
+            ?: discoveredPds
         val serverMetadata = fetchAuthorizationServerMetadata(authServerUrl)
         val parEndpoint = serverMetadata.pushedAuthorizationRequestEndpoint
             ?: throw AtProtoException("Authorization server does not support PAR")
