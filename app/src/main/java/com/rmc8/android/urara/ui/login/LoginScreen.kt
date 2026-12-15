@@ -147,43 +147,6 @@ fun LoginScreen(
 
             var showAppPasswordOptions by remember { mutableStateOf(false) }
 
-            OutlinedTextField(
-                value = uiState.identifier,
-                onValueChange = viewModel::onIdentifierChange,
-                label = { Text(stringResource(R.string.login_identifier_label)) },
-                placeholder = { Text(stringResource(R.string.login_identifier_placeholder)) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.AlternateEmail, contentDescription = null)
-                },
-                singleLine = true,
-                enabled = !uiState.isLoading,
-                shape = fieldShape,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Done,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            val errorMessage = uiState.errorMessage
-            if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = errorMessage.asString(),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             Button(
                 onClick = {
                     viewModel.startOAuthLogin(
@@ -218,6 +181,23 @@ fun LoginScreen(
                         text = stringResource(R.string.login_oauth_button),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            val errorMessage = uiState.errorMessage
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = errorMessage.asString(),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -260,6 +240,25 @@ fun LoginScreen(
                         shape = fieldShape,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Next,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = uiState.identifier,
+                        onValueChange = viewModel::onIdentifierChange,
+                        label = { Text(stringResource(R.string.login_identifier_label)) },
+                        placeholder = { Text(stringResource(R.string.login_identifier_placeholder)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Outlined.AlternateEmail, contentDescription = null)
+                        },
+                        singleLine = true,
+                        enabled = !uiState.isLoading,
+                        shape = fieldShape,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next,
                         ),
                         modifier = Modifier.fillMaxWidth(),
