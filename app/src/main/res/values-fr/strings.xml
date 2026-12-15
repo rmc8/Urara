@@ -187,6 +187,15 @@
     <string name="profile_search_placeholder">Rechercher les publications de cet utilisateur</string>
     <string name="profile_search_hint">Entrez des mots-clés pour rechercher</string>
     <string name="starter_pack_follow_all">Tout suivre</string>
+    <string name="composer_add_thread_post">Ajouter au fil</string>
+    <string name="composer_thread_post_number">Message %1$d</string>
+    <string name="composer_thread_placeholder">Ajouter une autre publication…</string>
+    <string name="post_menu_hide">Masquer la publication</string>
+    <string name="post_menu_mute_thread">Couper le fil</string>
+    <string name="post_menu_unmute_thread">Réactiver le fil</string>
+    <string name="post_hidden_notice">Publication masquée</string>
+    <string name="thread_muted_notice">Fil mis en sourdine</string>
+    <string name="thread_unmuted_notice">Fil réactivé</string>
     <string name="profile_report">Signaler le compte</string>
     <string name="cd_more_options">Plus d\'options</string>
 

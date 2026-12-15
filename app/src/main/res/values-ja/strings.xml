@@ -149,6 +149,15 @@
     <string name="profile_search_placeholder">このユーザーの投稿を検索</string>
     <string name="profile_search_hint">キーワードを入力して投稿を検索できます</string>
     <string name="starter_pack_follow_all">全員をフォロー</string>
+    <string name="composer_add_thread_post">スレッドを追加</string>
+    <string name="composer_thread_post_number">%1$d件目</string>
+    <string name="composer_thread_placeholder">続けて投稿を入力…</string>
+    <string name="post_menu_hide">この投稿を非表示</string>
+    <string name="post_menu_mute_thread">スレッドをミュート</string>
+    <string name="post_menu_unmute_thread">スレッドのミュート解除</string>
+    <string name="post_hidden_notice">投稿を非表示にしました</string>
+    <string name="thread_muted_notice">スレッドをミュートしました</string>
+    <string name="thread_unmuted_notice">スレッドのミュートを解除しました</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>
     <string name="profile_follows_you">フォローされています</string>
