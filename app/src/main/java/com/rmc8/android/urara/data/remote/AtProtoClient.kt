@@ -3,18 +3,24 @@ package com.rmc8.android.urara.data.remote
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
+import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.LikeRecord
+import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ReplyRef
+import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
+import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
+import com.rmc8.android.urara.data.remote.model.UploadBlobResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -24,6 +30,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -32,6 +39,10 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
@@ -71,6 +82,15 @@ class AtProtoClient @Inject constructor(
         return decodeOrThrow(response)
     }
 
+    suspend fun getProfile(actor: String): AuthorProfile {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getProfile") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+            }
+        }
+    }
+
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getTimeline") {
@@ -98,12 +118,65 @@ class AtProtoClient @Inject constructor(
         }
     }
 
-    suspend fun createPost(text: String, reply: ReplyRef? = null): CreateRecordResponse {
+    suspend fun resolveHandle(handle: String): String? {
+        return runCatching {
+            val response: ResolveHandleResponse = executeAuthorized { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.identity.resolveHandle") {
+                    bearerAuth(session.accessJwt)
+                    parameter("handle", handle)
+                }
+            }
+            response.did
+        }.getOrNull()
+    }
+
+    suspend fun uploadBlob(bytes: ByteArray, mimeType: String): JsonObject {
+        val response: UploadBlobResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.uploadBlob") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.parse(mimeType))
+                setBody(bytes)
+            }
+        }
+        return response.blob
+    }
+
+    suspend fun fetchLinkPreview(url: String): LinkPreview? {
+        return runCatching {
+            val response = httpClient.get(url)
+            if (!response.status.isSuccess()) return@runCatching null
+            val html = response.bodyAsText().take(200_000)
+            LinkMetadataParser.parse(url, html)
+        }.getOrNull()
+    }
+
+    suspend fun downloadBytes(url: String, maxBytes: Int = 950_000): Pair<ByteArray, String>? {
+        return runCatching {
+            val response = httpClient.get(url)
+            if (!response.status.isSuccess()) return@runCatching null
+            val contentType = response.contentType()?.withoutParameters()?.toString() ?: return@runCatching null
+            if (!contentType.startsWith("image/")) return@runCatching null
+            val bytes = response.bodyAsBytes()
+            if (bytes.isEmpty() || bytes.size > maxBytes) return@runCatching null
+            bytes to contentType
+        }.getOrNull()
+    }
+
+    suspend fun createPost(
+        text: String,
+        facets: List<Facet> = emptyList(),
+        reply: ReplyRef? = null,
+        embed: JsonObject? = null,
+        langs: List<String> = emptyList(),
+    ): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             NewPostRecord(
                 text = text,
                 createdAt = Instant.now().toString(),
+                facets = facets.takeIf { it.isNotEmpty() },
                 reply = reply,
+                embed = embed,
+                langs = langs.takeIf { it.isNotEmpty() },
             ),
         ).jsonObject
 
@@ -115,6 +188,48 @@ class AtProtoClient @Inject constructor(
                     CreateRecordRequest(
                         repo = session.did,
                         collection = "app.bsky.feed.post",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun createThreadgate(
+        postUri: String,
+        restriction: ReplyRestriction,
+    ) {
+        if (restriction == ReplyRestriction.EVERYONE) return
+        val allowRules = buildJsonArray {
+            when (restriction) {
+                ReplyRestriction.FOLLOWING -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followingRule"))
+                })
+                ReplyRestriction.FOLLOWERS -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followerRule"))
+                })
+                ReplyRestriction.MENTIONED -> add(buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#mentionRule"))
+                })
+                ReplyRestriction.NOBODY, ReplyRestriction.EVERYONE -> Unit
+            }
+        }
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.feed.threadgate"))
+            put("post", JsonPrimitive(postUri))
+            put("allow", allowRules)
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        val rkey = postUri.substringAfterLast('/')
+        executeAuthorized<CreateRecordResponse> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.threadgate",
+                        rkey = rkey,
                         record = record,
                     ),
                 )

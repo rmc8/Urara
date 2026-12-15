@@ -114,6 +114,7 @@ data class ViewerState(
 data class CreateRecordRequest(
     val repo: String,
     val collection: String,
+    val rkey: String? = null,
     val record: JsonObject,
 )
 
@@ -161,5 +162,34 @@ data class NewPostRecord(
     @SerialName($$"$type") val type: String = "app.bsky.feed.post",
     val text: String,
     val createdAt: String,
+    val facets: List<Facet>? = null,
     val reply: ReplyRef? = null,
+    val embed: JsonObject? = null,
+    val langs: List<String>? = null,
+    val via: String = "Urara (Android)",
+)
+
+enum class ReplyRestriction {
+    EVERYONE,
+    FOLLOWING,
+    FOLLOWERS,
+    MENTIONED,
+    NOBODY,
+}
+
+@Serializable
+data class ResolveHandleResponse(
+    val did: String,
+)
+
+@Serializable
+data class UploadBlobResponse(
+    val blob: JsonObject,
+)
+
+data class LinkPreview(
+    val uri: String,
+    val title: String,
+    val description: String,
+    val thumbUrl: String? = null,
 )

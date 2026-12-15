@@ -1,0 +1,980 @@
+package com.rmc8.android.urara.ui.timeline
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.remote.model.ReplyRestriction
+import com.rmc8.android.urara.ui.components.UserAvatar
+import com.rmc8.android.urara.ui.util.CustomLinkSpan
+import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
+import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComposePostScreen(
+    onBackClick: () -> Unit,
+    viewModel: TimelineViewModel,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
+
+    var textValue by remember { mutableStateOf(TextFieldValue("")) }
+    var customLinks by remember { mutableStateOf<List<CustomLinkSpan>>(emptyList()) }
+    var attachedImages by remember { mutableStateOf<List<AttachedImageDraft>>(emptyList()) }
+    var linkCard by remember { mutableStateOf<LinkCardDraft?>(null) }
+    var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
+    var altEditIndex by remember { mutableStateOf<Int?>(null) }
+    var showLinkTextDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showReplyControlDialog by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedLang by remember {
+        mutableStateOf(
+            Locale.getDefault().language.takeIf { it in SUPPORTED_POST_LANGUAGES.map { l -> l.first } } ?: "en",
+        )
+    }
+    var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
+    val remaining = 300 - textValue.text.length
+    val accentColor = MaterialTheme.colorScheme.primary
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
+            linkCard = null
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val capturedUri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && capturedUri != null) {
+            attachedImages = (attachedImages + AttachedImageDraft(capturedUri)).take(4)
+            linkCard = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        val message = uiState.errorMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message.asString(context))
+            viewModel.clearError()
+        }
+    }
+
+    val detectedUrl = remember(textValue.text) { RichTextFacetBuilder.extractFirstUrl(textValue.text) }
+    LaunchedEffect(detectedUrl, attachedImages.isEmpty()) {
+        if (detectedUrl != null &&
+            attachedImages.isEmpty() &&
+            linkCard == null &&
+            dismissedDetectedUrl != detectedUrl
+        ) {
+            linkCard = LinkCardDraft(uri = detectedUrl, isLoading = true)
+            val preview = viewModel.fetchLinkPreview(detectedUrl)
+            linkCard = if (preview != null) {
+                LinkCardDraft(
+                    uri = preview.uri,
+                    title = preview.title,
+                    description = preview.description,
+                    thumbUrl = preview.thumbUrl,
+                    isLoading = false,
+                )
+            } else {
+                LinkCardDraft(uri = detectedUrl, isLoading = false)
+            }
+        }
+    }
+
+    val canSubmit = !uiState.isPosting && (
+        textValue.text.isNotBlank() ||
+            attachedImages.isNotEmpty() ||
+            linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true
+        )
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    navigationIcon = {
+                        TextButton(
+                            onClick = onBackClick,
+                            enabled = !uiState.isPosting,
+                        ) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = stringResource(R.string.composer_title),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    actions = {
+                        Button(
+                            onClick = {
+                                viewModel.createPost(
+                                    text = textValue.text,
+                                    customLinks = customLinks,
+                                    images = attachedImages,
+                                    linkCard = linkCard,
+                                    langs = listOf(selectedLang),
+                                    replyRestriction = replyRestriction,
+                                    context = context,
+                                    onSuccess = onBackClick,
+                                )
+                            },
+                            enabled = canSubmit,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            if (uiState.isPosting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            } else {
+                                Text(stringResource(R.string.composer_submit))
+                            }
+                        }
+                    },
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding(),
+                ) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AssistChip(
+                            onClick = { showReplyControlDialog = true },
+                            enabled = !uiState.isPosting,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(replyRestriction.labelResId()),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                        AssistChip(
+                            onClick = { showLanguageDialog = true },
+                            enabled = !uiState.isPosting,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = { Text(selectedLang.uppercase()) },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IconButton(
+                            onClick = {
+                                imagePickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                            enabled = !uiState.isPosting && attachedImages.size < 4,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Image,
+                                contentDescription = stringResource(R.string.cd_attach_image),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val uri = ImageAttachmentProcessor.createCameraCaptureUri(context)
+                                pendingCameraUri = uri
+                                cameraLauncher.launch(uri)
+                            },
+                            enabled = !uiState.isPosting && attachedImages.size < 4,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoCamera,
+                                contentDescription = stringResource(R.string.cd_take_photo),
+                            )
+                        }
+                        IconButton(
+                            onClick = { showLinkTextDialog = true },
+                            enabled = !uiState.isPosting,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AddLink,
+                                contentDescription = stringResource(R.string.cd_insert_link_text),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (linkCard == null) {
+                                    linkCard = LinkCardDraft(uri = detectedUrl ?: "https://")
+                                } else {
+                                    dismissedDetectedUrl = linkCard?.uri
+                                    linkCard = null
+                                }
+                            },
+                            enabled = !uiState.isPosting && attachedImages.isEmpty(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Link,
+                                contentDescription = stringResource(R.string.cd_attach_link),
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "$remaining",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (remaining <= 20) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        CircularProgressIndicator(
+                            progress = { (textValue.text.length / 300f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(22.dp),
+                            strokeWidth = 2.5.dp,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (remaining <= 20) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            val handle = uiState.currentUserHandle
+            if (!handle.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                ) {
+                    UserAvatar(
+                        avatarUrl = uiState.currentUserAvatarUrl,
+                        size = 36.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        val displayName = uiState.currentUserDisplayName ?: handle
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "@$handle",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            val linkHighlightTransformation = remember(customLinks, accentColor) {
+                VisualTransformation { annotated ->
+                    TransformedText(
+                        buildAnnotatedString {
+                            append(annotated.text)
+                            customLinks.forEach { span ->
+                                if (span.startChar in 0 until span.endChar && span.endChar <= annotated.text.length) {
+                                    addStyle(
+                                        SpanStyle(
+                                            color = accentColor,
+                                            textDecoration = TextDecoration.Underline,
+                                        ),
+                                        span.startChar,
+                                        span.endChar,
+                                    )
+                                }
+                            }
+                        },
+                        OffsetMapping.Identity,
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = textValue,
+                onValueChange = { updated ->
+                    if (updated.text.length <= 300) {
+                        val oldText = textValue.text
+                        if (updated.text != oldText) {
+                            customLinks = RichTextFacetBuilder.adjustCustomLinks(customLinks, oldText, updated.text)
+                        }
+                        textValue = updated
+                    }
+                },
+                placeholder = { Text(stringResource(R.string.composer_placeholder)) },
+                minLines = 6,
+                enabled = !uiState.isPosting,
+                visualTransformation = linkHighlightTransformation,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+            )
+
+            if (customLinks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                CustomLinkChipsRow(
+                    text = textValue.text,
+                    links = customLinks,
+                    enabled = !uiState.isPosting,
+                    onRemove = { index ->
+                        customLinks = customLinks.filterIndexed { i, _ -> i != index }
+                    },
+                )
+            }
+
+            if (attachedImages.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AttachedImagesStrip(
+                    images = attachedImages,
+                    enabled = !uiState.isPosting,
+                    onEditAlt = { index -> altEditIndex = index },
+                    onRemove = { index ->
+                        attachedImages = attachedImages.filterIndexed { i, _ -> i != index }
+                    },
+                )
+            }
+
+            val currentLink = linkCard
+            if (currentLink != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                LinkCardEditor(
+                    draft = currentLink,
+                    enabled = !uiState.isPosting,
+                    onChange = { linkCard = it },
+                    onFetchPreview = { url ->
+                        coroutineScope.launch {
+                            linkCard = currentLink.copy(isLoading = true)
+                            val preview = viewModel.fetchLinkPreview(url)
+                            linkCard = if (preview != null) {
+                                LinkCardDraft(
+                                    uri = preview.uri,
+                                    title = preview.title,
+                                    description = preview.description,
+                                    thumbUrl = preview.thumbUrl,
+                                    isLoading = false,
+                                )
+                            } else {
+                                currentLink.copy(isLoading = false)
+                            }
+                        }
+                    },
+                    onDismiss = {
+                        dismissedDetectedUrl = currentLink.uri
+                        linkCard = null
+                    },
+                )
+            }
+        }
+    }
+
+    if (showLinkTextDialog) {
+        val sel = textValue.selection
+        val selStart = minOf(sel.start, sel.end).coerceIn(0, textValue.text.length)
+        val selEnd = maxOf(sel.start, sel.end).coerceIn(selStart, textValue.text.length)
+        val selectedLabel = textValue.text.substring(selStart, selEnd)
+        LinkTextDialog(
+            initialLabel = selectedLabel,
+            onDismiss = { showLinkTextDialog = false },
+            onInsert = { label, url ->
+                val cleanLabel = label.trim()
+                val cleanUrl = url.trim()
+                if (cleanLabel.isNotEmpty() && (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://"))) {
+                    val before = textValue.text.substring(0, selStart)
+                    val after = textValue.text.substring(selEnd)
+                    val newText = before + cleanLabel + after
+                    if (newText.length <= 300) {
+                        val shifted = RichTextFacetBuilder.adjustCustomLinks(customLinks, textValue.text, newText)
+                            .filterNot { selStart < it.endChar && (selStart + cleanLabel.length) > it.startChar }
+                        customLinks = shifted + CustomLinkSpan(
+                            startChar = selStart,
+                            endChar = selStart + cleanLabel.length,
+                            uri = cleanUrl,
+                        )
+                        val newCursor = selStart + cleanLabel.length
+                        textValue = TextFieldValue(
+                            text = newText,
+                            selection = TextRange(newCursor),
+                        )
+                    }
+                }
+                showLinkTextDialog = false
+            },
+        )
+    }
+
+    if (showLanguageDialog) {
+        PostLanguageDialog(
+            selectedLang = selectedLang,
+            onDismiss = { showLanguageDialog = false },
+            onSelect = { lang ->
+                selectedLang = lang
+                showLanguageDialog = false
+            },
+        )
+    }
+
+    if (showReplyControlDialog) {
+        ReplyRestrictionDialog(
+            selected = replyRestriction,
+            onDismiss = { showReplyControlDialog = false },
+            onSelect = { restriction ->
+                replyRestriction = restriction
+                showReplyControlDialog = false
+            },
+        )
+    }
+
+    val targetAltIndex = altEditIndex
+    if (targetAltIndex != null && targetAltIndex in attachedImages.indices) {
+        AltTextDialog(
+            initialAlt = attachedImages[targetAltIndex].alt,
+            onDismiss = { altEditIndex = null },
+            onSave = { newAlt ->
+                attachedImages = attachedImages.mapIndexed { i, item ->
+                    if (i == targetAltIndex) item.copy(alt = newAlt) else item
+                }
+                altEditIndex = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun AttachedImagesStrip(
+    images: List<AttachedImageDraft>,
+    enabled: Boolean,
+    onEditAlt: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(images) { index, item ->
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+            ) {
+                AsyncImage(
+                    model = item.uri,
+                    contentDescription = item.alt.ifBlank { null },
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                IconButton(
+                    onClick = { onRemove(index) },
+                    enabled = enabled,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(24.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Surface(
+                    color = if (item.alt.isNotBlank()) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Black.copy(alpha = 0.65f)
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp)
+                        .clickable(enabled = enabled) { onEditAlt(index) },
+                ) {
+                    Text(
+                        text = if (item.alt.isNotBlank()) "ALT ✓" else "+ ALT",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkCardEditor(
+    draft: LinkCardDraft,
+    enabled: Boolean,
+    onChange: (LinkCardDraft) -> Unit,
+    onFetchPreview: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = if (draft.isLoading) {
+                        stringResource(R.string.composer_link_loading)
+                    } else {
+                        stringResource(R.string.cd_attach_link)
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    enabled = enabled,
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = draft.uri,
+                    onValueChange = { onChange(draft.copy(uri = it)) },
+                    label = { Text(stringResource(R.string.composer_link_url_label)) },
+                    singleLine = true,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = { onFetchPreview(draft.uri.trim()) },
+                    enabled = enabled && !draft.isLoading && draft.uri.trim().startsWith("http"),
+                ) {
+                    if (draft.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.composer_link_fetch),
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = draft.title,
+                onValueChange = { onChange(draft.copy(title = it)) },
+                label = { Text(stringResource(R.string.composer_link_title_label)) },
+                singleLine = true,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = draft.description,
+                onValueChange = { onChange(draft.copy(description = it)) },
+                label = { Text(stringResource(R.string.composer_link_description_label)) },
+                maxLines = 2,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AltTextDialog(
+    initialAlt: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var alt by remember(initialAlt) { mutableStateOf(initialAlt) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_alt_label)) },
+        text = {
+            OutlinedTextField(
+                value = alt,
+                onValueChange = { if (it.length <= 1000) alt = it },
+                placeholder = { Text(stringResource(R.string.composer_alt_placeholder)) },
+                minLines = 3,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(alt) }) {
+                Text(stringResource(R.string.composer_alt_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private val SUPPORTED_POST_LANGUAGES = listOf(
+    "ja" to "日本語 (ja)",
+    "en" to "English (en)",
+    "pt" to "Português (pt)",
+    "es" to "Español (es)",
+    "de" to "Deutsch (de)",
+    "fr" to "Français (fr)",
+    "ko" to "한국어 (ko)",
+)
+
+private fun ReplyRestriction.labelResId(): Int = when (this) {
+    ReplyRestriction.EVERYONE -> R.string.reply_control_everyone
+    ReplyRestriction.FOLLOWING -> R.string.reply_control_following
+    ReplyRestriction.FOLLOWERS -> R.string.reply_control_followers
+    ReplyRestriction.MENTIONED -> R.string.reply_control_mentioned
+    ReplyRestriction.NOBODY -> R.string.reply_control_nobody
+}
+
+@Composable
+private fun PostLanguageDialog(
+    selectedLang: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_lang_title)) },
+        text = {
+            Column {
+                SUPPORTED_POST_LANGUAGES.forEach { (code, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(code) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = code == selectedLang,
+                            onClick = { onSelect(code) },
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ReplyRestrictionDialog(
+    selected: ReplyRestriction,
+    onDismiss: () -> Unit,
+    onSelect: (ReplyRestriction) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_reply_control_title)) },
+        text = {
+            Column {
+                ReplyRestriction.entries.forEach { option ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(option) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = option == selected,
+                            onClick = { onSelect(option) },
+                        )
+                        Text(
+                            text = stringResource(option.labelResId()),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun CustomLinkChipsRow(
+    text: String,
+    links: List<CustomLinkSpan>,
+    enabled: Boolean,
+    onRemove: (Int) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(links) { index, span ->
+            val label = if (span.startChar in 0 until span.endChar && span.endChar <= text.length) {
+                text.substring(span.startChar, span.endChar)
+            } else {
+                ""
+            }
+            val host = span.uri.removePrefix("https://").removePrefix("http://").substringBefore("/")
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                ) {
+                    Text(
+                        text = "$label → $host",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        onClick = { onRemove(index) },
+                        enabled = enabled,
+                        modifier = Modifier.size(20.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.cd_close),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkTextDialog(
+    initialLabel: String,
+    onDismiss: () -> Unit,
+    onInsert: (String, String) -> Unit,
+) {
+    var label by remember(initialLabel) { mutableStateOf(initialLabel) }
+    var url by remember { mutableStateOf("https://") }
+    val trimmedUrl = url.trim()
+    val isValid = label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) && trimmedUrl.length > "https://".length
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_link_text_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.composer_link_text_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.composer_link_url_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onInsert(label, trimmedUrl) },
+                enabled = isValid,
+            ) {
+                Text(stringResource(R.string.composer_link_text_insert))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}

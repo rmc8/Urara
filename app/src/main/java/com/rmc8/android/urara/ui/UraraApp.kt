@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,7 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
+import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
+import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +55,9 @@ data object LoginRoute
 
 @Serializable
 data object TimelineRoute
+
+@Serializable
+data object ComposePostRoute
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
@@ -89,6 +95,19 @@ fun UraraApp(
                         onPostClick = { postUri ->
                             navController.navigate(PostThreadRoute(postUri))
                         },
+                        onComposeClick = {
+                            navController.navigate(ComposePostRoute)
+                        },
+                    )
+                }
+                composable<ComposePostRoute> { backStackEntry ->
+                    val parentEntry = remember(backStackEntry) {
+                        navController.getBackStackEntry(TimelineRoute)
+                    }
+                    val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
+                    ComposePostScreen(
+                        onBackClick = { navController.popBackStack() },
+                        viewModel = timelineViewModel,
                     )
                 }
                 composable<PostThreadRoute> {
