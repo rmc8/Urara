@@ -60,13 +60,13 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     footerPrivacy: 'Privacy Policy',
   },
   ja: {
-    metaTitle: 'Urara - シンプルで多機能な Android 向け Bluesky クライアント',
-    heroTitle1: 'Android 向け Bluesky クライアント',
+    metaTitle: 'Urara - シンプルで多機能なAndroid向けBlueskyクライアント',
+    heroTitle1: 'Android向けBlueskyクライアント',
     heroTitle2: '',
     heroDesc:
       '普段はシンプルに、必要なときだけ拡張機能を使えます。',
-    ctaGithub: 'GitHub リポジトリ',
-    ctaBlog: 'Blog を読む',
+    ctaGithub: 'GitHubリポジトリ',
+    ctaBlog: 'Blogを読む',
     navBlog: 'Blog',
     navPrivacy: 'プライバシー',
     cards: [
@@ -78,7 +78,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       {
         title: '自分好みにカスタマイズ',
         desc: '普段はシンプル、必要なときだけ拡張',
-        body: 'タイムラインの絞り込みバーや、数字を隠して落ち着いて読める「Zen モード」、画像一覧表示などを詳細設定から切り替えられます。',
+        body: 'タイムラインの絞り込みバーや、数字を隠して落ち着いて読める「Zenモード」、画像一覧表示などを詳細設定から切り替えられます。',
       },
       {
         title: '見たくない投稿をミュート',
