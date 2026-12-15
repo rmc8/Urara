@@ -6,6 +6,7 @@
     <string name="cd_close">Close</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
+    <string name="action_retry">Retry</string>
 
     <!-- Login -->
     <string name="login_subtitle">Sign in with your Bluesky App Password</string>

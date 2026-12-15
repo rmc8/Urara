@@ -8,10 +8,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,9 +39,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,6 +86,8 @@ fun PostItem(
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
+    showTopThreadLine: Boolean = false,
+    showBottomThreadLine: Boolean = false,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
 
@@ -89,7 +95,12 @@ fun PostItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onPostClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (showTopThreadLine) 0.dp else 12.dp,
+                bottom = if (showBottomThreadLine) 0.dp else 12.dp,
+            ),
     ) {
         if (!post.repostedBy.isNullOrBlank()) {
             Row(
@@ -114,23 +125,54 @@ fun PostItem(
         }
 
         val canOpenAuthor = onAuthorClick != null && post.authorDid.isNotBlank()
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(enabled = canOpenAuthor) {
-                        onAuthorClick?.invoke(post.authorDid)
-                    },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxHeight(),
             ) {
-                UserAvatar(
-                    avatarUrl = post.authorAvatarUrl,
-                    size = 42.dp,
-                )
+                if (showTopThreadLine) {
+                    VerticalDivider(
+                        modifier = Modifier.height(12.dp),
+                        thickness = 2.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(enabled = canOpenAuthor) {
+                            onAuthorClick?.invoke(post.authorDid)
+                        },
+                ) {
+                    UserAvatar(
+                        avatarUrl = post.authorAvatarUrl,
+                        size = 42.dp,
+                    )
+                }
+                if (showBottomThreadLine) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    VerticalDivider(
+                        modifier = Modifier.weight(1f),
+                        thickness = 2.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(
+                        top = if (showTopThreadLine) 12.dp else 0.dp,
+                        bottom = if (showBottomThreadLine) 12.dp else 0.dp,
+                    ),
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
@@ -697,4 +739,28 @@ fun DeletePostConfirmDialog(
             }
         },
     )
+}
+
+@Composable
+fun EmptyWithRetryState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onRetry) {
+            Text(stringResource(R.string.action_retry))
+        }
+    }
 }

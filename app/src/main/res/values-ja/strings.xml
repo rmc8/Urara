@@ -4,6 +4,7 @@
     <string name="cd_close">閉じる</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_delete">削除</string>
+    <string name="action_retry">再試行</string>
 
     <!-- Login -->
     <string name="login_subtitle">Bluesky のアプリパスワードでサインイン</string>

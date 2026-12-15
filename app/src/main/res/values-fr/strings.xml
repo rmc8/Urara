@@ -4,6 +4,7 @@
     <string name="cd_close">Fermer</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_delete">Supprimer</string>
+    <string name="action_retry">Réessayer</string>
 
     <!-- Login -->
     <string name="login_subtitle">Connectez-vous avec votre mot de passe d\'application Bluesky</string>

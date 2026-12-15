@@ -4,6 +4,7 @@
     <string name="cd_close">닫기</string>
     <string name="action_cancel">취소</string>
     <string name="action_delete">삭제</string>
+    <string name="action_retry">다시 시도</string>
 
     <!-- Login -->
     <string name="login_subtitle">Bluesky 앱 비밀번호로 로그인</string>
