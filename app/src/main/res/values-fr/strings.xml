@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s a interagi avec vous</string>
     <string name="notif_empty">Aucune notification pour le moment.</string>
     <string name="error_notifications_load">Impossible de charger les notifications.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Rechercher des publications ou comptes…</string>
+    <string name="search_tab_posts">Publications</string>
+    <string name="search_tab_users">Utilisateurs</string>
+    <string name="search_empty_prompt">Saisissez des mots-clés, @identifiant ou #hashtag</string>
+    <string name="search_no_results">Aucun résultat trouvé.</string>
+    <string name="error_search_load">Échec de la recherche.</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

@@ -61,6 +61,7 @@ fun PostThreadScreen(
     onBackClick: () -> Unit,
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit = {},
+    onTagClick: (String) -> Unit = {},
     viewModel: PostThreadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -153,6 +154,7 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
+                        onTagClick = onTagClick,
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == parent.authorDid,
                         onDeleteClick = { pendingDeleteUri = parent.uri },
                     )
@@ -174,6 +176,7 @@ fun PostThreadScreen(
                                 onImageClick = { images, index -> imageViewerState = images to index },
                                 onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                                 onAuthorClick = onAuthorClick,
+                                onTagClick = onTagClick,
                                 isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == focus.authorDid,
                                 onDeleteClick = { pendingDeleteUri = focus.uri },
                                 isFocused = true,
@@ -199,6 +202,7 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
+                        onTagClick = onTagClick,
                         isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == reply.authorDid,
                         onDeleteClick = { pendingDeleteUri = reply.uri },
                     )

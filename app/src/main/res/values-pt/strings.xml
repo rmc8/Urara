@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s interagiu com você</string>
     <string name="notif_empty">Nenhuma notificação ainda.</string>
     <string name="error_notifications_load">Falha ao carregar notificações.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Buscar publicações ou usuários…</string>
+    <string name="search_tab_posts">Publicações</string>
+    <string name="search_tab_users">Usuários</string>
+    <string name="search_empty_prompt">Digite palavras-chave, @handle ou #hashtag</string>
+    <string name="search_no_results">Nenhum resultado encontrado.</string>
+    <string name="error_search_load">Falha na busca.</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

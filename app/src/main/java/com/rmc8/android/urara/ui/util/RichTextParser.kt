@@ -18,6 +18,7 @@ fun buildRichText(
     facets: List<Facet>,
     accentColor: Color,
     onMentionClick: ((String) -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
 ): AnnotatedString {
     if (text.isEmpty() || facets.isEmpty()) return AnnotatedString(text)
 
@@ -71,6 +72,15 @@ fun buildRichText(
                     }
                 }
 
+                val tagName = facet.features.firstNotNullOfOrNull { feature ->
+                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                    if (type == "app.bsky.richtext.facet#tag") {
+                        feature["tag"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    }
+                }
+
                 when {
                     linkUri != null -> {
                         addLink(
@@ -88,6 +98,17 @@ fun buildRichText(
                                 tag = "mention:$mentionActor",
                                 styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
                                 linkInteractionListener = { onMentionClick(mentionActor) },
+                            ),
+                            start = startChar,
+                            end = endChar,
+                        )
+                    }
+                    tagName != null && onTagClick != null -> {
+                        addLink(
+                            clickable = LinkAnnotation.Clickable(
+                                tag = "tag:$tagName",
+                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                                linkInteractionListener = { onTagClick(tagName) },
                             ),
                             start = startChar,
                             end = endChar,

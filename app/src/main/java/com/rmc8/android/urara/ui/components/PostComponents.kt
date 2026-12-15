@@ -78,6 +78,7 @@ fun PostItem(
     modifier: Modifier = Modifier,
     onReplyClick: () -> Unit = onPostClick,
     onAuthorClick: ((String) -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
@@ -174,8 +175,14 @@ fun PostItem(
 
                 if (post.text.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    val annotatedText = remember(post.uri, post.text, accentColor, onAuthorClick) {
-                        buildRichText(post.text, post.facets, accentColor, onMentionClick = onAuthorClick)
+                    val annotatedText = remember(post.uri, post.text, accentColor, onAuthorClick, onTagClick) {
+                        buildRichText(
+                            text = post.text,
+                            facets = post.facets,
+                            accentColor = accentColor,
+                            onMentionClick = onAuthorClick,
+                            onTagClick = onTagClick,
+                        )
                     }
                     Text(
                         text = annotatedText,

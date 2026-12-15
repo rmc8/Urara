@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s からの通知</string>
     <string name="notif_empty">通知はまだありません</string>
     <string name="error_notifications_load">通知の取得に失敗しました</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">投稿やユーザーを検索…</string>
+    <string name="search_tab_posts">投稿</string>
+    <string name="search_tab_users">ユーザー</string>
+    <string name="search_empty_prompt">キーワード、@ハンドル、#タグで検索できます</string>
+    <string name="search_no_results">検索結果が見つかりませんでした</string>
+    <string name="error_search_load">検索に失敗しました</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>

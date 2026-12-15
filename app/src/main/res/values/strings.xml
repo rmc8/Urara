@@ -97,6 +97,14 @@
     <string name="notif_interacted">%1$s interacted with you</string>
     <string name="notif_empty">No notifications yet.</string>
     <string name="error_notifications_load">Failed to load notifications.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search posts or users…</string>
+    <string name="search_tab_posts">Posts</string>
+    <string name="search_tab_users">Users</string>
+    <string name="search_empty_prompt">Enter keywords, @handle, or #hashtag</string>
+    <string name="search_no_results">No results found.</string>
+    <string name="error_search_load">Search failed.</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

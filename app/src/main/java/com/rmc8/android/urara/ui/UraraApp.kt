@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +31,6 @@ import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -58,6 +55,7 @@ import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
 import com.rmc8.android.urara.ui.profile.ProfileScreen
+import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
@@ -108,6 +106,9 @@ data object MyProfileRoute
 
 @Serializable
 data class ProfileRoute(val actor: String)
+
+@Serializable
+data class TagSearchRoute(val query: String)
 
 @Serializable
 data object ComposePostRoute
@@ -265,13 +266,41 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
                             bottomBarPadding = bottomPadding,
                         )
                     }
                     composable<SearchRoute> {
-                        PlaceholderTabScreen(
-                            title = stringResource(R.string.nav_search),
+                        SearchScreen(
+                            showBackButton = false,
+                            onBackClick = {},
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
                             bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<TagSearchRoute> {
+                        SearchScreen(
+                            showBackButton = true,
+                            onBackClick = { navController.popBackStack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
                         )
                     }
                     composable<NotificationsRoute> {
@@ -296,6 +325,9 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -308,6 +340,9 @@ fun UraraApp(
                             },
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
                             },
                         )
                     }
@@ -330,51 +365,13 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlaceholderTabScreen(
-    title: String,
-    bottomBarPadding: PaddingValues,
-) {
-    Scaffold(
-        topBar = {
-            Column {
-                TopAppBar(
-                    expandedHeight = 48.dp,
-                    title = {
-                        Text(
-                            text = title,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                )
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-            }
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.tab_coming_soon),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

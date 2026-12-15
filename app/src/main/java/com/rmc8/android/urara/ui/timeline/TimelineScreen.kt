@@ -59,6 +59,7 @@ fun TimelineScreen(
     onPostClick: (String) -> Unit,
     onComposeClick: () -> Unit,
     onAuthorClick: (String) -> Unit = {},
+    onTagClick: (String) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
@@ -180,6 +181,7 @@ fun TimelineScreen(
                                 runCatching { uriHandler.openUri(uri) }
                             },
                             onAuthorClick = onAuthorClick,
+                            onTagClick = onTagClick,
                             isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
                             onDeleteClick = { pendingDeleteUri = post.uri },
                         )

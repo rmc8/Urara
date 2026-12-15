@@ -294,6 +294,18 @@ data class UpdateSeenRequest(
 )
 
 @Serializable
+data class SearchPostsResponse(
+    val posts: List<PostView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class SearchActorsResponse(
+    val actors: List<AuthorProfile> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
 data class ResolveHandleResponse(
     val did: String,
 )

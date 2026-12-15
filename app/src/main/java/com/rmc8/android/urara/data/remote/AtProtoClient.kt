@@ -23,6 +23,8 @@ import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
+import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
+import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
@@ -258,6 +260,40 @@ class AtProtoClient @Inject constructor(
                 bearerAuth(session.accessJwt)
                 contentType(ContentType.Application.Json)
                 setBody(UpdateSeenRequest(seenAt = seenAt))
+            }
+        }
+    }
+
+    suspend fun searchPosts(
+        query: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): SearchPostsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.searchPosts") {
+                bearerAuth(session.accessJwt)
+                parameter("q", query)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun searchActors(
+        query: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): SearchActorsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActors") {
+                bearerAuth(session.accessJwt)
+                parameter("q", query)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
             }
         }
     }

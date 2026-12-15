@@ -104,6 +104,7 @@ fun ProfileScreen(
     onBackClick: () -> Unit,
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
+    onTagClick: (String) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -178,6 +179,7 @@ fun ProfileScreen(
                                 onStatClick = viewModel::notifyComingSoon,
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
                                 onMentionClick = onAuthorClick,
+                                onTagClick = onTagClick,
                             )
                         }
                         item(key = "profile_tabs") {
@@ -283,6 +285,7 @@ fun ProfileScreen(
                                             },
                                             onExternalLinkClick = { url -> uriHandler.openUri(url) },
                                             onAuthorClick = onAuthorClick,
+                                            onTagClick = onTagClick,
                                             isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
                                             onDeleteClick = { pendingDeleteUri = post.uri },
                                         )
@@ -501,6 +504,7 @@ private fun ProfileHeader(
     onStatClick: () -> Unit,
     onLinkClick: (String) -> Unit,
     onMentionClick: (String) -> Unit,
+    onTagClick: (String) -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -687,7 +691,7 @@ private fun ProfileHeader(
                 val accentColor = MaterialTheme.colorScheme.primary
                 val annotatedBio = remember(bio, accentColor) {
                     val facets = RichTextFacetBuilder.buildSyncFacets(bio)
-                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick)
+                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick, onTagClick = onTagClick)
                 }
                 Text(
                     text = annotatedBio,

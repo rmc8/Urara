@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s 님의 알림</string>
     <string name="notif_empty">아직 알림이 없습니다.</string>
     <string name="error_notifications_load">알림을 불러오지 못했습니다.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">게시물 또는 사용자 검색…</string>
+    <string name="search_tab_posts">게시물</string>
+    <string name="search_tab_users">사용자</string>
+    <string name="search_empty_prompt">키워드, @핸들 또는 #해시태그를 입력하세요</string>
+    <string name="search_no_results">검색 결과가 없습니다.</string>
+    <string name="error_search_load">검색에 실패했습니다.</string>
     <string name="error_timeline_load">타임라인을 불러오지 못했습니다.</string>
     <string name="error_post_create">게시에 실패했습니다.</string>
     <string name="error_post_delete">게시물을 삭제하지 못했습니다.</string>

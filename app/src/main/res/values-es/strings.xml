@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s interactuó contigo</string>
     <string name="notif_empty">Aún no hay notificaciones.</string>
     <string name="error_notifications_load">No se pudieron cargar las notificaciones.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Buscar publicaciones o usuarios…</string>
+    <string name="search_tab_posts">Publicaciones</string>
+    <string name="search_tab_users">Usuarios</string>
+    <string name="search_empty_prompt">Introduce palabras clave, @usuario o #hashtag</string>
+    <string name="search_no_results">No se encontraron resultados.</string>
+    <string name="error_search_load">Error en la búsqueda.</string>
     <string name="error_timeline_load">No se pudo cargar la cronología.</string>
     <string name="error_post_create">No se pudo publicar.</string>
     <string name="error_post_delete">No se pudo eliminar la publicación.</string>

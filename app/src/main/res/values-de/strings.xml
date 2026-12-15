@@ -94,6 +94,14 @@
     <string name="notif_interacted">%1$s hat mit dir interagiert</string>
     <string name="notif_empty">Noch keine Mitteilungen.</string>
     <string name="error_notifications_load">Mitteilungen konnten nicht geladen werden.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Beiträge oder Nutzer suchen…</string>
+    <string name="search_tab_posts">Beiträge</string>
+    <string name="search_tab_users">Nutzer</string>
+    <string name="search_empty_prompt">Suchbegriffe, @Handle oder #Hashtag eingeben</string>
+    <string name="search_no_results">Keine Ergebnisse gefunden.</string>
+    <string name="error_search_load">Suche fehlgeschlagen.</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
