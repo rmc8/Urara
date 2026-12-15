@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRIVACY_COPY, type Locale } from '../i18n/translations';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const copy = PRIVACY_COPY[lang];
+---
+
+<BaseLayout title={`${copy.title} | Urara`} lang={lang}>
+  <main class="mx-auto max-w-3xl px-4 py-12 space-y-12">
+    <header class="space-y-3">
+      <h1 class="text-3xl font-semibold tracking-tight text-white">{copy.title}</h1>
+      <p class="text-sm text-slate-400">{copy.updated}</p>
+    </header>
+
+    <section class="border-t border-slate-800 pt-8 space-y-3 text-sm leading-relaxed">
+      <h2 class="text-base font-semibold text-white">{copy.s1Title}</h2>
+      <p class="text-slate-300">{copy.s1Body}</p>
+    </section>
+
+    <section class="border-t border-slate-800 pt-8 space-y-3 text-sm leading-relaxed">
+      <h2 class="text-base font-semibold text-white">{copy.s2Title}</h2>
+      <p class="text-slate-300">{copy.s2Body}</p>
+    </section>
+
+    <section class="border-t border-slate-800 pt-8 space-y-3 text-sm leading-relaxed">
+      <h2 class="text-base font-semibold text-white">{copy.s3Title}</h2>
+      <p class="text-slate-300">
+        {copy.s3BodyPrefix}<a href="https://github.com/rmc8/Urara/issues" class="underline underline-offset-4">GitHub Issues</a>
+      </p>
+    </section>
+  </main>
+</BaseLayout>

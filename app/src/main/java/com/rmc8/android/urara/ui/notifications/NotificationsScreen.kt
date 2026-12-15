@@ -111,6 +111,12 @@ fun NotificationsScreen(
         viewModel.loadInitial()
     }
 
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 1) {
+            viewModel.loadMentionsIfNeeded()
+        }
+    }
+
     val shouldLoadMore by remember {
         derivedStateOf {
             val activeState = if (selectedTab == 0) allListState else mentionsListState
@@ -120,9 +126,13 @@ fun NotificationsScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadMore) {
+    LaunchedEffect(shouldLoadMore, selectedTab) {
         if (shouldLoadMore) {
-            viewModel.loadMore()
+            if (selectedTab == 0) {
+                viewModel.loadMore()
+            } else {
+                viewModel.loadMoreMentions()
+            }
         }
     }
 
@@ -218,11 +228,33 @@ fun NotificationsScreen(
                         val itemsForPage = if (page == 0) {
                             uiState.groupedNotifications
                         } else {
-                            uiState.groupedNotifications.filter {
-                                it.reason in setOf("reply", "mention", "quote")
+                            uiState.mentions.map { n ->
+                                GroupedNotificationUiModel(
+                                    id = n.uri,
+                                    reason = n.reason,
+                                    actors = listOf(
+                                        NotificationActorUi(
+                                            did = n.authorDid,
+                                            displayName = n.authorDisplayName,
+                                            handle = n.authorHandle,
+                                            avatarUrl = n.authorAvatarUrl,
+                                        ),
+                                    ),
+                                    targetPostUri = n.targetPostUri,
+                                    previewText = n.previewText,
+                                    relativeTime = n.relativeTime,
+                                    isRead = n.isRead,
+                                )
                             }
                         }
-                        if (itemsForPage.isEmpty()) {
+                        if (page == 1 && uiState.isMentionsLoading && itemsForPage.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        } else if (itemsForPage.isEmpty()) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
@@ -260,7 +292,8 @@ fun NotificationsScreen(
                                     )
                                 }
 
-                                if (uiState.isLoadingMore) {
+                                val isPageLoadingMore = if (page == 0) uiState.isLoadingMore else uiState.isMentionsLoadingMore
+                                if (isPageLoadingMore) {
                                     item(key = "notif_loading_more_$page") {
                                         Box(
                                             modifier = Modifier

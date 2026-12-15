@@ -1,0 +1,19 @@
+---
+import PrivacyPage from '../../components/PrivacyPage.astro';
+import { SUPPORTED_LOCALES, type Locale } from '../../i18n/translations';
+
+export function getStaticPaths() {
+  return SUPPORTED_LOCALES.filter((l) => l !== 'en').map((lang) => ({
+    params: { lang },
+    props: { lang },
+  }));
+}
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<PrivacyPage lang={lang} />

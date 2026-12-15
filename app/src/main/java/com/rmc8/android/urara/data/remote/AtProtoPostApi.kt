@@ -408,4 +408,43 @@ internal class AtProtoPostApi(private val t: AtProtoTransport) {
     suspend fun unrepost(repostUri: String) {
         t.deleteRecord(collection = "app.bsky.feed.repost", recordUri = repostUri)
     }
+
+    suspend fun toggleStandardSiteReaction(
+        subjectUri: String,
+        isPublication: Boolean,
+        currentReactionUri: String?,
+    ): String? {
+        val collection = if (isPublication) {
+            "site.standard.graph.subscription"
+        } else {
+            "site.standard.graph.recommend"
+        }
+        if (currentReactionUri != null) {
+            t.deleteRecord(collection = collection, recordUri = currentReactionUri)
+            return null
+        }
+        val subjectKey = if (isPublication) "publication" else "document"
+        val createdAt = Instant.now().toString()
+        val response: CreateRecordResponse = t.executeAuthorized { session ->
+            t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                applyAuth(t, session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("repo", kotlinx.serialization.json.JsonPrimitive(session.did))
+                        put("collection", kotlinx.serialization.json.JsonPrimitive(collection))
+                        put(
+                            "record",
+                            buildJsonObject {
+                                put("\$type", kotlinx.serialization.json.JsonPrimitive(collection))
+                                put(subjectKey, kotlinx.serialization.json.JsonPrimitive(subjectUri))
+                                put("createdAt", kotlinx.serialization.json.JsonPrimitive(createdAt))
+                            },
+                        )
+                    },
+                )
+            }
+        }
+        return response.uri
+    }
 }

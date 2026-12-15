@@ -6,6 +6,9 @@ import androidx.compose.animation.fadeOut
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +44,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -107,6 +111,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.ImageLayoutMode
@@ -289,7 +294,11 @@ private fun GridImageItem(
 fun ExternalLinkCard(
     link: ExternalLinkUiModel,
     onClick: () -> Unit,
+    onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
 ) {
+    val embedPlayer = remember(link.uri) { extractExternalEmbedPlayer(link.uri) }
+    var isPlayingEmbed by remember(link.uri) { mutableStateOf(false) }
+
     OutlinedCard(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
@@ -300,15 +309,59 @@ fun ExternalLinkCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
-            if (!link.thumbUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = link.thumbUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+            if (embedPlayer != null && isPlayingEmbed) {
+                AndroidView(
+                    factory = { context ->
+                        WebView(context).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.mediaPlaybackRequiresUserGesture = false
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            loadUrl(embedPlayer.embedUrl)
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1.91f),
+                        .aspectRatio(embedPlayer.aspectRatio),
                 )
+            } else if (!link.thumbUrl.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1.91f)
+                        .let { mod ->
+                            if (embedPlayer != null) {
+                                mod.clickable { isPlayingEmbed = true }
+                            } else {
+                                mod
+                            }
+                        },
+                ) {
+                    AsyncImage(
+                        model = link.thumbUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (embedPlayer != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.72f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
+                }
             }
             Column(modifier = Modifier.padding(12.dp)) {
                 if (link.standardSiteKind != null) {
@@ -380,14 +433,63 @@ fun ExternalLinkCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (link.standardSiteKind == StandardSiteKind.DOCUMENT) {
+                if (link.standardSiteKind != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "${stringResource(R.string.standard_site_read)} ↗",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (link.standardSiteKind == StandardSiteKind.DOCUMENT) {
+                            Text(
+                                text = "${stringResource(R.string.standard_site_read)} ↗",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.width(1.dp))
+                        }
+                        if (link.standardSiteSubjectUri != null && onStandardSiteReact != null) {
+                            val reacted = link.standardSiteLikeUri != null
+                            Surface(
+                                onClick = { onStandardSiteReact(link) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (reacted) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = if (reacted) "✓" else "+",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (reacted) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                    if (link.standardSiteLikeCount > 0) {
+                                        Text(
+                                            text = link.standardSiteLikeCount.toString(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (reacted) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

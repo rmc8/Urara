@@ -236,10 +236,17 @@ class AtProtoClient @Inject constructor(
         reason: String? = null,
     ) = postApi.createAccountReport(did, reasonType, reason)
 
+    suspend fun toggleStandardSiteReaction(
+        subjectUri: String,
+        isPublication: Boolean,
+        currentReactionUri: String?,
+    ): String? = postApi.toggleStandardSiteReaction(subjectUri, isPublication, currentReactionUri)
+
     suspend fun listNotifications(
         cursor: String? = null,
         limit: Int = 30,
-    ): NotificationsResponse = notificationApi.listNotifications(cursor, limit)
+        reasons: List<String> = emptyList(),
+    ): NotificationsResponse = notificationApi.listNotifications(cursor, limit, reasons)
 
     suspend fun getUnreadNotificationCount(): Int = notificationApi.getUnreadNotificationCount()
     suspend fun updateNotificationsSeen(seenAt: String = Instant.now().toString()) =
