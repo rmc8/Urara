@@ -24,15 +24,21 @@ enum class ThemeMode {
 enum class AccentColorOption {
     DYNAMIC,
     BLUE,
+    INDIGO,
+    TEAL,
     EMERALD,
-    VIOLET,
+    YELLOW,
+    ORANGE,
+    RED,
+    PINK,
     ROSE,
-    AMBER,
+    VIOLET,
 }
 
 data class ThemeSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: AccentColorOption = AccentColorOption.DYNAMIC,
+    val lightAccentColor: AccentColorOption = AccentColorOption.DYNAMIC,
+    val darkAccentColor: AccentColorOption = AccentColorOption.DYNAMIC,
     val fontScale: Float = 1.0f,
 ) {
     companion object {
@@ -44,7 +50,8 @@ data class ThemeSettings(
 interface ThemePreferencesStore {
     val settingsFlow: Flow<ThemeSettings>
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setAccentColor(accentColor: AccentColorOption)
+    suspend fun setLightAccentColor(accentColor: AccentColorOption)
+    suspend fun setDarkAccentColor(accentColor: AccentColorOption)
     suspend fun setFontScale(scale: Float)
 }
 
@@ -55,7 +62,9 @@ class DataStoreThemePreferencesStore @Inject constructor(
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val LIGHT_ACCENT_COLOR = stringPreferencesKey("light_accent_color")
+        val DARK_ACCENT_COLOR = stringPreferencesKey("dark_accent_color")
+        val LEGACY_ACCENT_COLOR = stringPreferencesKey("accent_color")
         val FONT_SCALE = floatPreferencesKey("font_scale")
     }
 
@@ -63,14 +72,21 @@ class DataStoreThemePreferencesStore @Inject constructor(
         val mode = prefs[Keys.THEME_MODE]?.let { raw ->
             runCatching { ThemeMode.valueOf(raw) }.getOrNull()
         } ?: ThemeMode.SYSTEM
-        val accent = prefs[Keys.ACCENT_COLOR]?.let { raw ->
+        val legacyAccent = prefs[Keys.LEGACY_ACCENT_COLOR]?.let { raw ->
             runCatching { AccentColorOption.valueOf(raw) }.getOrNull()
-        } ?: AccentColorOption.DYNAMIC
+        }
+        val lightAccent = prefs[Keys.LIGHT_ACCENT_COLOR]?.let { raw ->
+            runCatching { AccentColorOption.valueOf(raw) }.getOrNull()
+        } ?: legacyAccent ?: AccentColorOption.DYNAMIC
+        val darkAccent = prefs[Keys.DARK_ACCENT_COLOR]?.let { raw ->
+            runCatching { AccentColorOption.valueOf(raw) }.getOrNull()
+        } ?: legacyAccent ?: AccentColorOption.DYNAMIC
         val scale = (prefs[Keys.FONT_SCALE] ?: 1.0f)
             .coerceIn(ThemeSettings.MIN_FONT_SCALE, ThemeSettings.MAX_FONT_SCALE)
         ThemeSettings(
             themeMode = mode,
-            accentColor = accent,
+            lightAccentColor = lightAccent,
+            darkAccentColor = darkAccent,
             fontScale = scale,
         )
     }
@@ -81,9 +97,15 @@ class DataStoreThemePreferencesStore @Inject constructor(
         }
     }
 
-    override suspend fun setAccentColor(accentColor: AccentColorOption) {
+    override suspend fun setLightAccentColor(accentColor: AccentColorOption) {
         context.themeDataStore.edit { prefs ->
-            prefs[Keys.ACCENT_COLOR] = accentColor.name
+            prefs[Keys.LIGHT_ACCENT_COLOR] = accentColor.name
+        }
+    }
+
+    override suspend fun setDarkAccentColor(accentColor: AccentColorOption) {
+        context.themeDataStore.edit { prefs ->
+            prefs[Keys.DARK_ACCENT_COLOR] = accentColor.name
         }
     }
 

@@ -80,6 +80,8 @@
     <string name="theme_mode_dark">Dunkel</string>
     <string name="theme_accent_title">Akzentfarbe</string>
     <string name="theme_accent_dynamic">Dynamisch</string>
+    <string name="theme_accent_light">Hell-Modus</string>
+    <string name="theme_accent_dark">Dunkel-Modus</string>
     <string name="theme_font_size_title">Schriftgröße</string>
     <string name="theme_font_size_reset">Zurücksetzen (100%)</string>
     <string name="theme_preview_title">Vorschau</string>

@@ -196,9 +196,15 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun setAccentColor(option: AccentColorOption) {
+    fun setLightAccentColor(option: AccentColorOption) {
         viewModelScope.launch {
-            themePreferencesStore.setAccentColor(option)
+            themePreferencesStore.setLightAccentColor(option)
+        }
+    }
+
+    fun setDarkAccentColor(option: AccentColorOption) {
+        viewModelScope.launch {
+            themePreferencesStore.setDarkAccentColor(option)
         }
     }
 
@@ -775,7 +781,8 @@ fun UraraApp(
                             currentHandle = currentProfile?.handle ?: currentUserHandle,
                             onBackClick = { navController.popBackStack() },
                             onSelectThemeMode = appViewModel::setThemeMode,
-                            onSelectAccentColor = appViewModel::setAccentColor,
+                            onSelectLightAccentColor = appViewModel::setLightAccentColor,
+                            onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
                             onFontScaleChange = appViewModel::setFontScale,
                         )
                     }

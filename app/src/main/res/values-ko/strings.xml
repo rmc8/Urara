@@ -80,6 +80,8 @@
     <string name="theme_mode_dark">다크</string>
     <string name="theme_accent_title">강조 색상</string>
     <string name="theme_accent_dynamic">동적 색상</string>
+    <string name="theme_accent_light">라이트 모드</string>
+    <string name="theme_accent_dark">다크 모드</string>
     <string name="theme_font_size_title">글꼴 크기</string>
     <string name="theme_font_size_reset">초기화 (100%)</string>
     <string name="theme_preview_title">미리보기</string>

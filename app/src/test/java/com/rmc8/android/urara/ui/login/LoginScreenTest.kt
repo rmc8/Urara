@@ -38,7 +38,12 @@ class LoginScreenTest {
         viewModel.onAppPasswordChange("")
 
         composeRule.setContent {
-            UraraTheme(themeSettings = ThemeSettings(accentColor = AccentColorOption.BLUE)) {
+            UraraTheme(
+                themeSettings = ThemeSettings(
+                    lightAccentColor = AccentColorOption.BLUE,
+                    darkAccentColor = AccentColorOption.BLUE,
+                ),
+            ) {
                 LoginScreen(viewModel = viewModel)
             }
         }

@@ -80,6 +80,8 @@
     <string name="theme_mode_dark">ダーク</string>
     <string name="theme_accent_title">アクセントカラー</string>
     <string name="theme_accent_dynamic">システム連動</string>
+    <string name="theme_accent_light">ライト用</string>
+    <string name="theme_accent_dark">ダーク用</string>
     <string name="theme_font_size_title">フォントサイズ</string>
     <string name="theme_font_size_reset">リセット (100%)</string>
     <string name="theme_preview_title">プレビュー</string>

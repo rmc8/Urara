@@ -83,6 +83,8 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="theme_accent_title">Accent color</string>
     <string name="theme_accent_dynamic">Dynamic</string>
+    <string name="theme_accent_light">Light mode</string>
+    <string name="theme_accent_dark">Dark mode</string>
     <string name="theme_font_size_title">Font size</string>
     <string name="theme_font_size_reset">Reset (100%)</string>
     <string name="theme_preview_title">Preview</string>

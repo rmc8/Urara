@@ -42,6 +42,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +59,7 @@ import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.ui.components.UserAvatar
+import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.theme.accentPreviewColor
 import kotlin.math.roundToInt
 
@@ -66,13 +72,18 @@ fun ThemeSettingsScreen(
     currentHandle: String?,
     onBackClick: () -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
-    onSelectAccentColor: (AccentColorOption) -> Unit,
+    onSelectLightAccentColor: (AccentColorOption) -> Unit,
+    onSelectDarkAccentColor: (AccentColorOption) -> Unit,
     onFontScaleChange: (Float) -> Unit,
 ) {
-    val isDark = when (themeSettings.themeMode) {
+    val isCurrentDark = when (themeSettings.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
+    }
+    var editingDarkAccent by remember { mutableStateOf(isCurrentDark) }
+    LaunchedEffect(isCurrentDark) {
+        editingDarkAccent = isCurrentDark
     }
 
     Scaffold(
@@ -111,59 +122,68 @@ fun ThemeSettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            // Live preview card
+            // Live preview card (reflects selected light/dark accent target)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.theme_preview_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedCard(
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                    colors = CardDefaults.outlinedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                UraraTheme(
+                    themeSettings = themeSettings.copy(
+                        themeMode = if (editingDarkAccent) ThemeMode.DARK else ThemeMode.LIGHT,
+                        fontScale = 1.0f,
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    applySystemBars = false,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    OutlinedCard(
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        UserAvatar(
-                            avatarUrl = currentAvatarUrl,
-                            size = 40.dp,
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            UserAvatar(
+                                avatarUrl = currentAvatarUrl,
+                                size = 40.dp,
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = currentDisplayName?.takeIf { it.isNotBlank() } ?: "Urara",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = "@${currentHandle?.takeIf { it.isNotBlank() } ?: "urara.bsky.social"}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 Text(
-                                    text = currentDisplayName?.takeIf { it.isNotBlank() } ?: "Urara",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    text = stringResource(R.string.theme_preview_sample),
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Text(
-                                    text = "@${currentHandle?.takeIf { it.isNotBlank() } ?: "urara.bsky.social"}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = "#Urara  https://bsky.app",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            Text(
-                                text = stringResource(R.string.theme_preview_sample),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            Text(
-                                text = "#Urara  https://bsky.app",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
                         }
                     }
                 }
@@ -199,20 +219,43 @@ fun ThemeSettingsScreen(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
 
-            // Accent Color
+            // Accent Color per Theme (Light vs Dark)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = stringResource(R.string.theme_accent_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
+
+                val targets = listOf(
+                    false to R.string.theme_accent_light,
+                    true to R.string.theme_accent_dark,
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    targets.forEachIndexed { index, (darkTarget, labelRes) ->
+                        SegmentedButton(
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = targets.size),
+                            selected = editingDarkAccent == darkTarget,
+                            onClick = { editingDarkAccent = darkTarget },
+                        ) {
+                            Text(stringResource(labelRes), maxLines = 1)
+                        }
+                    }
+                }
+
+                val selectedAccent = if (editingDarkAccent) {
+                    themeSettings.darkAccentColor
+                } else {
+                    themeSettings.lightAccentColor
+                }
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AccentColorOption.entries.forEach { option ->
-                        val selected = themeSettings.accentColor == option
-                        val swatchColor = accentPreviewColor(option, isDark)
+                        val selected = selectedAccent == option
+                        val swatchColor = accentPreviewColor(option, editingDarkAccent)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -232,14 +275,20 @@ fun ThemeSettingsScreen(
                                         },
                                         shape = CircleShape,
                                     )
-                                    .clickable { onSelectAccentColor(option) },
+                                    .clickable {
+                                        if (editingDarkAccent) {
+                                            onSelectDarkAccentColor(option)
+                                        } else {
+                                            onSelectLightAccentColor(option)
+                                        }
+                                    },
                             ) {
                                 if (selected) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
                                         tint = if (swatchColor != null) {
-                                            if (isDark) Color.Black else Color.White
+                                            if (editingDarkAccent) Color(0xFF111418) else Color.White
                                         } else {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         },

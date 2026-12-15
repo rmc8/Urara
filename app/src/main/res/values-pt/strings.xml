@@ -80,6 +80,8 @@
     <string name="theme_mode_dark">Escuro</string>
     <string name="theme_accent_title">Cor de destaque</string>
     <string name="theme_accent_dynamic">Dinâmica</string>
+    <string name="theme_accent_light">Modo claro</string>
+    <string name="theme_accent_dark">Modo escuro</string>
     <string name="theme_font_size_title">Tamanho da fonte</string>
     <string name="theme_font_size_reset">Redefinir (100%)</string>
     <string name="theme_preview_title">Prévia</string>

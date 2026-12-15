@@ -55,14 +55,34 @@ private data class AccentPalette(
 
 private val ACCENT_PALETTES = mapOf(
     AccentColorOption.BLUE to AccentPalette(
-        lightPrimary = Color(0xFF00629E),
+        lightPrimary = Color(0xFF005FA3),
         lightOnPrimary = Color.White,
-        lightContainer = Color(0xFFCFE5FF),
-        lightOnContainer = Color(0xFF001D34),
-        darkPrimary = Color(0xFF99CBFF),
-        darkOnPrimary = Color(0xFF003355),
-        darkContainer = Color(0xFF004A78),
-        darkOnContainer = Color(0xFFCFE5FF),
+        lightContainer = Color(0xFFD1E4FF),
+        lightOnContainer = Color(0xFF001D36),
+        darkPrimary = Color(0xFF9ECAFF),
+        darkOnPrimary = Color(0xFF003258),
+        darkContainer = Color(0xFF00497D),
+        darkOnContainer = Color(0xFFD1E4FF),
+    ),
+    AccentColorOption.INDIGO to AccentPalette(
+        lightPrimary = Color(0xFF3949AB),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFDEE1FF),
+        lightOnContainer = Color(0xFF0A1557),
+        darkPrimary = Color(0xFFBAC3FF),
+        darkOnPrimary = Color(0xFF1B2878),
+        darkContainer = Color(0xFF2B3990),
+        darkOnContainer = Color(0xFFDEE1FF),
+    ),
+    AccentColorOption.TEAL to AccentPalette(
+        lightPrimary = Color(0xFF006970),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFF9DF0F8),
+        lightOnContainer = Color(0xFF002022),
+        darkPrimary = Color(0xFF7AD3DB),
+        darkOnPrimary = Color(0xFF00363A),
+        darkContainer = Color(0xFF004F54),
+        darkOnContainer = Color(0xFF9DF0F8),
     ),
     AccentColorOption.EMERALD to AccentPalette(
         lightPrimary = Color(0xFF006B54),
@@ -74,15 +94,45 @@ private val ACCENT_PALETTES = mapOf(
         darkContainer = Color(0xFF00513F),
         darkOnContainer = Color(0xFF8FF8D5),
     ),
-    AccentColorOption.VIOLET to AccentPalette(
-        lightPrimary = Color(0xFF6750A4),
+    AccentColorOption.YELLOW to AccentPalette(
+        lightPrimary = Color(0xFF785900),
         lightOnPrimary = Color.White,
-        lightContainer = Color(0xFFEADDFF),
-        lightOnContainer = Color(0xFF21005D),
-        darkPrimary = Color(0xFFD0BCFF),
-        darkOnPrimary = Color(0xFF381E72),
-        darkContainer = Color(0xFF4F378B),
-        darkOnContainer = Color(0xFFEADDFF),
+        lightContainer = Color(0xFFFFDF98),
+        lightOnContainer = Color(0xFF251A00),
+        darkPrimary = Color(0xFFF3C043),
+        darkOnPrimary = Color(0xFF3F2D00),
+        darkContainer = Color(0xFF5B4300),
+        darkOnContainer = Color(0xFFFFDF98),
+    ),
+    AccentColorOption.ORANGE to AccentPalette(
+        lightPrimary = Color(0xFFB34400),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFFFDBCB),
+        lightOnContainer = Color(0xFF391100),
+        darkPrimary = Color(0xFFFFB690),
+        darkOnPrimary = Color(0xFF5E2100),
+        darkContainer = Color(0xFF883200),
+        darkOnContainer = Color(0xFFFFDBCB),
+    ),
+    AccentColorOption.RED to AccentPalette(
+        lightPrimary = Color(0xFFB3261E),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFF9DEDC),
+        lightOnContainer = Color(0xFF410E0B),
+        darkPrimary = Color(0xFFF2B8B5),
+        darkOnPrimary = Color(0xFF601410),
+        darkContainer = Color(0xFF8C1D18),
+        darkOnContainer = Color(0xFFF9DEDC),
+    ),
+    AccentColorOption.PINK to AccentPalette(
+        lightPrimary = Color(0xFFB0226A),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFFFD8E7),
+        lightOnContainer = Color(0xFF3E0021),
+        darkPrimary = Color(0xFFFFAFD2),
+        darkOnPrimary = Color(0xFF630037),
+        darkContainer = Color(0xFF8D0050),
+        darkOnContainer = Color(0xFFFFD8E7),
     ),
     AccentColorOption.ROSE to AccentPalette(
         lightPrimary = Color(0xFF9C4058),
@@ -94,15 +144,15 @@ private val ACCENT_PALETTES = mapOf(
         darkContainer = Color(0xFF7E2941),
         darkOnContainer = Color(0xFFFFD9DF),
     ),
-    AccentColorOption.AMBER to AccentPalette(
-        lightPrimary = Color(0xFF8A5000),
+    AccentColorOption.VIOLET to AccentPalette(
+        lightPrimary = Color(0xFF6750A4),
         lightOnPrimary = Color.White,
-        lightContainer = Color(0xFFFFDCBE),
-        lightOnContainer = Color(0xFF2C1600),
-        darkPrimary = Color(0xFFFFB870),
-        darkOnPrimary = Color(0xFF4A2800),
-        darkContainer = Color(0xFF693C00),
-        darkOnContainer = Color(0xFFFFDCBE),
+        lightContainer = Color(0xFFEADDFF),
+        lightOnContainer = Color(0xFF21005D),
+        darkPrimary = Color(0xFFD0BCFF),
+        darkOnPrimary = Color(0xFF381E72),
+        darkContainer = Color(0xFF4F378B),
+        darkOnContainer = Color(0xFFEADDFF),
     ),
 )
 
@@ -114,6 +164,7 @@ fun accentPreviewColor(option: AccentColorOption, isDark: Boolean): Color? {
 @Composable
 fun UraraTheme(
     themeSettings: ThemeSettings = ThemeSettings(),
+    applySystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeSettings.themeMode) {
@@ -122,8 +173,14 @@ fun UraraTheme(
         ThemeMode.DARK -> true
     }
 
+    val activeAccent = if (darkTheme) {
+        themeSettings.darkAccentColor
+    } else {
+        themeSettings.lightAccentColor
+    }
+
     val baseScheme: ColorScheme = when {
-        themeSettings.accentColor == AccentColorOption.DYNAMIC &&
+        activeAccent == AccentColorOption.DYNAMIC &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -132,7 +189,7 @@ fun UraraTheme(
         else -> LightColors
     }
 
-    val palette = ACCENT_PALETTES[themeSettings.accentColor]
+    val palette = ACCENT_PALETTES[activeAccent]
     val colorScheme = if (palette != null) {
         if (darkTheme) {
             baseScheme.copy(
@@ -164,7 +221,7 @@ fun UraraTheme(
     )
 
     val view = LocalView.current
-    if (!view.isInEditMode) {
+    if (applySystemBars && !view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             val controller = WindowCompat.getInsetsController(window, view)
