@@ -512,30 +512,32 @@ class AtProtoClient @Inject constructor(
         val pinned = mutableListOf<String>()
         val saved = mutableListOf<String>()
 
-        response.preferences.forEach { pref ->
-            val type = pref["\$type"]?.jsonPrimitive?.contentOrNull
-            when (type) {
-                "app.bsky.actor.defs#savedFeedsPrefV2" -> {
-                    val items = pref["items"]?.jsonArray.orEmpty()
-                    items.forEach { element ->
-                        val obj = element.jsonObject
-                        val itemType = obj["type"]?.jsonPrimitive?.contentOrNull
-                        val value = obj["value"]?.jsonPrimitive?.contentOrNull
-                        val isPinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
-                        if (itemType == "feed" && !value.isNullOrBlank()) {
-                            if (isPinned) pinned += value else saved += value
-                        }
-                    }
+        val v2Pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+        }
+        if (v2Pref != null) {
+            val items = v2Pref["items"]?.jsonArray.orEmpty()
+            items.forEach { element ->
+                val obj = element.jsonObject
+                val itemType = obj["type"]?.jsonPrimitive?.contentOrNull
+                val value = obj["value"]?.jsonPrimitive?.contentOrNull
+                val isPinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
+                if (itemType == "feed" && !value.isNullOrBlank()) {
+                    if (isPinned) pinned += value else saved += value
                 }
-                "app.bsky.actor.defs#savedFeedsPref" -> {
-                    pref["pinned"]?.jsonArray.orEmpty().forEach { element ->
-                        val uri = element.jsonPrimitive.contentOrNull
-                        if (!uri.isNullOrBlank()) pinned += uri
-                    }
-                    pref["saved"]?.jsonArray.orEmpty().forEach { element ->
-                        val uri = element.jsonPrimitive.contentOrNull
-                        if (!uri.isNullOrBlank()) saved += uri
-                    }
+            }
+        } else {
+            val v1Pref = response.preferences.firstOrNull {
+                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
+            }
+            if (v1Pref != null) {
+                v1Pref["pinned"]?.jsonArray.orEmpty().forEach { element ->
+                    val uri = element.jsonPrimitive.contentOrNull
+                    if (!uri.isNullOrBlank()) pinned += uri
+                }
+                v1Pref["saved"]?.jsonArray.orEmpty().forEach { element ->
+                    val uri = element.jsonPrimitive.contentOrNull
+                    if (!uri.isNullOrBlank()) saved += uri
                 }
             }
         }
