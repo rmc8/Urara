@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/starwind/card';
+import { Button } from '@/components/starwind/button';
+import { Badge } from '@/components/starwind/badge';
+import { HOME_COPY, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from '../i18n/translations';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const copy = HOME_COPY[lang];
+---
+
+<BaseLayout title={copy.metaTitle}>
+  {lang === 'en' && (
+    <script is:inline>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('lang') === 'en') {
+          sessionStorage.setItem('urara_lang', 'en');
+          return;
+        }
+        if (sessionStorage.getItem('urara_lang') === 'en') return;
+        var nav = (navigator.language || '').toLowerCase().split('-')[0];
+        var supported = ['ja', 'de', 'es', 'fr', 'ko', 'pt'];
+        if (supported.indexOf(nav) !== -1) {
+          window.location.replace('/' + nav + '/');
+        }
+      })();
+    </script>
+  )}
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-12">
+    <nav class="flex flex-wrap items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-2 font-semibold">
+        <span>Urara</span>
+        <Badge variant="secondary">Beta</Badge>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-muted-foreground">
+        <a href="/blog/" class="hover:text-foreground">{copy.navBlog}</a>
+        <a href="/privacy/" class="hover:text-foreground">{copy.navPrivacy}</a>
+        <span class="text-border">|</span>
+        {SUPPORTED_LOCALES.map((l) => (
+          <a
+            href={l === 'en' ? '/?lang=en' : `/${l}/`}
+            class={l === lang ? 'text-foreground font-semibold' : 'hover:text-foreground'}
+          >
+            {LOCALE_LABELS[l]}
+          </a>
+        ))}
+      </div>
+    </nav>
+
+    <section class="space-y-4 py-6">
+      <Badge variant="outline">Material 3 • AT Protocol • GPLv3</Badge>
+      <h1 class="text-4xl font-bold tracking-tight">
+        {copy.heroTitle1}<br />{copy.heroTitle2}
+      </h1>
+      <p class="max-w-2xl text-muted-foreground leading-relaxed">
+        {copy.heroDesc}
+      </p>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <Button href="https://github.com/rmc8/Urara">{copy.ctaGithub}</Button>
+        <Button variant="outline" href="/blog/">{copy.ctaBlog}</Button>
+      </div>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-2">
+      {copy.cards.map((card) => (
+        <Card>
+          <CardHeader>
+            <CardTitle>{card.title}</CardTitle>
+            <CardDescription>{card.desc}</CardDescription>
+          </CardHeader>
+          <CardContent class="text-sm text-muted-foreground">
+            {card.body}
+          </CardContent>
+        </Card>
+      ))}
+    </section>
+
+    <footer class="border-t pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground">
+      <span>© 2026 Urara Project (GPLv3)</span>
+      <div class="flex gap-4">
+        <a href="/privacy/" class="hover:underline">{copy.footerPrivacy}</a>
+        <a href="https://github.com/rmc8/Urara" class="hover:underline">GitHub</a>
+        <a href="https://buymeacoffee.com/rmc8" class="hover:underline">Buy Me a Coffee</a>
+      </div>
+    </footer>
+  </main>
+</BaseLayout>
