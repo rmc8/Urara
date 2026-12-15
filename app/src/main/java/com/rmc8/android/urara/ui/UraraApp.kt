@@ -1051,115 +1051,45 @@ fun UraraApp(
                 }
             }
             }
-            val expiredSession = activeSession?.takeIf { it.isSessionExpired }
-            if (expiredSession != null && currentDest?.hasRoute<AddAccountRoute>() != true) {
-                AlertDialog(
-                    onDismissRequest = {},
-                    title = { Text(stringResource(R.string.account_reauth_title)) },
-                    text = {
-                        Text(
-                            text = "@${expiredSession.handle}\n${stringResource(R.string.account_session_expired)}",
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                navController.navigate(
-                                    AddAccountRoute(
-                                        prefillHandle = expiredSession.handle,
-                                        prefillServiceUrl = expiredSession.serviceUrl,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Text(stringResource(R.string.account_reauth_title))
-                        }
-                    },
-                    dismissButton = {
-                        Row {
-                            if (savedAccounts.any { !it.isSessionExpired && it.did != expiredSession.did }) {
-                                TextButton(onClick = { showAccountSwitcher = true }) {
-                                    Text(stringResource(R.string.drawer_switch_account))
-                                }
-                            }
-                            TextButton(onClick = { appViewModel.logout() }) {
-                                Text(stringResource(R.string.cd_sign_out))
-                            }
-                        }
-                    },
-                )
-            }
-            if (showAccountSwitcher) {
-                AccountSwitcherBottomSheet(
-                    accounts = savedAccounts,
-                    activeDid = currentUserDid,
-                    onSelectAccount = { did ->
-                        showAccountSwitcher = false
-                        appViewModel.switchAccount(did)
-                    },
-                    onReauthAccount = { account ->
-                        showAccountSwitcher = false
-                        navController.navigate(
+            UraraGlobalDialogs(
+                expiredSession = activeSession?.takeIf { it.isSessionExpired },
+                isOnAddAccountRoute = currentDest?.hasRoute<AddAccountRoute>() == true,
+                savedAccounts = savedAccounts,
+                currentUserDid = currentUserDid,
+                showAccountSwitcher = showAccountSwitcher,
+                showSignOutConfirm = showSignOutConfirm,
+                pendingReportPost = pendingReportPost,
+                onNavigateToAddAccount = { handle, serviceUrl ->
+                    navController.navigate(
+                        if (handle != null || serviceUrl != null) {
                             AddAccountRoute(
-                                prefillHandle = account.handle,
-                                prefillServiceUrl = account.serviceUrl,
-                            ),
-                        )
-                    },
-                    onRemoveAccount = { did ->
-                        appViewModel.removeAccount(did)
-                    },
-                    onAddAccount = {
-                        showAccountSwitcher = false
-                        navController.navigate(AddAccountRoute())
-                    },
-                    onDismiss = { showAccountSwitcher = false },
-                )
-            }
-            if (showSignOutConfirm) {
-                AlertDialog(
-                    onDismissRequest = { showSignOutConfirm = false },
-                    title = { Text(stringResource(R.string.sign_out_confirm_title)) },
-                    text = { Text(stringResource(R.string.sign_out_confirm_message)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                showSignOutConfirm = false
-                                appViewModel.logout()
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.cd_sign_out),
-                                color = MaterialTheme.colorScheme.error,
+                                prefillHandle = handle.orEmpty(),
+                                prefillServiceUrl = serviceUrl.orEmpty(),
+                            )
+                        } else {
+                            AddAccountRoute()
+                        },
+                    )
+                },
+                onShowAccountSwitcher = { showAccountSwitcher = it },
+                onSelectAccount = { did -> appViewModel.switchAccount(did) },
+                onRemoveAccount = { did -> appViewModel.removeAccount(did) },
+                onLogout = { appViewModel.logout() },
+                onDismissSignOutConfirm = { showSignOutConfirm = false },
+                onDismissReport = { pendingReportPost = null },
+                onSubmitReport = { target, reasonType, note ->
+                    pendingReportPost = null
+                    appViewModel.reportPost(target, reasonType, note) { ok ->
+                        drawerScope.launch {
+                            appSnackbarHostState.showSnackbar(
+                                resources.getString(
+                                    if (ok) R.string.report_submitted else R.string.error_network,
+                                ),
                             )
                         }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showSignOutConfirm = false }) {
-                            Text(stringResource(R.string.action_cancel))
-                        }
-                    },
-                )
-            }
-            val reportPostTarget = pendingReportPost
-            if (reportPostTarget != null) {
-                ReportReasonDialog(
-                    title = stringResource(R.string.post_menu_report),
-                    onDismiss = { pendingReportPost = null },
-                    onSubmit = { reasonType, note ->
-                        pendingReportPost = null
-                        appViewModel.reportPost(reportPostTarget, reasonType, note) { ok ->
-                            drawerScope.launch {
-                                appSnackbarHostState.showSnackbar(
-                                    resources.getString(
-                                        if (ok) R.string.report_submitted else R.string.error_network,
-                                    ),
-                                )
-                            }
-                        }
-                    },
-                )
-            }
+                    }
+                },
+            )
             }
         }
     }
