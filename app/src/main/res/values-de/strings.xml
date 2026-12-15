@@ -64,6 +64,13 @@
     <string name="drawer_language">Sprache</string>
     <string name="drawer_moderation">Moderation</string>
     <string name="drawer_advanced_settings">Erweiterte Einstellungen</string>
+    <string name="quote_repost">Reposten</string>
+    <string name="quote_unrepost">Repost rückgängig</string>
+    <string name="quote_post">Beitrag zitieren</string>
+    <string name="embed_post_not_found">Beitrag nicht gefunden oder gelöscht.</string>
+    <string name="embed_post_blocked">Beitrag von einem blockierten Konto.</string>
+    <string name="embed_post_detached">Vom Autor entfernt.</string>
+    <string name="composer_quoting">Zitiert</string>
     <string name="tab_coming_soon">Kommt in einem zukünftigen Update</string>
     <string name="profile_follow">Folgen</string>
     <string name="profile_following">Gefolgt</string>

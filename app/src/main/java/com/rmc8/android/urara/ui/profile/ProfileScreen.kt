@@ -89,9 +89,11 @@ import com.rmc8.android.urara.data.remote.model.ListView
 import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
+import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
+import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
@@ -105,6 +107,7 @@ fun ProfileScreen(
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
     onTagClick: (String) -> Unit = {},
+    onQuoteClick: (PostUiModel) -> Unit = {},
     onEditProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -115,6 +118,7 @@ fun ProfileScreen(
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
+    var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
 
@@ -298,6 +302,10 @@ fun ProfileScreen(
                                             onImageClick = { images, index ->
                                                 imageViewerState = images to index
                                             },
+                                            onVideoClick = { playlistUrl ->
+                                                videoViewerUrl = playlistUrl
+                                            },
+                                            onQuoteClick = { onQuoteClick(post) },
                                             onExternalLinkClick = { url -> uriHandler.openUri(url) },
                                             onAuthorClick = onAuthorClick,
                                             onTagClick = onTagClick,
@@ -472,6 +480,14 @@ fun ProfileScreen(
             images = viewer.first,
             initialIndex = viewer.second,
             onDismiss = { imageViewerState = null },
+        )
+    }
+
+    val videoUrl = videoViewerUrl
+    if (videoUrl != null) {
+        FullscreenVideoDialog(
+            playlistUrl = videoUrl,
+            onDismiss = { videoViewerUrl = null },
         )
     }
 

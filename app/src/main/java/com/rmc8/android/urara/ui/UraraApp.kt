@@ -93,6 +93,7 @@ import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
+import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import com.rmc8.android.urara.ui.util.CountFormatter
@@ -559,12 +560,18 @@ fun UraraApp(
                     navController = navController,
                     startDestination = TimelineRoute,
                 ) {
-                    composable<TimelineRoute> {
+                    composable<TimelineRoute> { backStack ->
+                        val timelineViewModel: TimelineViewModel = hiltViewModel(backStack)
                         TimelineScreen(
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
                             onComposeClick = {
+                                timelineViewModel.setQuoteTarget(null)
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
                             onAuthorClick = { actor ->
@@ -583,9 +590,14 @@ fun UraraApp(
                             },
                             currentAvatarUrl = currentProfile?.avatar,
                             bottomBarPadding = bottomPadding,
+                            viewModel = timelineViewModel,
                         )
                     }
                     composable<SearchRoute> {
+                        val timelineEntry = remember(navController) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         SearchScreen(
                             showBackButton = false,
                             onBackClick = {},
@@ -598,10 +610,18 @@ fun UraraApp(
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
                             },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
+                            },
                             bottomBarPadding = bottomPadding,
                         )
                     }
                     composable<TagSearchRoute> {
+                        val timelineEntry = remember(navController) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         SearchScreen(
                             showBackButton = true,
                             onBackClick = { navController.popBackStack() },
@@ -613,6 +633,10 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
                             },
                         )
                     }
@@ -630,6 +654,10 @@ fun UraraApp(
                     }
                     composable<MyProfileRoute> { backStackEntry ->
                         val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
+                        val timelineEntry = remember(backStackEntry) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         val profileUpdated by backStackEntry.savedStateHandle
                             .getStateFlow("profile_updated", false)
                             .collectAsStateWithLifecycle()
@@ -650,6 +678,10 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
                             },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
@@ -659,6 +691,10 @@ fun UraraApp(
                     }
                     composable<ProfileRoute> { backStackEntry ->
                         val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
+                        val timelineEntry = remember(backStackEntry) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         val profileUpdated by backStackEntry.savedStateHandle
                             .getStateFlow("profile_updated", false)
                             .collectAsStateWithLifecycle()
@@ -679,6 +715,10 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
                             },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
@@ -717,7 +757,11 @@ fun UraraApp(
                             viewModel = timelineViewModel,
                         )
                     }
-                    composable<PostThreadRoute> {
+                    composable<PostThreadRoute> { backStack ->
+                        val timelineEntry = remember(backStack) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         PostThreadScreen(
                             onBackClick = { navController.popBackStack() },
                             onPostClick = { postUri ->
@@ -728,6 +772,10 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
                             },
                         )
                     }
