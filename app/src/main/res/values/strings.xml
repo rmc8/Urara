@@ -428,4 +428,5 @@
     <string name="moderation_mode_regex">Regex</string>
     <string name="timeline_filter_empty">No posts match the active filters.</string>
     <string name="timeline_filter_clear">Clear filters</string>
+    <string name="settings_show_timeline_quick_filter_bar">Show timeline quick filter bar</string>
 </resources>

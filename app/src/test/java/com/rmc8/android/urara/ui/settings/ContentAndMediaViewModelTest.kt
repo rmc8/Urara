@@ -60,6 +60,10 @@ private class FakeAppPreferencesStore : AppPreferencesStore {
         state.value = state.value.copy(primaryPostLanguage = languageCode)
     }
 
+    override suspend fun setShowTimelineQuickFilterBar(enabled: Boolean) {
+        state.value = state.value.copy(showTimelineQuickFilterBar = enabled)
+    }
+
     override suspend fun setContentLanguages(languageCodes: Set<String>) {
         state.value = state.value.copy(contentLanguages = languageCodes)
     }

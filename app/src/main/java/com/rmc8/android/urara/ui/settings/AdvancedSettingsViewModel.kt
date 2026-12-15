@@ -4,7 +4,11 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.SingletonImageLoader
+import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.TimelineCacheStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +22,18 @@ import javax.inject.Inject
 @HiltViewModel
 class AdvancedSettingsViewModel @Inject constructor(
     private val timelineCacheStore: TimelineCacheStore,
+    private val appPreferencesStore: AppPreferencesStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    val localSettings: StateFlow<LocalAppSettings> = appPreferencesStore.settingsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocalAppSettings())
+
+    fun setShowTimelineQuickFilterBar(enabled: Boolean) {
+        viewModelScope.launch {
+            appPreferencesStore.setShowTimelineQuickFilterBar(enabled)
+        }
+    }
 
     private val _isClearingCache = MutableStateFlow(false)
     val isClearingCache: StateFlow<Boolean> = _isClearingCache.asStateFlow()

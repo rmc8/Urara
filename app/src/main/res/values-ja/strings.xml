@@ -425,4 +425,5 @@
     <string name="moderation_mode_regex">正規表現</string>
     <string name="timeline_filter_empty">フィルターに一致する投稿がありません。</string>
     <string name="timeline_filter_clear">フィルターを解除</string>
+    <string name="settings_show_timeline_quick_filter_bar">タイムラインのクイックフィルターバーを表示</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.timeline
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,7 @@ fun TimelineScreen(
     onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    showQuickFilterBar: Boolean = false,
     onMenuClick: () -> Unit = {},
     onOwnProfileClick: () -> Unit = {},
     currentAvatarUrl: String? = null,
@@ -212,11 +214,13 @@ fun TimelineScreen(
                         }
                     }
                 }
-                TimelineQuickFilterBar(
-                    activeFilters = uiState.activeFilters,
-                    onToggleFilter = viewModel::toggleQuickFilter,
-                    onClearFilters = viewModel::clearQuickFilters,
-                )
+                AnimatedVisibility(visible = showQuickFilterBar || uiState.activeFilters.isNotEmpty()) {
+                    TimelineQuickFilterBar(
+                        activeFilters = uiState.activeFilters,
+                        onToggleFilter = viewModel::toggleQuickFilter,
+                        onClearFilters = viewModel::clearQuickFilters,
+                    )
+                }
                 HorizontalDivider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
@@ -339,11 +343,13 @@ fun TimelineScreen(
                                 onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
                                 onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
                             )
-                            TimelineQuickFilterBar(
-                    activeFilters = uiState.activeFilters,
-                    onToggleFilter = viewModel::toggleQuickFilter,
-                    onClearFilters = viewModel::clearQuickFilters,
-                )
+                            AnimatedVisibility(visible = showQuickFilterBar || uiState.activeFilters.isNotEmpty()) {
+                    TimelineQuickFilterBar(
+                        activeFilters = uiState.activeFilters,
+                        onToggleFilter = viewModel::toggleQuickFilter,
+                        onClearFilters = viewModel::clearQuickFilters,
+                    )
+                }
                 HorizontalDivider(
                                 thickness = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,

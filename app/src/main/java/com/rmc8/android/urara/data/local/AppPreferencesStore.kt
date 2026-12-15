@@ -30,6 +30,7 @@ enum class ImageLayoutMode(val storageValue: String) {
 data class LocalAppSettings(
     val autoplayVideos: Boolean = true,
     val requireAltText: Boolean = false,
+    val showTimelineQuickFilterBar: Boolean = false,
     val reduceMotion: Boolean = false,
     val hideReactionCounts: Boolean = false,
     val enableExternalMediaEmbeds: Boolean = true,
@@ -42,6 +43,7 @@ interface AppPreferencesStore {
     val settingsFlow: Flow<LocalAppSettings>
     suspend fun setAutoplayVideos(enabled: Boolean)
     suspend fun setRequireAltText(enabled: Boolean)
+    suspend fun setShowTimelineQuickFilterBar(enabled: Boolean)
     suspend fun setReduceMotion(enabled: Boolean)
     suspend fun setHideReactionCounts(enabled: Boolean)
     suspend fun setEnableExternalMediaEmbeds(enabled: Boolean)
@@ -58,6 +60,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
     private object Keys {
         val AUTOPLAY_VIDEOS = booleanPreferencesKey("autoplay_videos")
         val REQUIRE_ALT_TEXT = booleanPreferencesKey("require_alt_text")
+        val SHOW_TIMELINE_QUICK_FILTER_BAR = booleanPreferencesKey("show_timeline_quick_filter_bar")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val HIDE_REACTION_COUNTS = booleanPreferencesKey("hide_reaction_counts")
         val ENABLE_EXTERNAL_MEDIA_EMBEDS = booleanPreferencesKey("enable_external_media_embeds")
@@ -70,6 +73,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
         LocalAppSettings(
             autoplayVideos = prefs[Keys.AUTOPLAY_VIDEOS] ?: true,
             requireAltText = prefs[Keys.REQUIRE_ALT_TEXT] ?: false,
+            showTimelineQuickFilterBar = prefs[Keys.SHOW_TIMELINE_QUICK_FILTER_BAR] ?: false,
             reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
             hideReactionCounts = prefs[Keys.HIDE_REACTION_COUNTS] ?: false,
             enableExternalMediaEmbeds = prefs[Keys.ENABLE_EXTERNAL_MEDIA_EMBEDS] ?: true,
@@ -86,6 +90,10 @@ class DataStoreAppPreferencesStore @Inject constructor(
 
     override suspend fun setRequireAltText(enabled: Boolean) {
         context.appDataStore.edit { it[Keys.REQUIRE_ALT_TEXT] = enabled }
+    }
+
+    override suspend fun setShowTimelineQuickFilterBar(enabled: Boolean) {
+        context.appDataStore.edit { it[Keys.SHOW_TIMELINE_QUICK_FILTER_BAR] = enabled }
     }
 
     override suspend fun setReduceMotion(enabled: Boolean) {

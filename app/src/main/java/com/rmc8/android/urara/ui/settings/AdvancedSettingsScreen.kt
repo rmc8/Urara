@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -69,6 +70,7 @@ fun AdvancedSettingsScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val isClearingCache by viewModel.isClearingCache.collectAsStateWithLifecycle()
+    val localSettings by viewModel.localSettings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val openUrl: (String) -> Unit = { url ->
@@ -218,6 +220,24 @@ fun AdvancedSettingsScreen(
                 subtitle = "https://github.com/rmc8/Urara",
                 onClick = { openUrl("https://github.com/rmc8/Urara") },
             )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_show_timeline_quick_filter_bar),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
+                Switch(
+                    checked = localSettings.showTimelineQuickFilterBar,
+                    onCheckedChange = { viewModel.setShowTimelineQuickFilterBar(it) },
+                )
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
             OutlinedButton(
                 onClick = {
                     viewModel.clearCache {

@@ -425,4 +425,5 @@
     <string name="moderation_mode_regex">Regex</string>
     <string name="timeline_filter_empty">Nenhuma postagem corresponde aos filtros.</string>
     <string name="timeline_filter_clear">Limpar filtros</string>
+    <string name="settings_show_timeline_quick_filter_bar">Mostrar barra de filtros rápidos</string>
 </resources>

@@ -425,4 +425,5 @@
     <string name="moderation_mode_regex">Regex</string>
     <string name="timeline_filter_empty">Aucune publication ne correspond.</string>
     <string name="timeline_filter_clear">Effacer les filtres</string>
+    <string name="settings_show_timeline_quick_filter_bar">Afficher la barre de filtres rapides</string>
 </resources>

@@ -511,6 +511,7 @@ fun UraraApp(
                     composable<TimelineRoute> { backStack ->
                         val timelineViewModel: TimelineViewModel = hiltViewModel(backStack)
                         TimelineScreen(
+                            showQuickFilterBar = localAppSettings.showTimelineQuickFilterBar,
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },

@@ -425,4 +425,5 @@
     <string name="moderation_mode_regex">정규식</string>
     <string name="timeline_filter_empty">필터와 일치하는 게시물이 없습니다.</string>
     <string name="timeline_filter_clear">필터 해제</string>
+    <string name="settings_show_timeline_quick_filter_bar">타임라인 빠른 필터 바 표시</string>
 </resources>

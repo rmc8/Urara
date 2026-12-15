@@ -425,4 +425,5 @@
     <string name="moderation_mode_regex">Regex</string>
     <string name="timeline_filter_empty">Keine Beiträge für aktive Filter.</string>
     <string name="timeline_filter_clear">Filter zurücksetzen</string>
+    <string name="settings_show_timeline_quick_filter_bar">Schnellfilterleiste in der Timeline anzeigen</string>
 </resources>
