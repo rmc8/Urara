@@ -19,6 +19,29 @@ object RichTextFacetBuilder {
 
     private val trailingUrlPunctuation = setOf('.', ',', ')', ']', '!', '?', ';', ':', '。', '、', '」', '』', '】')
 
+    fun buildSyncFacets(text: String): List<Facet> {
+        if (text.isBlank()) return emptyList()
+        val byteOffsets = buildUtf8ByteOffsets(text)
+        val candidates = mutableListOf<FacetCandidate>()
+        appendUrlCandidates(text, candidates)
+        for (match in mentionRegex.findAll(text)) {
+            val handle = match.groupValues[1]
+            val start = match.range.first
+            val end = match.range.last + 1
+            if (candidates.any { start < it.endChar && end > it.startChar }) continue
+            candidates += FacetCandidate(
+                startChar = start,
+                endChar = end,
+                feature = buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
+                    put("did", JsonPrimitive(handle))
+                },
+            )
+        }
+        appendTagCandidates(text, candidates)
+        return toSortedFacets(candidates, byteOffsets)
+    }
+
     suspend fun buildFacets(
         text: String,
         customLinks: List<CustomLinkSpan> = emptyList(),
@@ -47,23 +70,7 @@ object RichTextFacetBuilder {
             }
         }
 
-        for (match in urlRegex.findAll(text)) {
-            val raw = match.value
-            val trimmed = trimTrailingUrlPunctuation(raw)
-            if (trimmed.length > "https://".length) {
-                val start = match.range.first
-                val end = start + trimmed.length
-                if (candidates.any { start < it.endChar && end > it.startChar }) continue
-                candidates += FacetCandidate(
-                    startChar = start,
-                    endChar = end,
-                    feature = buildJsonObject {
-                        put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
-                        put("uri", JsonPrimitive(trimmed))
-                    },
-                )
-            }
-        }
+        appendUrlCandidates(text, candidates)
 
         val resolvedHandles = mutableMapOf<String, String?>()
         for (match in mentionRegex.findAll(text)) {
@@ -82,6 +89,32 @@ object RichTextFacetBuilder {
             )
         }
 
+        appendTagCandidates(text, candidates)
+
+        return toSortedFacets(candidates, byteOffsets)
+    }
+
+    private fun appendUrlCandidates(text: String, candidates: MutableList<FacetCandidate>) {
+        for (match in urlRegex.findAll(text)) {
+            val raw = match.value
+            val trimmed = trimTrailingUrlPunctuation(raw)
+            if (trimmed.length > "https://".length) {
+                val start = match.range.first
+                val end = start + trimmed.length
+                if (candidates.any { start < it.endChar && end > it.startChar }) continue
+                candidates += FacetCandidate(
+                    startChar = start,
+                    endChar = end,
+                    feature = buildJsonObject {
+                        put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
+                        put("uri", JsonPrimitive(trimmed))
+                    },
+                )
+            }
+        }
+    }
+
+    private fun appendTagCandidates(text: String, candidates: MutableList<FacetCandidate>) {
         for (match in tagRegex.findAll(text)) {
             val tag = match.groupValues[1]
             if (tag.isEmpty() || tag.length > 64) continue
@@ -97,7 +130,9 @@ object RichTextFacetBuilder {
                 },
             )
         }
+    }
 
+    private fun toSortedFacets(candidates: List<FacetCandidate>, byteOffsets: IntArray): List<Facet> {
         return candidates
             .sortedBy { it.startChar }
             .map { candidate ->

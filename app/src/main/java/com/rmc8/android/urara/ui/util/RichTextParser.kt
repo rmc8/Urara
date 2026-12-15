@@ -17,6 +17,7 @@ fun buildRichText(
     text: String,
     facets: List<Facet>,
     accentColor: Color,
+    onMentionClick: ((String) -> Unit)? = null,
 ): AnnotatedString {
     if (text.isEmpty() || facets.isEmpty()) return AnnotatedString(text)
 
@@ -61,21 +62,44 @@ fun buildRichText(
                     }
                 }
 
-                if (linkUri != null) {
-                    addLink(
-                        url = LinkAnnotation.Url(
-                            url = linkUri,
-                            styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
-                        ),
-                        start = startChar,
-                        end = endChar,
-                    )
-                } else {
-                    addStyle(
-                        style = SpanStyle(color = accentColor),
-                        start = startChar,
-                        end = endChar,
-                    )
+                val mentionActor = facet.features.firstNotNullOfOrNull { feature ->
+                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                    if (type == "app.bsky.richtext.facet#mention") {
+                        feature["did"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    }
+                }
+
+                when {
+                    linkUri != null -> {
+                        addLink(
+                            url = LinkAnnotation.Url(
+                                url = linkUri,
+                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                            ),
+                            start = startChar,
+                            end = endChar,
+                        )
+                    }
+                    mentionActor != null && onMentionClick != null -> {
+                        addLink(
+                            clickable = LinkAnnotation.Clickable(
+                                tag = "mention:$mentionActor",
+                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                                linkInteractionListener = { onMentionClick(mentionActor) },
+                            ),
+                            start = startChar,
+                            end = endChar,
+                        )
+                    }
+                    else -> {
+                        addStyle(
+                            style = SpanStyle(color = accentColor),
+                            start = startChar,
+                            end = endChar,
+                        )
+                    }
                 }
             }
         }

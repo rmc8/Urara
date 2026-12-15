@@ -70,7 +70,37 @@ data class AuthorProfile(
     val did: String,
     val handle: String,
     val displayName: String? = null,
+    val pronouns: String? = null,
     val avatar: String? = null,
+    val banner: String? = null,
+    val description: String? = null,
+    val followersCount: Int = 0,
+    val followsCount: Int = 0,
+    val postsCount: Int = 0,
+    val viewer: ProfileViewerState? = null,
+    val verification: VerificationState? = null,
+    val links: List<ProfileLink> = emptyList(),
+)
+
+@Serializable
+data class ProfileLink(
+    val uri: String = "",
+    val url: String = "",
+    val title: String = "",
+    val icon: String? = null,
+)
+
+@Serializable
+data class VerificationState(
+    val verifiedStatus: String? = null,
+)
+
+@Serializable
+data class ProfileViewerState(
+    val following: String? = null,
+    val followedBy: String? = null,
+    val muted: Boolean = false,
+    val blocking: String? = null,
 )
 
 @Serializable
@@ -158,6 +188,25 @@ data class RepostRecord(
 )
 
 @Serializable
+data class FollowRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.follow",
+    val subject: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class BlockRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.block",
+    val subject: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class MuteActorRequest(
+    val actor: String,
+)
+
+@Serializable
 data class NewPostRecord(
     @SerialName($$"$type") val type: String = "app.bsky.feed.post",
     val text: String,
@@ -176,6 +225,44 @@ enum class ReplyRestriction {
     MENTIONED,
     NOBODY,
 }
+
+@Serializable
+data class GetListsResponse(
+    val lists: List<ListView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class ListView(
+    val uri: String,
+    val cid: String = "",
+    val name: String = "",
+    val purpose: String = "",
+    val description: String? = null,
+    val avatar: String? = null,
+    val listItemCount: Int? = null,
+)
+
+@Serializable
+data class GetActorStarterPacksResponse(
+    val starterPacks: List<StarterPackViewBasic> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class StarterPackViewBasic(
+    val uri: String,
+    val cid: String = "",
+    val record: StarterPackRecord = StarterPackRecord(),
+    val listItemCount: Int? = null,
+    val joinedAllTimeCount: Int? = null,
+)
+
+@Serializable
+data class StarterPackRecord(
+    val name: String = "",
+    val description: String? = null,
+)
 
 @Serializable
 data class ResolveHandleResponse(

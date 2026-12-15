@@ -1,22 +1,59 @@
 package com.rmc8.android.urara.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.ui.login.LoginScreen
+import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
@@ -57,10 +94,36 @@ data object LoginRoute
 data object TimelineRoute
 
 @Serializable
+data object SearchRoute
+
+@Serializable
+data object NotificationsRoute
+
+@Serializable
+data object MyProfileRoute
+
+@Serializable
+data class ProfileRoute(val actor: String)
+
+@Serializable
 data object ComposePostRoute
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
+
+private data class TopLevelTab(
+    val route: Any,
+    val labelResId: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+)
+
+private val TOP_LEVEL_TABS = listOf(
+    TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
+    TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
+    TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
+    TopLevelTab(MyProfileRoute, R.string.nav_profile, Icons.Filled.Person, Icons.Outlined.Person),
+)
 
 @Composable
 fun UraraApp(
@@ -89,36 +152,201 @@ fun UraraApp(
 
         AuthState.Authenticated -> {
             val navController = rememberNavController()
-            NavHost(navController = navController, startDestination = TimelineRoute) {
-                composable<TimelineRoute> {
-                    TimelineScreen(
-                        onPostClick = { postUri ->
-                            navController.navigate(PostThreadRoute(postUri))
-                        },
-                        onComposeClick = {
-                            navController.navigate(ComposePostRoute)
-                        },
-                    )
-                }
-                composable<ComposePostRoute> { backStackEntry ->
-                    val parentEntry = remember(backStackEntry) {
-                        navController.getBackStackEntry(TimelineRoute)
+            val backStackEntry by navController.currentBackStackEntryAsState()
+            val currentDest = backStackEntry?.destination
+            val showBottomBar = currentDest?.let { dest ->
+                dest.hasRoute<TimelineRoute>() ||
+                    dest.hasRoute<SearchRoute>() ||
+                    dest.hasRoute<NotificationsRoute>() ||
+                    dest.hasRoute<MyProfileRoute>()
+            } ?: true
+
+            Scaffold(
+                bottomBar = {
+                    if (showBottomBar) {
+                        Surface(tonalElevation = 2.dp) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(NavigationBarDefaults.windowInsets),
+                            ) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TOP_LEVEL_TABS.forEach { tab ->
+                                        val selected = when (tab.route) {
+                                            TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
+                                            SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
+                                            NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
+                                            MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
+                                            else -> false
+                                        }
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxSize()
+                                                .clickable {
+                                                    navController.navigate(tab.route) {
+                                                        popUpTo(navController.graph.findStartDestination().id) {
+                                                            saveState = true
+                                                        }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                },
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelResId),
+                                                tint = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
-                    val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
-                    ComposePostScreen(
-                        onBackClick = { navController.popBackStack() },
-                        viewModel = timelineViewModel,
-                    )
+                },
+            ) { outerPadding ->
+                val bottomPadding = if (showBottomBar) {
+                    PaddingValues(bottom = outerPadding.calculateBottomPadding())
+                } else {
+                    PaddingValues(0.dp)
                 }
-                composable<PostThreadRoute> {
-                    PostThreadScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onPostClick = { postUri ->
-                            navController.navigate(PostThreadRoute(postUri))
-                        },
-                    )
+
+                NavHost(
+                    navController = navController,
+                    startDestination = TimelineRoute,
+                ) {
+                    composable<TimelineRoute> {
+                        TimelineScreen(
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onComposeClick = {
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<SearchRoute> {
+                        PlaceholderTabScreen(
+                            title = stringResource(R.string.nav_search),
+                            bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<NotificationsRoute> {
+                        PlaceholderTabScreen(
+                            title = stringResource(R.string.nav_notifications),
+                            bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<MyProfileRoute> {
+                        ProfileScreen(
+                            showBackButton = false,
+                            onBackClick = {},
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<ProfileRoute> {
+                        ProfileScreen(
+                            showBackButton = true,
+                            onBackClick = { navController.popBackStack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                        )
+                    }
+                    composable<ComposePostRoute> { backStack ->
+                        val parentEntry = remember(backStack) {
+                            navController.getBackStackEntry(TimelineRoute)
+                        }
+                        val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
+                        ComposePostScreen(
+                            onBackClick = { navController.popBackStack() },
+                            viewModel = timelineViewModel,
+                        )
+                    }
+                    composable<PostThreadRoute> {
+                        PostThreadScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlaceholderTabScreen(
+    title: String,
+    bottomBarPadding: PaddingValues,
+) {
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    expandedHeight = 48.dp,
+                    title = {
+                        Text(
+                            text = title,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.tab_coming_soon),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

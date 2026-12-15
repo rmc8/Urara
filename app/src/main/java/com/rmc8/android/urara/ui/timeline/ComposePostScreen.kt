@@ -188,6 +188,7 @@ fun ComposePostScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     navigationIcon = {
                         TextButton(
                             onClick = onBackClick,

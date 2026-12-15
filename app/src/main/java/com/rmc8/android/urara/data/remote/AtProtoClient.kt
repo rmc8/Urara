@@ -4,13 +4,18 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.BlockRecord
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
+import com.rmc8.android.urara.data.remote.model.FollowRecord
+import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
+import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ReplyRef
@@ -89,6 +94,135 @@ class AtProtoClient @Inject constructor(
                 parameter("actor", actor)
             }
         }
+    }
+
+    suspend fun getAuthorFeed(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+        filter: String? = null,
+    ): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getAuthorFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (filter != null) {
+                    parameter("filter", filter)
+                }
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getLists(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetListsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getLists") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getActorStarterPacks(
+        actor: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): GetActorStarterPacksResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getActorStarterPacks") {
+                bearerAuth(session.accessJwt)
+                parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun follow(subjectDid: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            FollowRecord(
+                subject = subjectDid,
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.follow",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun unfollow(followUri: String) {
+        deleteRecord(collection = "app.bsky.graph.follow", recordUri = followUri)
+    }
+
+    suspend fun muteActor(actor: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.muteActor") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(MuteActorRequest(actor = actor))
+            }
+        }
+    }
+
+    suspend fun unmuteActor(actor: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.unmuteActor") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(MuteActorRequest(actor = actor))
+            }
+        }
+    }
+
+    suspend fun blockActor(subjectDid: String): CreateRecordResponse {
+        val record = json.encodeToJsonElement(
+            BlockRecord(
+                subject = subjectDid,
+                createdAt = Instant.now().toString(),
+            ),
+        ).jsonObject
+
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.block",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun unblockActor(blockUri: String) {
+        deleteRecord(collection = "app.bsky.graph.block", recordUri = blockUri)
     }
 
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {
