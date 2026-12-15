@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +49,9 @@ fun ChatScreen(
     onBackClick: () -> Unit = {},
     onAuthorClick: (String) -> Unit,
     onConvoClick: (convoId: String, title: String) -> Unit = { _, _ -> },
+    currentAvatarUrl: String? = null,
+    onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
@@ -71,6 +76,30 @@ fun ChatScreen(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = stringResource(R.string.cd_back),
                                 )
+                            }
+                        } else {
+                            IconButton(onClick = onMenuClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = stringResource(R.string.cd_menu),
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (!showBackButton) {
+                            IconButton(onClick = onOwnProfileClick) {
+                                if (!currentAvatarUrl.isNullOrBlank()) {
+                                    UserAvatar(
+                                        avatarUrl = currentAvatarUrl,
+                                        size = 28.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Person,
+                                        contentDescription = stringResource(R.string.nav_profile),
+                                    )
+                                }
                             }
                         }
                     },

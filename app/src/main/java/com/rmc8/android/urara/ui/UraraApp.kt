@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
@@ -39,7 +42,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -65,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -94,6 +98,8 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -102,7 +108,9 @@ import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
+import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.UserAvatar
+import com.rmc8.android.urara.ui.feeds.FeedsScreen
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -113,8 +121,11 @@ import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
+import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
 import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
 import com.rmc8.android.urara.ui.settings.ModerationScreen
+import com.rmc8.android.urara.ui.settings.NotificationSettingsScreen
+import com.rmc8.android.urara.ui.settings.PrivacyAndAccountScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
@@ -149,6 +160,7 @@ class AppViewModel @Inject constructor(
     private val sessionStore: SessionStore,
     private val atProtoClient: AtProtoClient,
     private val themePreferencesStore: ThemePreferencesStore,
+    private val appPreferencesStore: AppPreferencesStore,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -165,6 +177,13 @@ class AppViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ThemeSettings(),
+        )
+
+    val localAppSettings: StateFlow<LocalAppSettings> = appPreferencesStore.settingsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = LocalAppSettings(),
         )
 
     val currentUserDid: StateFlow<String?> = sessionStore.sessionFlow
@@ -261,6 +280,20 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    fun setPrimaryPostLanguage(languageCode: String) {
+        viewModelScope.launch {
+            appPreferencesStore.setPrimaryPostLanguage(languageCode)
+        }
+    }
+
+    fun toggleContentLanguage(languageCode: String) {
+        viewModelScope.launch {
+            val current = localAppSettings.value.contentLanguages
+            val updated = if (languageCode in current) current - languageCode else current + languageCode
+            appPreferencesStore.setContentLanguages(updated)
+        }
+    }
+
     fun setLightAccentColor(option: AccentColorOption) {
         viewModelScope.launch {
             themePreferencesStore.setLightAccentColor(option)
@@ -317,7 +350,19 @@ data object LanguageSettingsRoute
 data object ModerationRoute
 
 @Serializable
+data object ContentAndMediaRoute
+
+@Serializable
+data object PrivacyAndAccountRoute
+
+@Serializable
+data object NotificationSettingsRoute
+
+@Serializable
 data object AdvancedSettingsRoute
+
+@Serializable
+data object FeedsRoute
 
 @Serializable
 data class AddAccountRoute(
@@ -371,8 +416,12 @@ fun UraraApp(
 ) {
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
+    val localAppSettings by appViewModel.localAppSettings.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
+    CompositionLocalProvider(
+        LocalHideReactionCounts provides localAppSettings.hideReactionCounts,
+    ) {
     when (authState) {
         AuthState.Loading -> {
             Box(
@@ -411,6 +460,7 @@ fun UraraApp(
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
             var showAccountSwitcher by remember { mutableStateOf(false) }
+            var showSignOutConfirm by remember { mutableStateOf(false) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
             val comingSoonText = stringResource(R.string.tab_coming_soon)
@@ -440,18 +490,31 @@ fun UraraApp(
                     restoreState = true
                 }
             }
+            val safePopBack: () -> Unit = {
+                if (navController.previousBackStackEntry != null) {
+                    navController.popBackStack()
+                }
+            }
+            val navigateFromDrawer: (Any) -> Unit = { route ->
+                drawerScope.launch { drawerState.close() }
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
+            }
+            BackHandler(enabled = drawerState.isOpen) {
+                drawerScope.launch { drawerState.close() }
+            }
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                gesturesEnabled = currentDest?.hasRoute<TimelineRoute>() == true,
+                gesturesEnabled = showBottomBar,
                 drawerContent = {
                     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    drawerScope.launch { drawerState.close() }
-                                    navController.navigate(MyProfileRoute)
+                                    navigateFromDrawer(MyProfileRoute)
                                 }
                                 .padding(horizontal = 20.dp, vertical = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -500,102 +563,102 @@ fun UraraApp(
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_switch_account)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.ManageAccounts,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                showAccountSwitcher = true
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.profile_edit)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(EditProfileRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_theme)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Palette,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_language)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Language,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(LanguageSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_moderation)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Shield,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(ModerationRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.drawer_advanced_settings)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Tune,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                drawerScope.launch { drawerState.close() }
-                                navController.navigate(AdvancedSettingsRoute)
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_switch_account)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ManageAccounts,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    drawerScope.launch { drawerState.close() }
+                                    showAccountSwitcher = true
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.profile_edit)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(EditProfileRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_feeds)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Tag,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(FeedsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_theme)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Palette,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(ThemeSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_language)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Language,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(LanguageSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(R.string.drawer_advanced_settings)) },
+                                selected = false,
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Tune,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    navigateFromDrawer(AdvancedSettingsRoute)
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
                         HorizontalDivider(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
@@ -611,7 +674,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                appViewModel.logout()
+                                showSignOutConfirm = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
@@ -772,6 +835,9 @@ fun UraraApp(
                                 navController.navigate(ComposePostRoute)
                             },
                             onCollectionClick = openCollection,
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -782,7 +848,7 @@ fun UraraApp(
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         SearchScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -807,6 +873,9 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                             viewModel = notificationsViewModel,
                         )
@@ -828,7 +897,7 @@ fun UraraApp(
                         }
                         ProfileScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -886,7 +955,7 @@ fun UraraApp(
                         }
                         ProfileScreen(
                             showBackButton = true,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -929,13 +998,13 @@ fun UraraApp(
                     }
                     composable<EditProfileRoute> {
                         EditProfileScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onSaved = {
                                 appViewModel.refreshCurrentProfile()
                                 navController.previousBackStackEntry
                                     ?.savedStateHandle
                                     ?.set("profile_updated", true)
-                                navController.popBackStack()
+                                safePopBack()
                             },
                         )
                     }
@@ -945,7 +1014,7 @@ fun UraraApp(
                             currentAvatarUrl = currentProfile?.avatar,
                             currentDisplayName = currentProfile?.displayName,
                             currentHandle = currentProfile?.handle ?: currentUserHandle,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onSelectThemeMode = appViewModel::setThemeMode,
                             onSelectLightAccentColor = appViewModel::setLightAccentColor,
                             onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
@@ -954,21 +1023,67 @@ fun UraraApp(
                     }
                     composable<LanguageSettingsRoute> {
                         LanguageSettingsScreen(
-                            onBackClick = { navController.popBackStack() },
+                            localSettings = localAppSettings,
+                            onSelectPrimaryPostLanguage = appViewModel::setPrimaryPostLanguage,
+                            onToggleContentLanguage = appViewModel::toggleContentLanguage,
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<ModerationRoute> {
                         ModerationScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
                         )
                     }
+                    composable<ContentAndMediaRoute> {
+                        ContentAndMediaSettingsScreen(
+                            onBackClick = { safePopBack() },
+                        )
+                    }
+                    composable<NotificationSettingsRoute> {
+                        NotificationSettingsScreen(
+                            onBackClick = { safePopBack() },
+                        )
+                    }
+                    composable<PrivacyAndAccountRoute> {
+                        PrivacyAndAccountScreen(
+                            handle = currentProfile?.handle ?: currentUserHandle,
+                            onBackClick = { safePopBack() },
+                        )
+                    }
                     composable<AdvancedSettingsRoute> {
                         AdvancedSettingsScreen(
                             activeSession = activeSession,
-                            onBackClick = { navController.popBackStack() },
+                            currentAvatarUrl = currentProfile?.avatar,
+                            currentDisplayName = currentProfile?.displayName,
+                            currentHandle = currentProfile?.handle ?: currentUserHandle,
+                            onModerationClick = { navController.navigate(ModerationRoute) },
+                            onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
+                            onNotificationSettingsClick = { navController.navigate(NotificationSettingsRoute) },
+                            onPrivacyAndAccountClick = { navController.navigate(PrivacyAndAccountRoute) },
+                            onBackClick = { safePopBack() },
+                        )
+                    }
+                    composable<FeedsRoute> {
+                        val timelineEntry = remember(navController.currentBackStackEntry) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: com.rmc8.android.urara.ui.timeline.TimelineViewModel? =
+                            timelineEntry?.let { hiltViewModel(it) }
+                        FeedsScreen(
+                            onBackClick = { safePopBack() },
+                            onOpenFeed = { generator ->
+                                navController.navigate(
+                                    CollectionFeedRoute(
+                                        mode = CollectionFeedMode.FEED.name,
+                                        uri = generator.uri,
+                                        title = generator.displayName.ifBlank { generator.uri },
+                                    ),
+                                )
+                            },
+                            onFeedsUpdated = { timelineViewModel?.refreshSavedFeeds() },
                         )
                     }
                     composable<ChatRoute> {
@@ -980,6 +1095,9 @@ fun UraraApp(
                             onConvoClick = { convoId, title ->
                                 navController.navigate(ChatConvoRoute(convoId = convoId, title = title))
                             },
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -987,7 +1105,7 @@ fun UraraApp(
                         val route = backStack.toRoute<ChatConvoRoute>()
                         ChatConvoScreen(
                             title = route.title,
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                         )
                     }
                     composable<ComposePostRoute> { backStack ->
@@ -996,7 +1114,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
                         ComposePostScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAddAccountClick = { navController.navigate(AddAccountRoute()) },
                             onReauthAccountClick = { account ->
                                 navController.navigate(
@@ -1006,6 +1124,8 @@ fun UraraApp(
                                     ),
                                 )
                             },
+                            defaultPostLanguage = localAppSettings.primaryPostLanguage,
+                            requireAltText = localAppSettings.requireAltText,
                             viewModel = timelineViewModel,
                         )
                     }
@@ -1015,8 +1135,8 @@ fun UraraApp(
                             isAddingAccount = true,
                             prefillHandle = route.prefillHandle,
                             prefillServiceUrl = route.prefillServiceUrl,
-                            onBackClick = { navController.popBackStack() },
-                            onLoginSuccess = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
+                            onLoginSuccess = { safePopBack() },
                         )
                     }
                     composable<PostThreadRoute> { backStack ->
@@ -1025,7 +1145,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         PostThreadScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -1054,7 +1174,7 @@ fun UraraApp(
                     }
                     composable<ActorListRoute> {
                         ActorListScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
@@ -1066,7 +1186,7 @@ fun UraraApp(
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
                         CollectionFeedScreen(
-                            onBackClick = { navController.popBackStack() },
+                            onBackClick = { safePopBack() },
                             onPostClick = { postUri ->
                                 navController.navigate(PostThreadRoute(postUri))
                             },
@@ -1151,8 +1271,34 @@ fun UraraApp(
                     onDismiss = { showAccountSwitcher = false },
                 )
             }
+            if (showSignOutConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showSignOutConfirm = false },
+                    title = { Text(stringResource(R.string.sign_out_confirm_title)) },
+                    text = { Text(stringResource(R.string.sign_out_confirm_message)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showSignOutConfirm = false
+                                appViewModel.logout()
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.cd_sign_out),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSignOutConfirm = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    },
+                )
+            }
             }
         }
+    }
     }
     }
 }

@@ -305,6 +305,10 @@ class TimelineViewModel @Inject constructor(
     fun getCachedPosts(feedUri: String?): List<PostUiModel>? =
         feedCache[feedUri ?: FOLLOWING_FEED_KEY]?.posts
 
+    fun refreshSavedFeeds() {
+        loadSavedFeeds()
+    }
+
     private fun loadSavedFeeds() {
         viewModelScope.launch {
             runCatching {

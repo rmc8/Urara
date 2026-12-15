@@ -5,10 +5,17 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthClient
 import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthCrypto
+import com.rmc8.android.urara.data.remote.model.AppPasswordInfo
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.BlockRecord
 import com.rmc8.android.urara.data.remote.model.ChatMessageInput
+import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
+import com.rmc8.android.urara.data.remote.model.CreateAppPasswordRequest
+import com.rmc8.android.urara.data.remote.model.CreateAppPasswordResponse
+import com.rmc8.android.urara.data.remote.model.FeedAndThreadPrefs
+import com.rmc8.android.urara.data.remote.model.FeedViewPrefs
+import com.rmc8.android.urara.data.remote.model.ThreadViewPrefs
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
@@ -22,29 +29,38 @@ import com.rmc8.android.urara.data.remote.model.GetBlocksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
 import com.rmc8.android.urara.data.remote.model.GetMutesResponse
+import com.rmc8.android.urara.data.remote.model.GetNotificationPreferencesResponse
+import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
+import com.rmc8.android.urara.data.remote.model.LabelerViewInfo
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
+import com.rmc8.android.urara.data.remote.model.ListAppPasswordsResponse
 import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.NotificationPreferencesBody
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ProfileLink
 import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
+import com.rmc8.android.urara.data.remote.model.PutNotificationPreferencesV2Request
 import com.rmc8.android.urara.data.remote.model.PutPreferencesRequest
 import com.rmc8.android.urara.data.remote.model.PutRecordRequest
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
 import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
+import com.rmc8.android.urara.data.remote.model.RevokeAppPasswordRequest
+import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
 import com.rmc8.android.urara.data.remote.model.SearchActorsResponse
 import com.rmc8.android.urara.data.remote.model.SearchPostsResponse
 import com.rmc8.android.urara.data.remote.model.SendMessageRequest
@@ -415,6 +431,353 @@ class AtProtoClient @Inject constructor(
         }
     }
 
+    suspend fun getContentModerationPrefs(): ContentModerationPrefs {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val adultPref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#adultContentPref"
+        }
+        val adultEnabled = adultPref?.get("enabled")?.jsonPrimitive?.booleanOrNull ?: false
+        val labels = LinkedHashMap(ContentModerationPrefs().labelVisibilities)
+        response.preferences.forEach { pref ->
+            if (pref["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#contentLabelPref" &&
+                pref["labelerDid"]?.jsonPrimitive?.contentOrNull.isNullOrBlank()
+            ) {
+                val label = pref["label"]?.jsonPrimitive?.contentOrNull
+                val visibility = pref["visibility"]?.jsonPrimitive?.contentOrNull
+                if (!label.isNullOrBlank() && !visibility.isNullOrBlank()) {
+                    labels[label] = visibility
+                }
+            }
+        }
+        return ContentModerationPrefs(
+            adultContentEnabled = adultEnabled,
+            labelVisibilities = labels,
+        )
+    }
+
+    suspend fun setAdultContentEnabled(enabled: Boolean) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutAdult = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#adultContentPref"
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#adultContentPref"))
+            put("enabled", JsonPrimitive(enabled))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutAdult + newPref))
+            }
+        }
+    }
+
+    suspend fun setContentLabelVisibility(label: String, visibility: String) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutTarget = response.preferences.filterNot { pref ->
+            pref["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#contentLabelPref" &&
+                pref["labelerDid"]?.jsonPrimitive?.contentOrNull.isNullOrBlank() &&
+                pref["label"]?.jsonPrimitive?.contentOrNull == label
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#contentLabelPref"))
+            put("label", JsonPrimitive(label))
+            put("visibility", JsonPrimitive(visibility))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutTarget + newPref))
+            }
+        }
+    }
+
+    suspend fun getFeedAndThreadPrefs(): FeedAndThreadPrefs {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val feedPref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref" &&
+                it["feed"]?.jsonPrimitive?.contentOrNull == "home"
+        } ?: response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref"
+        }
+        val threadPref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#threadViewPref"
+        }
+        return FeedAndThreadPrefs(
+            feedView = FeedViewPrefs(
+                hideReplies = feedPref?.get("hideReplies")?.jsonPrimitive?.booleanOrNull ?: false,
+                hideReposts = feedPref?.get("hideReposts")?.jsonPrimitive?.booleanOrNull ?: false,
+                hideQuotePosts = feedPref?.get("hideQuotePosts")?.jsonPrimitive?.booleanOrNull ?: false,
+            ),
+            threadView = ThreadViewPrefs(
+                sort = threadPref?.get("sort")?.jsonPrimitive?.contentOrNull ?: "hotness",
+                prioritizeFollowedUsers = threadPref?.get("prioritizeFollowedUsers")?.jsonPrimitive?.booleanOrNull ?: true,
+            ),
+        )
+    }
+
+    suspend fun updateFeedViewPrefs(prefs: FeedViewPrefs) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutHomeFeedPref = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref" &&
+                it["feed"]?.jsonPrimitive?.contentOrNull == "home"
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#feedViewPref"))
+            put("feed", JsonPrimitive("home"))
+            put("hideReplies", JsonPrimitive(prefs.hideReplies))
+            put("hideReposts", JsonPrimitive(prefs.hideReposts))
+            put("hideQuotePosts", JsonPrimitive(prefs.hideQuotePosts))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutHomeFeedPref + newPref))
+            }
+        }
+    }
+
+    suspend fun updateThreadViewPrefs(prefs: ThreadViewPrefs) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutThreadPref = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#threadViewPref"
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#threadViewPref"))
+            put("sort", JsonPrimitive(prefs.sort))
+            put("prioritizeFollowedUsers", JsonPrimitive(prefs.prioritizeFollowedUsers))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutThreadPref + newPref))
+            }
+        }
+    }
+
+    suspend fun getChatDeclarationAllowIncoming(): String {
+        val record = runCatching {
+            executeAuthorized<GetRecordResponse> { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                    applyAuth(session)
+                    parameter("repo", session.did)
+                    parameter("collection", "chat.bsky.actor.declaration")
+                    parameter("rkey", "self")
+                }
+            }
+        }.getOrNull()
+        return record?.value?.get("allowIncoming")?.jsonPrimitive?.contentOrNull ?: "following"
+    }
+
+    suspend fun setChatDeclarationAllowIncoming(allowIncoming: String) {
+        val record = buildJsonObject {
+            put("\$type", JsonPrimitive("chat.bsky.actor.declaration"))
+            put("allowIncoming", JsonPrimitive(allowIncoming))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.putRecord") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    PutRecordRequest(
+                        repo = session.did,
+                        collection = "chat.bsky.actor.declaration",
+                        rkey = "self",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun listAppPasswords(): List<AppPasswordInfo> {
+        val response: ListAppPasswordsResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/com.atproto.server.listAppPasswords") {
+                applyAuth(session)
+            }
+        }
+        return response.passwords
+    }
+
+    suspend fun createAppPassword(
+        name: String,
+        privileged: Boolean = false,
+    ): CreateAppPasswordResponse {
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.createAppPassword") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(CreateAppPasswordRequest(name = name, privileged = privileged))
+            }
+        }
+    }
+
+    suspend fun revokeAppPassword(name: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.revokeAppPassword") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(RevokeAppPasswordRequest(name = name))
+            }
+        }
+    }
+
+    suspend fun exportRepoCarBytes(): ByteArray {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/com.atproto.sync.getRepo") {
+                applyAuth(session)
+                parameter("did", session.did)
+            }
+        }
+    }
+
+    suspend fun getNotificationPreferences(): NotificationPreferencesBody {
+        val response: GetNotificationPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        return response.preferences
+    }
+
+    suspend fun updateNotificationPreferences(
+        request: PutNotificationPreferencesV2Request,
+    ): NotificationPreferencesBody {
+        val response: GetNotificationPreferencesResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.putPreferencesV2") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+        }
+        return response.preferences
+    }
+
+    suspend fun getInterests(): List<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#interestsPref"
+        } ?: return emptyList()
+        return pref["tags"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+            .filter { it.isNotBlank() }
+    }
+
+    suspend fun setInterests(tags: List<String>) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutInterests = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#interestsPref"
+        }
+        val cleaned = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#interestsPref"))
+            put(
+                "tags",
+                buildJsonArray {
+                    cleaned.forEach { add(JsonPrimitive(it)) }
+                },
+            )
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutInterests + newPref))
+            }
+        }
+    }
+
+    suspend fun getSubscribedLabelers(): List<LabelerViewInfo> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        }
+        val dids = pref?.get("labelers")?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonObject["did"]?.jsonPrimitive?.contentOrNull }
+            .distinct()
+        if (dids.isEmpty()) return emptyList()
+        val services: GetLabelerServicesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.labeler.getServices") {
+                applyAuth(session)
+                dids.forEach { did -> parameter("dids", did) }
+                parameter("detailed", false)
+            }
+        }
+        return services.views
+    }
+
+    suspend fun removeSubscribedLabeler(did: String) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val currentPref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        } ?: return
+        val updatedLabelers = currentPref["labelers"]?.jsonArray.orEmpty()
+            .filterNot { it.jsonObject["did"]?.jsonPrimitive?.contentOrNull == did }
+        val withoutLabelers = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#labelersPref"))
+            put(
+                "labelers",
+                buildJsonArray {
+                    updatedLabelers.forEach { add(it) }
+                },
+            )
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutLabelers + newPref))
+            }
+        }
+    }
+
     suspend fun listNotifications(
         cursor: String? = null,
         limit: Int = 30,
@@ -520,12 +883,34 @@ class AtProtoClient @Inject constructor(
         query: String,
         cursor: String? = null,
         limit: Int = 30,
+        sort: String = "top",
+        lang: String? = null,
+        author: String? = null,
+        domain: String? = null,
+        since: String? = null,
+        until: String? = null,
     ): SearchPostsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.searchPosts") {
                 applyAuth(session)
                 parameter("q", query)
                 parameter("limit", limit)
+                parameter("sort", sort)
+                if (!lang.isNullOrBlank()) {
+                    parameter("lang", lang.trim())
+                }
+                if (!author.isNullOrBlank()) {
+                    parameter("author", author.trim().removePrefix("@"))
+                }
+                if (!domain.isNullOrBlank()) {
+                    parameter("domain", domain.trim())
+                }
+                if (!since.isNullOrBlank()) {
+                    parameter("since", since.trim())
+                }
+                if (!until.isNullOrBlank()) {
+                    parameter("until", until.trim())
+                }
                 if (cursor != null) {
                     parameter("cursor", cursor)
                 }
@@ -726,6 +1111,93 @@ class AtProtoClient @Inject constructor(
             }
         }
         return feedUris.mapNotNull { generatorsByUri[it] }
+    }
+
+    suspend fun getSavedFeedItems(): List<SavedFeedPrefItem> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val v2Pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+        }
+        if (v2Pref != null) {
+            return v2Pref["items"]?.jsonArray.orEmpty().mapNotNull { element ->
+                val obj = element.jsonObject
+                val id = obj["id"]?.jsonPrimitive?.contentOrNull
+                    ?: java.util.UUID.randomUUID().toString()
+                val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val value = obj["value"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val pinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
+                SavedFeedPrefItem(id = id, type = type, value = value, pinned = pinned)
+            }
+        }
+        val v1Pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
+        } ?: return emptyList()
+        val pinnedSet = v1Pref["pinned"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+            .toSet()
+        val savedList = v1Pref["saved"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+        val combined = (pinnedSet.toList() + savedList).distinct()
+        return combined.map { uri ->
+            SavedFeedPrefItem(
+                id = java.util.UUID.randomUUID().toString(),
+                type = "feed",
+                value = uri,
+                pinned = uri in pinnedSet,
+            )
+        }
+    }
+
+    suspend fun overwriteSavedFeedItems(items: List<SavedFeedPrefItem>) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#savedFeedsPrefV2"))
+            put(
+                "items",
+                buildJsonArray {
+                    items.forEach { item ->
+                        add(json.encodeToJsonElement(SavedFeedPrefItem.serializer(), item))
+                    }
+                },
+            )
+        }
+        val withoutSavedFeedsV2 = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutSavedFeedsV2 + newPref))
+            }
+        }
+    }
+
+    suspend fun getPopularFeedGenerators(
+        query: String? = null,
+        cursor: String? = null,
+        limit: Int = 20,
+    ): GetPopularFeedGeneratorsResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.unspecced.getPopularFeedGenerators") {
+                applyAuth(session)
+                parameter("limit", limit)
+                if (!query.isNullOrBlank()) {
+                    parameter("query", query.trim())
+                }
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
     }
 
     suspend fun getPostThread(

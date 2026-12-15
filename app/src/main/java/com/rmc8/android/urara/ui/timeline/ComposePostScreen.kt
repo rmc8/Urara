@@ -102,6 +102,8 @@ fun ComposePostScreen(
     onBackClick: () -> Unit,
     onAddAccountClick: () -> Unit = {},
     onReauthAccountClick: (UserSession) -> Unit = {},
+    defaultPostLanguage: String? = null,
+    requireAltText: Boolean = false,
     viewModel: TimelineViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,9 +128,11 @@ fun ComposePostScreen(
         uiState.savedAccounts.firstOrNull { it.did == selectedAccountDid }
     }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedLang by remember {
+    var selectedLang by remember(defaultPostLanguage) {
         mutableStateOf(
-            Locale.getDefault().language.takeIf { it in SUPPORTED_POST_LANGUAGES.map { l -> l.first } } ?: "en",
+            defaultPostLanguage?.takeIf { it in SUPPORTED_POST_LANGUAGES.map { l -> l.first } }
+                ?: Locale.getDefault().language.takeIf { it in SUPPORTED_POST_LANGUAGES.map { l -> l.first } }
+                ?: "en",
         )
     }
     var replyRestriction by remember { mutableStateOf(ReplyRestriction.EVERYONE) }
@@ -234,6 +238,14 @@ fun ComposePostScreen(
                     actions = {
                         Button(
                             onClick = {
+                                if (requireAltText && attachedImages.any { it.alt.isBlank() }) {
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.composer_alt_required_error),
+                                        )
+                                    }
+                                    return@Button
+                                }
                                 viewModel.createPost(
                                     text = textValue.text,
                                     customLinks = customLinks,

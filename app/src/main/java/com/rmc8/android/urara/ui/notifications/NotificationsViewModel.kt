@@ -18,6 +18,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
+data class NotificationActorUi(
+    val did: String,
+    val displayName: String,
+    val handle: String,
+    val avatarUrl: String?,
+)
+
 data class NotificationUiModel(
     val uri: String,
     val authorDid: String,
@@ -31,8 +38,19 @@ data class NotificationUiModel(
     val isRead: Boolean,
 )
 
+data class GroupedNotificationUiModel(
+    val id: String,
+    val reason: String,
+    val actors: List<NotificationActorUi>,
+    val targetPostUri: String?,
+    val previewText: String?,
+    val relativeTime: UiText,
+    val isRead: Boolean,
+)
+
 data class NotificationsUiState(
     val notifications: List<NotificationUiModel> = emptyList(),
+    val groupedNotifications: List<GroupedNotificationUiModel> = emptyList(),
     val unreadCount: Int = 0,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -104,12 +122,14 @@ class NotificationsViewModel @Inject constructor(
             val mapped = response.notifications.map { it.toUiModel() }
             _uiState.update { current ->
                 val existing = current.notifications.asSequence().map { it.uri }.toHashSet()
+                val combined = if (append) {
+                    current.notifications + mapped.filter { it.uri !in existing }
+                } else {
+                    mapped
+                }
                 current.copy(
-                    notifications = if (append) {
-                        current.notifications + mapped.filter { it.uri !in existing }
-                    } else {
-                        mapped
-                    },
+                    notifications = combined,
+                    groupedNotifications = groupNotifications(combined),
                     cursor = response.cursor,
                     isInitialLoading = false,
                     isRefreshing = false,
@@ -141,7 +161,12 @@ class NotificationsViewModel @Inject constructor(
 }
 
 private fun NotificationItem.toUiModel(): NotificationUiModel {
-    val targetPostUri = when (reason) {
+    val normalizedReason = when (reason) {
+        "like-via-repost" -> "like"
+        "repost-via-repost" -> "repost"
+        else -> reason
+    }
+    val targetPostUri = when (normalizedReason) {
         "reply", "mention", "quote" -> uri
         "like", "repost" -> reasonSubject
         else -> null
@@ -153,10 +178,51 @@ private fun NotificationItem.toUiModel(): NotificationUiModel {
         authorDisplayName = author.displayName?.takeIf { it.isNotBlank() } ?: author.handle,
         authorHandle = author.handle,
         authorAvatarUrl = author.avatar,
-        reason = reason,
+        reason = normalizedReason,
         targetPostUri = targetPostUri,
         previewText = preview,
         relativeTime = formatRelativeTime(indexedAt),
         isRead = isRead,
     )
+}
+
+internal fun groupNotifications(
+    items: List<NotificationUiModel>,
+): List<GroupedNotificationUiModel> {
+    if (items.isEmpty()) return emptyList()
+    val groups = LinkedHashMap<String, MutableList<NotificationUiModel>>()
+    items.forEach { item ->
+        val key = when (item.reason) {
+            "like", "repost" -> if (!item.targetPostUri.isNullOrBlank()) {
+                "${item.reason}|${item.targetPostUri}"
+            } else {
+                "item|${item.uri}"
+            }
+            "follow" -> "follow"
+            else -> "item|${item.uri}"
+        }
+        groups.getOrPut(key) { mutableListOf() }.add(item)
+    }
+    return groups.entries.map { (key, entries) ->
+        val first = entries.first()
+        val distinctActors = entries
+            .distinctBy { it.authorDid }
+            .map {
+                NotificationActorUi(
+                    did = it.authorDid,
+                    displayName = it.authorDisplayName,
+                    handle = it.authorHandle,
+                    avatarUrl = it.authorAvatarUrl,
+                )
+            }
+        GroupedNotificationUiModel(
+            id = key,
+            reason = first.reason,
+            actors = distinctActors,
+            targetPostUri = first.targetPostUri,
+            previewText = first.previewText,
+            relativeTime = first.relativeTime,
+            isRead = entries.all { it.isRead },
+        )
+    }
 }

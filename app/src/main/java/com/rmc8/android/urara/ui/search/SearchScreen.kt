@@ -16,20 +16,33 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,6 +50,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -67,6 +81,7 @@ import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
 
 @Composable
@@ -78,11 +93,19 @@ fun SearchScreen(
     onTagClick: (String) -> Unit,
     onQuoteClick: (PostUiModel) -> Unit = {},
     onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
+    currentAvatarUrl: String? = null,
+    onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val postsListState = rememberLazyListState()
+    val usersListState = rememberLazyListState()
+    val pagerState = rememberPagerState(
+        initialPage = uiState.selectedTab.ordinal,
+        pageCount = { SearchTab.entries.size },
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -90,11 +113,27 @@ fun SearchScreen(
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
+    var showFilterSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.selectedTab) {
+        val target = uiState.selectedTab.ordinal
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage) {
+        val tab = SearchTab.entries.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
+        if (uiState.selectedTab != tab) {
+            viewModel.selectTab(tab)
+        }
+    }
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val total = listState.layoutInfo.totalItemsCount
+            val activeState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+            val lastVisible = activeState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
     }
@@ -132,6 +171,13 @@ fun SearchScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
                             )
                         }
                     }
@@ -201,6 +247,21 @@ fun SearchScreen(
                             }
                         }
                     }
+                    if (!showBackButton) {
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 PrimaryTabRow(selectedTabIndex = uiState.selectedTab.ordinal) {
@@ -215,18 +276,68 @@ fun SearchScreen(
                         text = { Text(stringResource(R.string.search_tab_users)) },
                     )
                 }
+                if (uiState.selectedTab == SearchTab.POSTS) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilterChip(
+                            selected = uiState.filters.sort == SearchSort.TOP,
+                            onClick = { viewModel.selectSort(SearchSort.TOP) },
+                            label = { Text(stringResource(R.string.search_sort_top)) },
+                        )
+                        FilterChip(
+                            selected = uiState.filters.sort == SearchSort.LATEST,
+                            onClick = { viewModel.selectSort(SearchSort.LATEST) },
+                            label = { Text(stringResource(R.string.search_sort_latest)) },
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        val activeCount = uiState.filters.activeFilterCount
+                        FilterChip(
+                            selected = activeCount > 0,
+                            onClick = { showFilterSheet = true },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Tune,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    if (activeCount > 0) {
+                                        stringResource(R.string.search_filters_count, activeCount)
+                                    } else {
+                                        stringResource(R.string.search_filters)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        Box(
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
-        ) {
+        ) { page ->
+            val pageTab = SearchTab.entries[page]
+            val pageLoading = if (pageTab == SearchTab.POSTS) uiState.isLoadingPosts else uiState.isLoadingActors
+            val pageLoadingMore = if (pageTab == SearchTab.POSTS) uiState.isLoadingMorePosts else uiState.isLoadingMoreActors
             when {
-                uiState.isLoading -> {
+                pageLoading -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
@@ -248,19 +359,19 @@ fun SearchScreen(
                         )
                     }
                 }
-                uiState.selectedTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
+                pageTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
                     EmptySearchResult()
                 }
-                uiState.selectedTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
+                pageTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
                     EmptySearchResult()
                 }
                 else -> {
                     LazyColumn(
-                        state = listState,
+                        state = if (pageTab == SearchTab.POSTS) postsListState else usersListState,
                         contentPadding = PaddingValues(bottom = 16.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        when (uiState.selectedTab) {
+                        when (pageTab) {
                             SearchTab.POSTS -> {
                                 items(
                                     items = uiState.posts,
@@ -314,7 +425,7 @@ fun SearchScreen(
                             }
                         }
 
-                        if (uiState.isLoadingMore) {
+                        if (pageLoadingMore) {
                             item(key = "search_loading_more") {
                                 Box(
                                     modifier = Modifier
@@ -358,6 +469,154 @@ fun SearchScreen(
             },
             onDismiss = { pendingDeleteUri = null },
         )
+    }
+
+    if (showFilterSheet) {
+        SearchFilterBottomSheet(
+            initialFilters = uiState.filters,
+            onDismiss = { showFilterSheet = false },
+            onApply = { updated ->
+                showFilterSheet = false
+                viewModel.applyFilters(updated)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchFilterBottomSheet(
+    initialFilters: SearchFilters,
+    onDismiss: () -> Unit,
+    onApply: (SearchFilters) -> Unit,
+) {
+    var sort by remember(initialFilters) { mutableStateOf(initialFilters.sort) }
+    var author by remember(initialFilters) { mutableStateOf(initialFilters.author) }
+    var lang by remember(initialFilters) { mutableStateOf(initialFilters.lang) }
+    var domain by remember(initialFilters) { mutableStateOf(initialFilters.domain) }
+    var since by remember(initialFilters) { mutableStateOf(initialFilters.since) }
+    var until by remember(initialFilters) { mutableStateOf(initialFilters.until) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.search_filters),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                TextButton(
+                    onClick = {
+                        onApply(SearchFilters())
+                    },
+                ) {
+                    Text(stringResource(R.string.search_filters_reset))
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = sort == SearchSort.TOP,
+                    onClick = { sort = SearchSort.TOP },
+                    label = { Text(stringResource(R.string.search_sort_top)) },
+                )
+                FilterChip(
+                    selected = sort == SearchSort.LATEST,
+                    onClick = { sort = SearchSort.LATEST },
+                    label = { Text(stringResource(R.string.search_sort_latest)) },
+                )
+            }
+
+            OutlinedTextField(
+                value = author,
+                onValueChange = { author = it },
+                label = { Text(stringResource(R.string.search_filter_author)) },
+                placeholder = { Text("alice.bsky.social") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = lang,
+                onValueChange = { lang = it },
+                label = { Text(stringResource(R.string.search_filter_lang)) },
+                placeholder = { Text("ja, en") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = domain,
+                onValueChange = { domain = it },
+                label = { Text(stringResource(R.string.search_filter_domain)) },
+                placeholder = { Text("example.com") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = since,
+                    onValueChange = { since = it },
+                    label = { Text(stringResource(R.string.search_filter_since)) },
+                    placeholder = { Text("2025-01-01") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = until,
+                    onValueChange = { until = it },
+                    label = { Text(stringResource(R.string.search_filter_until)) },
+                    placeholder = { Text("2025-12-31") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                Button(
+                    onClick = {
+                        onApply(
+                            SearchFilters(
+                                sort = sort,
+                                lang = lang.trim(),
+                                author = author.trim().removePrefix("@"),
+                                domain = domain.trim(),
+                                since = since.trim(),
+                                until = until.trim(),
+                            ),
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.search_filters_apply))
+                }
+            }
+        }
     }
 }
 

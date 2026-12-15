@@ -62,6 +62,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +97,8 @@ import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+
+val LocalHideReactionCounts = compositionLocalOf { false }
 
 @Composable
 fun PostItem(
@@ -325,7 +328,8 @@ fun PostItem(
                     QuotedUnavailableCard(reason = post.quotedUnavailableReason)
                 }
 
-                if (isFocused && (post.repostCount > 0 || post.likeCount > 0) &&
+                val hideReactionCounts = LocalHideReactionCounts.current
+                if (!hideReactionCounts && isFocused && (post.repostCount > 0 || post.likeCount > 0) &&
                     (onRepostCountClick != null || onLikeCountClick != null)
                 ) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -867,7 +871,7 @@ private fun ActionCount(
             tint = tint,
             modifier = Modifier.size(18.dp),
         )
-        if (count > 0) {
+        if (count > 0 && !LocalHideReactionCounts.current) {
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = count.toString(),
