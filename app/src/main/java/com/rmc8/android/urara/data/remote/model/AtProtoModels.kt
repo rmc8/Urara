@@ -77,6 +77,12 @@ data class AuthorProfile(
     val followsCount: Int = 0,
     val postsCount: Int = 0,
     val viewer: ProfileViewerState? = null,
+    val verification: VerificationState? = null,
+)
+
+@Serializable
+data class VerificationState(
+    val verifiedStatus: String? = null,
 )
 
 @Serializable

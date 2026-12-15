@@ -98,6 +98,7 @@ fun TimelineScreen(
         topBar = {
             Column {
                 CenterAlignedTopAppBar(
+                    expandedHeight = 48.dp,
                     title = {
                         Icon(
                             painter = painterResource(R.drawable.ic_urara_logo),

@@ -83,6 +83,7 @@ fun PostThreadScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     title = {
                         Text(
                             text = stringResource(R.string.thread_title),

@@ -1,10 +1,17 @@
 package com.rmc8.android.urara.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
@@ -19,9 +26,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -157,34 +164,59 @@ fun UraraApp(
             Scaffold(
                 bottomBar = {
                     if (showBottomBar) {
-                        NavigationBar {
-                            TOP_LEVEL_TABS.forEach { tab ->
-                                val selected = when (tab.route) {
-                                    TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
-                                    SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
-                                    NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
-                                    MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
-                                    else -> false
-                                }
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {
-                                        navController.navigate(tab.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = stringResource(tab.labelResId),
-                                        )
-                                    },
-                                    label = { Text(stringResource(tab.labelResId)) },
+                        Surface(tonalElevation = 2.dp) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(NavigationBarDefaults.windowInsets),
+                            ) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
                                 )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TOP_LEVEL_TABS.forEach { tab ->
+                                        val selected = when (tab.route) {
+                                            TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
+                                            SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
+                                            NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
+                                            MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
+                                            else -> false
+                                        }
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxSize()
+                                                .clickable {
+                                                    navController.navigate(tab.route) {
+                                                        popUpTo(navController.graph.findStartDestination().id) {
+                                                            saveState = true
+                                                        }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                },
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelResId),
+                                                tint = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -288,6 +320,7 @@ private fun PlaceholderTabScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     title = {
                         Text(
                             text = title,

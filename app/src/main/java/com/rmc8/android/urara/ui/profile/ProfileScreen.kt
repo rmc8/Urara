@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,7 +72,9 @@ import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
+import com.rmc8.android.urara.ui.util.buildRichText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,6 +120,7 @@ fun ProfileScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    expandedHeight = 48.dp,
                     title = {
                         Text(
                             text = uiState.profile?.displayName?.takeIf { it.isNotBlank() }
@@ -307,7 +312,7 @@ private fun ProfileHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(96.dp)
                 .background(MaterialTheme.colorScheme.primaryContainer),
         ) {
             if (!profile.banner.isNullOrBlank()) {
@@ -324,7 +329,7 @@ private fun ProfileHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
+                .padding(bottom = 12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -333,21 +338,21 @@ private fun ProfileHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .offset(y = (-28).dp)
-                        .size(76.dp)
+                        .offset(y = (-24).dp)
+                        .size(64.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
                         .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape),
                 ) {
                     UserAvatar(
                         avatarUrl = profile.avatar,
-                        size = 76.dp,
+                        size = 64.dp,
                     )
                 }
 
                 if (!isOwnProfile) {
                     val isFollowing = profile.viewer?.following != null
-                    Box(modifier = Modifier.padding(top = 10.dp)) {
+                    Box(modifier = Modifier.padding(top = 8.dp)) {
                         if (isFollowing) {
                             OutlinedButton(
                                 onClick = onToggleFollow,
@@ -369,15 +374,36 @@ private fun ProfileHeader(
                 }
             }
 
-            Text(
-                text = profile.displayName?.takeIf { it.isNotBlank() } ?: profile.handle,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                Text(
+                    text = profile.displayName?.takeIf { it.isNotBlank() } ?: profile.handle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (profile.verification?.verifiedStatus == "valid") {
+                    Icon(
+                        imageVector = Icons.Filled.Verified,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (!profile.handle.endsWith(".bsky.social") && profile.handle.contains(".")) {
+                    Icon(
+                        imageVector = Icons.Outlined.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
                 Text(
                     text = "@${profile.handle}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -398,15 +424,21 @@ private fun ProfileHeader(
                 }
             }
 
-            if (!profile.description.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
+            val bio = profile.description
+            if (!bio.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                val accentColor = MaterialTheme.colorScheme.primary
+                val annotatedBio = remember(bio, accentColor) {
+                    val facets = RichTextFacetBuilder.buildSyncFacets(bio)
+                    buildRichText(bio, facets, accentColor)
+                }
                 Text(
-                    text = profile.description,
+                    text = annotatedBio,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 StatText(count = profile.followersCount, label = stringResource(R.string.profile_followers_label))
                 StatText(count = profile.followsCount, label = stringResource(R.string.profile_following_label))

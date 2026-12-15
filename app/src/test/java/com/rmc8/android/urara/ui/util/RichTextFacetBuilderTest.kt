@@ -88,4 +88,14 @@ class RichTextFacetBuilderTest {
 
         assertEquals(listOf(CustomLinkSpan(3, 8, "https://urara.example")), updated)
     }
+
+    @Test
+    fun `buildSyncFacets extracts bio URLs and tags without network`() {
+        val bio = "Android dev https://example.com #Kotlin"
+        val facets = RichTextFacetBuilder.buildSyncFacets(bio)
+
+        assertEquals(2, facets.size)
+        assertEquals("https://example.com", facets[0].features.first()["uri"]?.jsonPrimitive?.content)
+        assertEquals("Kotlin", facets[1].features.first()["tag"]?.jsonPrimitive?.content)
+    }
 }
