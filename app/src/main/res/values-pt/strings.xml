@@ -439,4 +439,5 @@
     <string name="tip_jar_description">Apoie o desenvolvimento do Urara pelo Google Play.</string>
     <string name="tip_jar_unavailable">As opções não estão disponíveis no momento.</string>
     <string name="tip_jar_thank_you">Obrigado por apoiar o Urara!</string>
+    <string name="settings_section_experimental">Recursos experimentais</string>
 </resources>

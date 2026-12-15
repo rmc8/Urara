@@ -229,6 +229,13 @@ fun AdvancedSettingsScreen(
                 subtitle = "https://github.com/rmc8/Urara",
                 onClick = { openUrl("https://github.com/rmc8/Urara") },
             )
+            Text(
+                text = stringResource(R.string.settings_section_experimental),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
