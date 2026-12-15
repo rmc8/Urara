@@ -414,4 +414,9 @@
     <string name="list_description_label">Description (optional)</string>
     <string name="list_purpose_curated">Curation</string>
     <string name="list_purpose_moderation">Moderation</string>
+    <string name="timeline_filter_all">All</string>
+    <string name="timeline_filter_media_only">Media only</string>
+    <string name="timeline_filter_hide_reposts">No reposts</string>
+    <string name="timeline_filter_hide_replies">No replies</string>
+    <string name="timeline_filter_japanese_only">Japanese only</string>
 </resources>

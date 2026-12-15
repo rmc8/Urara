@@ -1,12 +1,16 @@
 package com.rmc8.android.urara.ui.timeline
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -207,6 +212,11 @@ fun TimelineScreen(
                         }
                     }
                 }
+                TimelineQuickFilterBar(
+                    activeFilters = uiState.activeFilters,
+                    onToggleFilter = viewModel::toggleQuickFilter,
+                    onClearFilters = viewModel::clearQuickFilters,
+                )
                 HorizontalDivider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
@@ -228,7 +238,7 @@ fun TimelineScreen(
             val realIndex = if (tabCount <= 1) 0 else ((page % tabCount) + tabCount) % tabCount
             val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
             val isActivePage = pageFeedUri == uiState.selectedFeedUri
-            val pagePosts = if (isActivePage) uiState.posts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
+            val pagePosts = if (isActivePage) uiState.visiblePosts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
             val pageListState = rememberLazyListState()
             val showScrollToTop by remember(pageListState) {
                 derivedStateOf {
@@ -309,7 +319,12 @@ fun TimelineScreen(
                                 onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
                                 onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
                             )
-                            HorizontalDivider(
+                            TimelineQuickFilterBar(
+                    activeFilters = uiState.activeFilters,
+                    onToggleFilter = viewModel::toggleQuickFilter,
+                    onClearFilters = viewModel::clearQuickFilters,
+                )
+                HorizontalDivider(
                                 thickness = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
@@ -385,6 +400,47 @@ fun TimelineScreen(
                 viewModel.deletePost(deleteTarget)
             },
             onDismiss = { pendingDeleteUri = null },
+        )
+    }
+}
+
+@Composable
+private fun TimelineQuickFilterBar(
+    activeFilters: Set<TimelineQuickFilter>,
+    onToggleFilter: (TimelineQuickFilter) -> Unit,
+    onClearFilters: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        FilterChip(
+            selected = activeFilters.isEmpty(),
+            onClick = onClearFilters,
+            label = { Text(stringResource(R.string.timeline_filter_all)) },
+        )
+        FilterChip(
+            selected = TimelineQuickFilter.MEDIA_ONLY in activeFilters,
+            onClick = { onToggleFilter(TimelineQuickFilter.MEDIA_ONLY) },
+            label = { Text(stringResource(R.string.timeline_filter_media_only)) },
+        )
+        FilterChip(
+            selected = TimelineQuickFilter.HIDE_REPOSTS in activeFilters,
+            onClick = { onToggleFilter(TimelineQuickFilter.HIDE_REPOSTS) },
+            label = { Text(stringResource(R.string.timeline_filter_hide_reposts)) },
+        )
+        FilterChip(
+            selected = TimelineQuickFilter.HIDE_REPLIES in activeFilters,
+            onClick = { onToggleFilter(TimelineQuickFilter.HIDE_REPLIES) },
+            label = { Text(stringResource(R.string.timeline_filter_hide_replies)) },
+        )
+        FilterChip(
+            selected = TimelineQuickFilter.JAPANESE_ONLY in activeFilters,
+            onClick = { onToggleFilter(TimelineQuickFilter.JAPANESE_ONLY) },
+            label = { Text(stringResource(R.string.timeline_filter_japanese_only)) },
         )
     }
 }

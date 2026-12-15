@@ -411,4 +411,9 @@
     <string name="list_description_label">설명 (선택)</string>
     <string name="list_purpose_curated">큐레이션</string>
     <string name="list_purpose_moderation">모더레이션</string>
+    <string name="timeline_filter_all">전체</string>
+    <string name="timeline_filter_media_only">미디어만</string>
+    <string name="timeline_filter_hide_reposts">리포스트 제외</string>
+    <string name="timeline_filter_hide_replies">답글 제외</string>
+    <string name="timeline_filter_japanese_only">일본어만</string>
 </resources>
