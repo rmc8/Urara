@@ -166,6 +166,7 @@ data class NewPostRecord(
     val reply: ReplyRef? = null,
     val embed: JsonObject? = null,
     val langs: List<String>? = null,
+    val via: String = "Urara (Android)",
 )
 
 enum class ReplyRestriction {

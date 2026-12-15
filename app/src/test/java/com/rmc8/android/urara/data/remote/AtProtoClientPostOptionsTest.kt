@@ -56,6 +56,7 @@ class AtProtoClientPostOptionsTest {
         client.createThreadgate(postUri = created.uri, restriction = ReplyRestriction.FOLLOWING)
 
         assertTrue(bodies[0].contains(""""langs":["ja"]"""))
+        assertTrue(bodies[0].contains(""""via":"Urara (Android)""""))
         assertTrue(bodies[1].contains(""""collection":"app.bsky.feed.threadgate""""))
         assertTrue(bodies[1].contains(""""rkey":"3ktest""""))
         assertTrue(bodies[1].contains(""""app.bsky.feed.threadgate#followingRule""""))
