@@ -40,6 +40,10 @@ private class FakeTimelineCacheStore : TimelineCacheStore {
     override suspend fun clearForAccount(accountDid: String) {
         map.keys.removeAll { it.first == accountDid }
     }
+
+    override suspend fun clearAll() {
+        map.clear()
+    }
 }
 
 class TimelineCacheTest {

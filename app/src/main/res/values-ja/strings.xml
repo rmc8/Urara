@@ -324,4 +324,12 @@
     <string name="settings_hide_reaction_counts">リアクション数を非表示にする</string>
     <string name="settings_hide_reaction_counts_desc">投稿のいいね・リポスト・返信などの数値を隠します</string>
     <string name="feeds_section_created">作成したフィード</string>
+    <string name="moderation_section_labelers">購読中のラベラー</string>
+    <string name="moderation_empty_labelers">購読中のラベラーはありません</string>
+    <string name="moderation_labeler_remove">解除</string>
+    <string name="settings_external_media_embeds">外部メディアの埋め込み</string>
+    <string name="settings_external_media_embeds_desc">外部メディアリンクのインラインプレビューを表示します</string>
+    <string name="settings_section_interests">興味・関心</string>
+    <string name="settings_clear_cache">キャッシュを削除</string>
+    <string name="settings_cache_cleared">キャッシュを削除しました</string>
 </resources>

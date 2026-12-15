@@ -34,6 +34,9 @@ interface TimelineCacheDao {
 
     @Query("DELETE FROM cached_timelines WHERE accountDid = :accountDid")
     suspend fun clearForAccount(accountDid: String)
+
+    @Query("DELETE FROM cached_timelines")
+    suspend fun clearAll()
 }
 
 @Database(
@@ -49,6 +52,7 @@ interface TimelineCacheStore {
     suspend fun getCachedTimeline(accountDid: String, feedKey: String): TimelineResponse?
     suspend fun saveTimeline(accountDid: String, feedKey: String, response: TimelineResponse)
     suspend fun clearForAccount(accountDid: String)
+    suspend fun clearAll()
 }
 
 @Singleton
@@ -80,5 +84,9 @@ class RoomTimelineCacheStore @Inject constructor(
 
     override suspend fun clearForAccount(accountDid: String) {
         dao.clearForAccount(accountDid)
+    }
+
+    override suspend fun clearAll() {
+        dao.clearAll()
     }
 }

@@ -327,4 +327,12 @@
     <string name="settings_hide_reaction_counts">Hide reaction counts</string>
     <string name="settings_hide_reaction_counts_desc">Hide like, repost, and reply numbers on posts</string>
     <string name="feeds_section_created">Your Feeds</string>
+    <string name="moderation_section_labelers">Subscribed Labelers</string>
+    <string name="moderation_empty_labelers">No subscribed labelers</string>
+    <string name="moderation_labeler_remove">Remove</string>
+    <string name="settings_external_media_embeds">External media embeds</string>
+    <string name="settings_external_media_embeds_desc">Show inline previews for external media links</string>
+    <string name="settings_section_interests">Interests</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
 </resources>

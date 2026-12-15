@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.util.asString
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContentAndMediaSettingsScreen(
     onBackClick: () -> Unit,
@@ -127,6 +130,12 @@ fun ContentAndMediaSettingsScreen(
                     checked = localSettings.hideReactionCounts,
                     onCheckedChange = viewModel::setHideReactionCounts,
                 )
+                ToggleSettingRow(
+                    title = stringResource(R.string.settings_external_media_embeds),
+                    subtitle = stringResource(R.string.settings_external_media_embeds_desc),
+                    checked = localSettings.enableExternalMediaEmbeds,
+                    onCheckedChange = viewModel::setEnableExternalMediaEmbeds,
+                )
 
                 SettingsSectionHeader(stringResource(R.string.settings_section_following_feed))
                 ToggleSettingRow(
@@ -192,6 +201,37 @@ fun ContentAndMediaSettingsScreen(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
+                }
+
+                SettingsSectionHeader(stringResource(R.string.settings_section_interests))
+                val defaultInterestTags = listOf(
+                    "art",
+                    "tech",
+                    "gaming",
+                    "music",
+                    "science",
+                    "books",
+                    "food",
+                    "photography",
+                    "sports",
+                    "news",
+                )
+                val allInterestTags = (defaultInterestTags + uiState.interests).distinct()
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    allInterestTags.forEach { tag ->
+                        FilterChip(
+                            selected = tag in uiState.interests,
+                            onClick = { viewModel.toggleInterest(tag) },
+                            enabled = !uiState.isUpdating,
+                            label = { Text("#$tag") },
+                        )
+                    }
                 }
             }
         }

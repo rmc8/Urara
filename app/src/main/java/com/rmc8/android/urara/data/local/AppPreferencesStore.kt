@@ -22,6 +22,7 @@ data class LocalAppSettings(
     val requireAltText: Boolean = false,
     val reduceMotion: Boolean = false,
     val hideReactionCounts: Boolean = false,
+    val enableExternalMediaEmbeds: Boolean = true,
     val primaryPostLanguage: String = Locale.getDefault().language.ifBlank { "en" },
     val contentLanguages: Set<String> = emptySet(),
 )
@@ -32,6 +33,7 @@ interface AppPreferencesStore {
     suspend fun setRequireAltText(enabled: Boolean)
     suspend fun setReduceMotion(enabled: Boolean)
     suspend fun setHideReactionCounts(enabled: Boolean)
+    suspend fun setEnableExternalMediaEmbeds(enabled: Boolean)
     suspend fun setPrimaryPostLanguage(languageCode: String)
     suspend fun setContentLanguages(languageCodes: Set<String>)
 }
@@ -46,6 +48,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
         val REQUIRE_ALT_TEXT = booleanPreferencesKey("require_alt_text")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val HIDE_REACTION_COUNTS = booleanPreferencesKey("hide_reaction_counts")
+        val ENABLE_EXTERNAL_MEDIA_EMBEDS = booleanPreferencesKey("enable_external_media_embeds")
         val PRIMARY_POST_LANGUAGE = stringPreferencesKey("primary_post_language")
         val CONTENT_LANGUAGES = stringSetPreferencesKey("content_languages")
     }
@@ -56,6 +59,7 @@ class DataStoreAppPreferencesStore @Inject constructor(
             requireAltText = prefs[Keys.REQUIRE_ALT_TEXT] ?: false,
             reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
             hideReactionCounts = prefs[Keys.HIDE_REACTION_COUNTS] ?: false,
+            enableExternalMediaEmbeds = prefs[Keys.ENABLE_EXTERNAL_MEDIA_EMBEDS] ?: true,
             primaryPostLanguage = prefs[Keys.PRIMARY_POST_LANGUAGE]
                 ?: Locale.getDefault().language.ifBlank { "en" },
             contentLanguages = prefs[Keys.CONTENT_LANGUAGES] ?: emptySet(),
@@ -76,6 +80,10 @@ class DataStoreAppPreferencesStore @Inject constructor(
 
     override suspend fun setHideReactionCounts(enabled: Boolean) {
         context.appDataStore.edit { it[Keys.HIDE_REACTION_COUNTS] = enabled }
+    }
+
+    override suspend fun setEnableExternalMediaEmbeds(enabled: Boolean) {
+        context.appDataStore.edit { it[Keys.ENABLE_EXTERNAL_MEDIA_EMBEDS] = enabled }
     }
 
     override suspend fun setPrimaryPostLanguage(languageCode: String) {

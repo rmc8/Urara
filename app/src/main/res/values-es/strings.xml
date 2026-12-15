@@ -324,4 +324,12 @@
     <string name="settings_hide_reaction_counts">Ocultar contadores de reacciones</string>
     <string name="settings_hide_reaction_counts_desc">Ocultar el número de me gusta, republicaciones y respuestas</string>
     <string name="feeds_section_created">Tus feeds</string>
+    <string name="moderation_section_labelers">Etiquetadores suscritos</string>
+    <string name="moderation_empty_labelers">No hay etiquetadores suscritos</string>
+    <string name="moderation_labeler_remove">Quitar</string>
+    <string name="settings_external_media_embeds">Medios externos integrados</string>
+    <string name="settings_external_media_embeds_desc">Mostrar vistas previas para enlaces de medios externos</string>
+    <string name="settings_section_interests">Intereses</string>
+    <string name="settings_clear_cache">Borrar caché</string>
+    <string name="settings_cache_cleared">Caché borrada</string>
 </resources>

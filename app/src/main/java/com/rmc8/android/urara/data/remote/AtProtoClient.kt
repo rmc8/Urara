@@ -29,6 +29,7 @@ import com.rmc8.android.urara.data.remote.model.GetBlocksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
@@ -38,6 +39,7 @@ import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
+import com.rmc8.android.urara.data.remote.model.LabelerViewInfo
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.ListAppPasswordsResponse
@@ -677,6 +679,103 @@ class AtProtoClient @Inject constructor(
             }
         }
         return response.preferences
+    }
+
+    suspend fun getInterests(): List<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#interestsPref"
+        } ?: return emptyList()
+        return pref["tags"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+            .filter { it.isNotBlank() }
+    }
+
+    suspend fun setInterests(tags: List<String>) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val withoutInterests = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#interestsPref"
+        }
+        val cleaned = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#interestsPref"))
+            put(
+                "tags",
+                buildJsonArray {
+                    cleaned.forEach { add(JsonPrimitive(it)) }
+                },
+            )
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutInterests + newPref))
+            }
+        }
+    }
+
+    suspend fun getSubscribedLabelers(): List<LabelerViewInfo> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val pref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        }
+        val dids = pref?.get("labelers")?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonObject["did"]?.jsonPrimitive?.contentOrNull }
+            .distinct()
+        if (dids.isEmpty()) return emptyList()
+        val services: GetLabelerServicesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.labeler.getServices") {
+                applyAuth(session)
+                dids.forEach { did -> parameter("dids", did) }
+                parameter("detailed", false)
+            }
+        }
+        return services.views
+    }
+
+    suspend fun removeSubscribedLabeler(did: String) {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                applyAuth(session)
+            }
+        }
+        val currentPref = response.preferences.firstOrNull {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        } ?: return
+        val updatedLabelers = currentPref["labelers"]?.jsonArray.orEmpty()
+            .filterNot { it.jsonObject["did"]?.jsonPrimitive?.contentOrNull == did }
+        val withoutLabelers = response.preferences.filterNot {
+            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#labelersPref"
+        }
+        val newPref = buildJsonObject {
+            put("\$type", JsonPrimitive("app.bsky.actor.defs#labelersPref"))
+            put(
+                "labelers",
+                buildJsonArray {
+                    updatedLabelers.forEach { add(it) }
+                },
+            )
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(PutPreferencesRequest(preferences = withoutLabelers + newPref))
+            }
+        }
     }
 
     suspend fun listNotifications(

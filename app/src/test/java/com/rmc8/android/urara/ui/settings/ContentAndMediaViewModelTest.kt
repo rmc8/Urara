@@ -46,6 +46,10 @@ private class FakeAppPreferencesStore : AppPreferencesStore {
         state.value = state.value.copy(hideReactionCounts = enabled)
     }
 
+    override suspend fun setEnableExternalMediaEmbeds(enabled: Boolean) {
+        state.value = state.value.copy(enableExternalMediaEmbeds = enabled)
+    }
+
     override suspend fun setPrimaryPostLanguage(languageCode: String) {
         state.value = state.value.copy(primaryPostLanguage = languageCode)
     }

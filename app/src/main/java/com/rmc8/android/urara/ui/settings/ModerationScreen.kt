@@ -54,6 +54,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.LabelerViewInfo
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
 
@@ -236,9 +237,12 @@ fun ModerationScreen(
                 else -> ContentFilterSettingsTab(
                     adultContentEnabled = uiState.contentPrefs.adultContentEnabled,
                     labelVisibilities = uiState.contentPrefs.labelVisibilities,
+                    labelers = uiState.labelers,
                     isUpdating = uiState.isUpdatingFilter,
                     onToggleAdultContent = viewModel::setAdultContentEnabled,
                     onSelectLabelVisibility = viewModel::setContentLabelVisibility,
+                    onRemoveLabeler = viewModel::removeSubscribedLabeler,
+                    onAuthorClick = onAuthorClick,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -252,9 +256,12 @@ fun ModerationScreen(
 private fun ContentFilterSettingsTab(
     adultContentEnabled: Boolean,
     labelVisibilities: Map<String, String>,
+    labelers: List<LabelerViewInfo>,
     isUpdating: Boolean,
     onToggleAdultContent: (Boolean) -> Unit,
     onSelectLabelVisibility: (String, String) -> Unit,
+    onRemoveLabeler: (String) -> Unit,
+    onAuthorClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val labelRows = listOf(
@@ -338,6 +345,68 @@ private fun ContentFilterSettingsTab(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
+        }
+
+        Text(
+            text = stringResource(R.string.moderation_section_labelers),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        )
+        if (labelers.isEmpty()) {
+            Text(
+                text = stringResource(R.string.moderation_empty_labelers),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        } else {
+            labelers.forEach { labeler ->
+                val creator = labeler.creator
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = creator != null) {
+                            creator?.did?.let(onAuthorClick)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    UserAvatar(avatarUrl = creator?.avatar, size = 38.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = creator?.displayName?.takeIf { it.isNotBlank() }
+                                ?: creator?.handle
+                                ?: labeler.uri,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        creator?.handle?.let {
+                            Text(
+                                text = "@$it",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (creator != null) {
+                        OutlinedButton(
+                            onClick = { onRemoveLabeler(creator.did) },
+                            enabled = !isUpdating,
+                        ) {
+                            Text(stringResource(R.string.moderation_labeler_remove))
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
         }
     }
 }

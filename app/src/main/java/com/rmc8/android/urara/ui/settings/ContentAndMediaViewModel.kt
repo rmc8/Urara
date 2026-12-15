@@ -23,6 +23,7 @@ import javax.inject.Inject
 data class ContentAndMediaUiState(
     val feedView: FeedViewPrefs = FeedViewPrefs(),
     val threadView: ThreadViewPrefs = ThreadViewPrefs(),
+    val interests: List<String> = emptyList(),
     val isLoading: Boolean = true,
     val isUpdating: Boolean = false,
     val errorMessage: UiText? = null,
@@ -51,24 +52,27 @@ class ContentAndMediaViewModel @Inject constructor(
     fun loadServerPrefs() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            runCatching { atProtoClient.getFeedAndThreadPrefs() }
-                .onSuccess { prefs ->
-                    _uiState.update {
-                        it.copy(
-                            feedView = prefs.feedView,
-                            threadView = prefs.threadView,
-                            isLoading = false,
-                        )
-                    }
+            runCatching {
+                val prefs = atProtoClient.getFeedAndThreadPrefs()
+                val interests = runCatching { atProtoClient.getInterests() }.getOrDefault(emptyList())
+                prefs to interests
+            }.onSuccess { (prefs, interests) ->
+                _uiState.update {
+                    it.copy(
+                        feedView = prefs.feedView,
+                        threadView = prefs.threadView,
+                        interests = interests,
+                        isLoading = false,
+                    )
                 }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
-                    }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
                 }
+            }
         }
     }
 
@@ -86,6 +90,35 @@ class ContentAndMediaViewModel @Inject constructor(
 
     fun setHideReactionCounts(enabled: Boolean) {
         viewModelScope.launch { appPreferencesStore.setHideReactionCounts(enabled) }
+    }
+
+    fun setEnableExternalMediaEmbeds(enabled: Boolean) {
+        viewModelScope.launch { appPreferencesStore.setEnableExternalMediaEmbeds(enabled) }
+    }
+
+    fun toggleInterest(tag: String) {
+        val trimmed = tag.trim()
+        if (trimmed.isEmpty()) return
+        val previous = _uiState.value.interests
+        val updated = if (trimmed in previous) {
+            previous.filterNot { it == trimmed }
+        } else {
+            previous + trimmed
+        }
+        _uiState.update { it.copy(interests = updated, isUpdating = true, errorMessage = null) }
+        viewModelScope.launch {
+            runCatching { atProtoClient.setInterests(updated) }
+                .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            interests = previous,
+                            isUpdating = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
+                }
+        }
     }
 
     fun updateFeedView(transform: (FeedViewPrefs) -> FeedViewPrefs) {

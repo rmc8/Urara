@@ -6,6 +6,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.ContentModerationPrefs
+import com.rmc8.android.urara.data.remote.model.LabelerViewInfo
 import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
@@ -23,6 +24,7 @@ data class ModerationUiState(
     val blocks: List<AuthorProfile> = emptyList(),
     val mutedWords: List<MutedWord> = emptyList(),
     val contentPrefs: ContentModerationPrefs = ContentModerationPrefs(),
+    val labelers: List<LabelerViewInfo> = emptyList(),
     val isLoading: Boolean = true,
     val isUpdatingWord: Boolean = false,
     val isUpdatingFilter: Boolean = false,
@@ -49,11 +51,15 @@ class ModerationViewModel @Inject constructor(
                 val blocksDeferred = async { atProtoClient.getBlocks().blocks }
                 val wordsDeferred = async { atProtoClient.getMutedWords() }
                 val contentDeferred = async { atProtoClient.getContentModerationPrefs() }
+                val labelersDeferred = async {
+                    runCatching { atProtoClient.getSubscribedLabelers() }.getOrDefault(emptyList())
+                }
                 QuadResult(
                     mutes = mutesDeferred.await(),
                     blocks = blocksDeferred.await(),
                     words = wordsDeferred.await(),
                     contentPrefs = contentDeferred.await(),
+                    labelers = labelersDeferred.await(),
                 )
             }.onSuccess { result ->
                 _uiState.update {
@@ -62,6 +68,7 @@ class ModerationViewModel @Inject constructor(
                         blocks = result.blocks,
                         mutedWords = result.words,
                         contentPrefs = result.contentPrefs,
+                        labelers = result.labelers,
                         isLoading = false,
                     )
                 }
@@ -207,6 +214,29 @@ class ModerationViewModel @Inject constructor(
         }
     }
 
+    fun removeSubscribedLabeler(did: String) {
+        val previous = _uiState.value.labelers
+        _uiState.update {
+            it.copy(
+                labelers = it.labelers.filterNot { l -> l.creator?.did == did },
+                isUpdatingFilter = true,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { atProtoClient.removeSubscribedLabeler(did) }
+                .onSuccess { _uiState.update { it.copy(isUpdatingFilter = false) } }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            labelers = previous,
+                            isUpdatingFilter = false,
+                            errorMessage = error.toUiText(R.string.error_moderation_action),
+                        )
+                    }
+                }
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
@@ -216,5 +246,6 @@ class ModerationViewModel @Inject constructor(
         val blocks: List<AuthorProfile>,
         val words: List<MutedWord>,
         val contentPrefs: ContentModerationPrefs,
+        val labelers: List<LabelerViewInfo>,
     )
 }

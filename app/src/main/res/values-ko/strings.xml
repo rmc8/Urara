@@ -324,4 +324,12 @@
     <string name="settings_hide_reaction_counts">반응 수 숨기기</string>
     <string name="settings_hide_reaction_counts_desc">게시물의 좋아요, 재게시, 답글 수를 숨깁니다</string>
     <string name="feeds_section_created">내가 만든 피드</string>
+    <string name="moderation_section_labelers">구독 중인 라벨러</string>
+    <string name="moderation_empty_labelers">구독 중인 라벨러가 없습니다</string>
+    <string name="moderation_labeler_remove">제거</string>
+    <string name="settings_external_media_embeds">외부 미디어 임베드</string>
+    <string name="settings_external_media_embeds_desc">외부 미디어 링크의 인라인 미리보기를 표시합니다</string>
+    <string name="settings_section_interests">관심사</string>
+    <string name="settings_clear_cache">캐시 지우기</string>
+    <string name="settings_cache_cleared">캐시를 지웠습니다</string>
 </resources>

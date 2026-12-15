@@ -324,4 +324,12 @@
     <string name="settings_hide_reaction_counts">Reaktionszähler ausblenden</string>
     <string name="settings_hide_reaction_counts_desc">Anzahl der Likes, Reposts und Antworten bei Beiträgen ausblenden</string>
     <string name="feeds_section_created">Deine Feeds</string>
+    <string name="moderation_section_labelers">Abonnierte Labeler</string>
+    <string name="moderation_empty_labelers">Keine abonnierten Labeler</string>
+    <string name="moderation_labeler_remove">Entfernen</string>
+    <string name="settings_external_media_embeds">Externe Medien-Einbettungen</string>
+    <string name="settings_external_media_embeds_desc">Inline-Vorschau für externe Medienlinks anzeigen</string>
+    <string name="settings_section_interests">Interessen</string>
+    <string name="settings_clear_cache">Cache leeren</string>
+    <string name="settings_cache_cleared">Cache geleert</string>
 </resources>

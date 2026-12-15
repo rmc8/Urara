@@ -578,3 +578,16 @@ data class PutNotificationPreferencesV2Request(
     val reply: FilterableNotificationPref? = null,
     val repost: FilterableNotificationPref? = null,
 )
+
+@Serializable
+data class LabelerViewInfo(
+    val uri: String,
+    val cid: String = "",
+    val creator: AuthorProfile? = null,
+    val likeCount: Int? = null,
+)
+
+@Serializable
+data class GetLabelerServicesResponse(
+    val views: List<LabelerViewInfo> = emptyList(),
+)
