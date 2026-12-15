@@ -9,6 +9,7 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
+import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -108,6 +109,8 @@ data class LinkCardDraft(
 
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
+    val feeds: List<GeneratorView> = emptyList(),
+    val selectedFeedUri: String? = null,
     val currentUserDid: String? = null,
     val currentUserHandle: String? = null,
     val currentUserDisplayName: String? = null,
@@ -152,6 +155,7 @@ class TimelineViewModel @Inject constructor(
             }
         }
         loadInitial()
+        loadSavedFeeds()
     }
 
     fun loadInitial() {
@@ -161,11 +165,48 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
+    fun selectFeed(feedUri: String?) {
+        if (_uiState.value.selectedFeedUri == feedUri) return
+        _uiState.update {
+            it.copy(
+                selectedFeedUri = feedUri,
+                posts = emptyList(),
+                cursor = null,
+                isInitialLoading = true,
+                isLoadingMore = false,
+                errorMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            fetchTimeline(cursor = null, append = false)
+        }
+    }
+
     fun refresh() {
         if (_uiState.value.isRefreshing) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
             fetchTimeline(cursor = null, append = false)
+            loadSavedFeeds()
+        }
+    }
+
+    private fun loadSavedFeeds() {
+        viewModelScope.launch {
+            runCatching {
+                val uris = atProtoClient.getSavedFeedUris()
+                atProtoClient.getFeedGenerators(uris)
+            }.onSuccess { generators ->
+                _uiState.update { state ->
+                    val validSelected = state.selectedFeedUri?.takeIf { selected ->
+                        generators.any { it.uri == selected }
+                    }
+                    state.copy(
+                        feeds = generators,
+                        selectedFeedUri = validSelected,
+                    )
+                }
+            }
         }
     }
 
@@ -181,8 +222,13 @@ class TimelineViewModel @Inject constructor(
     }
 
     private suspend fun fetchTimeline(cursor: String?, append: Boolean) {
+        val activeFeedUri = _uiState.value.selectedFeedUri
         runCatching {
-            atProtoClient.getTimeline(cursor = cursor)
+            if (activeFeedUri == null) {
+                atProtoClient.getTimeline(cursor = cursor)
+            } else {
+                atProtoClient.getFeed(feedUri = activeFeedUri, cursor = cursor)
+            }
         }.onSuccess { response ->
             val mapped = response.feed.map { it.toUiModel() }
             _uiState.update { current ->

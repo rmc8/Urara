@@ -261,6 +261,16 @@ data class GetActorFeedsResponse(
 )
 
 @Serializable
+data class GetPreferencesResponse(
+    val preferences: List<JsonObject> = emptyList(),
+)
+
+@Serializable
+data class GetFeedGeneratorsResponse(
+    val feeds: List<GeneratorView> = emptyList(),
+)
+
+@Serializable
 data class GeneratorView(
     val uri: String,
     val cid: String = "",

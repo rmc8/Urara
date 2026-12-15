@@ -23,6 +23,7 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Cerrar sesión</string>
     <string name="cd_new_post">Nueva publicación</string>
+    <string name="timeline_tab_following">Siguiendo</string>
     <string name="composer_title">Nueva publicación</string>
     <string name="composer_submit">Publicar</string>
     <string name="composer_placeholder">¿Qué está pasando?</string>

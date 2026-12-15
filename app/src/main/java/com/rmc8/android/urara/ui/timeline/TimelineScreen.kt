@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,8 +23,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,16 +112,46 @@ fun TimelineScreen(
                             modifier = Modifier.size(28.dp),
                         )
                     },
-                    actions = {
-                        IconButton(onClick = viewModel::logout) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = stringResource(R.string.cd_sign_out),
-                            )
-                        }
-                    },
                     scrollBehavior = scrollBehavior,
                 )
+                if (uiState.feeds.isNotEmpty()) {
+                    val selectedIndex = if (uiState.selectedFeedUri == null) {
+                        0
+                    } else {
+                        val idx = uiState.feeds.indexOfFirst { it.uri == uiState.selectedFeedUri }
+                        if (idx >= 0) idx + 1 else 0
+                    }
+                    SecondaryScrollableTabRow(
+                        selectedTabIndex = selectedIndex,
+                        edgePadding = 12.dp,
+                        divider = {},
+                    ) {
+                        Tab(
+                            selected = selectedIndex == 0,
+                            onClick = { viewModel.selectFeed(null) },
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.timeline_tab_following),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                        uiState.feeds.forEachIndexed { index, feed ->
+                            Tab(
+                                selected = selectedIndex == index + 1,
+                                onClick = { viewModel.selectFeed(feed.uri) },
+                                text = {
+                                    Text(
+                                        text = feed.displayName,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
                 HorizontalDivider(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,

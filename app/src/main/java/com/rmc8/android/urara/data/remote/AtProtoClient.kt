@@ -11,9 +11,12 @@ import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
+import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
+import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
+import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
@@ -56,10 +59,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -330,6 +337,81 @@ class AtProtoClient @Inject constructor(
                 }
             }
         }
+    }
+
+    suspend fun getFeed(
+        feedUri: String,
+        cursor: String? = null,
+        limit: Int = 30,
+    ): TimelineResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeed") {
+                bearerAuth(session.accessJwt)
+                parameter("feed", feedUri)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getSavedFeedUris(): List<String> {
+        val response: GetPreferencesResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                bearerAuth(session.accessJwt)
+            }
+        }
+        val pinned = mutableListOf<String>()
+        val saved = mutableListOf<String>()
+
+        response.preferences.forEach { pref ->
+            val type = pref["\$type"]?.jsonPrimitive?.contentOrNull
+            when (type) {
+                "app.bsky.actor.defs#savedFeedsPrefV2" -> {
+                    val items = pref["items"]?.jsonArray.orEmpty()
+                    items.forEach { element ->
+                        val obj = element.jsonObject
+                        val itemType = obj["type"]?.jsonPrimitive?.contentOrNull
+                        val value = obj["value"]?.jsonPrimitive?.contentOrNull
+                        val isPinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
+                        if (itemType == "feed" && !value.isNullOrBlank()) {
+                            if (isPinned) pinned += value else saved += value
+                        }
+                    }
+                }
+                "app.bsky.actor.defs#savedFeedsPref" -> {
+                    pref["pinned"]?.jsonArray.orEmpty().forEach { element ->
+                        val uri = element.jsonPrimitive.contentOrNull
+                        if (!uri.isNullOrBlank()) pinned += uri
+                    }
+                    pref["saved"]?.jsonArray.orEmpty().forEach { element ->
+                        val uri = element.jsonPrimitive.contentOrNull
+                        if (!uri.isNullOrBlank()) saved += uri
+                    }
+                }
+            }
+        }
+        return (pinned + saved).distinct()
+    }
+
+    suspend fun getFeedGenerators(feedUris: List<String>): List<GeneratorView> {
+        if (feedUris.isEmpty()) return emptyList()
+        val generatorsByUri = LinkedHashMap<String, GeneratorView>()
+        feedUris.chunked(25).forEach { chunk ->
+            val response: GetFeedGeneratorsResponse = executeAuthorized { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeedGenerators") {
+                    bearerAuth(session.accessJwt)
+                    chunk.forEach { uri ->
+                        parameter("feeds", uri)
+                    }
+                }
+            }
+            response.feeds.forEach { feed ->
+                generatorsByUri[feed.uri] = feed
+            }
+        }
+        return feedUris.mapNotNull { generatorsByUri[it] }
     }
 
     suspend fun getPostThread(
