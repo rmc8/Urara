@@ -168,8 +168,31 @@ const {
         </a>
         <nav class="site-nav" aria-label="メインナビゲーション">
           <a href="/">ホーム</a>
+          <a href="/blog/">Blog</a>
           <a href="/privacy">プライバシー</a>
           <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <button
+            id="urara-theme-toggle"
+            type="button"
+            aria-label="Toggle theme"
+            style="border: 1px solid rgba(148,163,184,0.35); border-radius: 6px; padding: 3px 10px; font-size: 12px; background: transparent; color: inherit; cursor: pointer;"
+          >
+            Light
+          </button>
+          <select
+            id="urara-lang-select"
+            aria-label="Language"
+            onchange="window.location.href = this.value"
+            style="border: 1px solid rgba(148,163,184,0.35); border-radius: 6px; padding: 3px 8px; font-size: 12px; background: #0f172a; color: #e2e8f0; cursor: pointer;"
+          >
+            <option value="/?lang=en">English</option>
+            <option value="/ja/">日本語</option>
+            <option value="/de/">Deutsch</option>
+            <option value="/es/">Español</option>
+            <option value="/fr/">Français</option>
+            <option value="/ko/">한국어</option>
+            <option value="/pt/">Português</option>
+          </select>
         </nav>
       </header>
 

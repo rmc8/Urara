@@ -30,7 +30,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     heroTitle1: 'A Bluesky client for Android,',
     heroTitle2: 'shaped to your pace.',
     heroDesc:
-      'Urara is an open-source Android client for Bluesky and the AT Protocol. Clean Material 3 UI by default, with opt-in power-user tools tucked neatly into Experimental Settings.',
+      'An Android Bluesky app with a clean default look and optional power tools.',
     ctaGithub: 'GitHub Repository',
     ctaBlog: 'Read the Blog',
     navBlog: 'Blog',
@@ -64,7 +64,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     heroTitle1: 'あなたのペースで使える、',
     heroTitle2: 'Android 向け Bluesky クライアント。',
     heroDesc:
-      'Urara はオープンソース（GPLv3）の Android 向け Bluesky / AT Protocol クライアントです。普段は Material 3 ベースのすっきりした見た目で、必要なときだけ詳細設定からパワーユーザー向け機能をオンにできます。',
+      'シンプルな見た目と、必要なときだけ使える拡張機能を備えた Android 向け Bluesky アプリです。',
     ctaGithub: 'GitHub リポジトリ',
     ctaBlog: 'Blog を読む',
     navBlog: 'Blog',

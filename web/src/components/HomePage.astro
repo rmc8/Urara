@@ -31,31 +31,8 @@ const copy = HOME_COPY[lang];
       })();
     </script>
   )}
-  <main class="mx-auto max-w-4xl px-4 py-8 space-y-10 text-slate-100">
-    <div class="flex items-center justify-end gap-3 text-xs text-slate-300">
-      <a href="/blog/" class="hover:text-white">{copy.navBlog}</a>
-      <button
-        id="urara-theme-toggle"
-        type="button"
-        aria-label="Toggle theme"
-        class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
-      >
-        Theme
-      </button>
-      <select
-        aria-label="Language"
-        onchange="window.location.href = this.value"
-        class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
-      >
-        {SUPPORTED_LOCALES.map((l) => (
-          <option value={l === 'en' ? '/?lang=en' : `/${l}/`} selected={l === lang}>
-            {LOCALE_LABELS[l]}
-          </option>
-        ))}
-      </select>
-    </div>
-
-    <section class="space-y-4 py-2">
+  <main class="mx-auto max-w-4xl px-4 py-10 space-y-12 text-slate-100">
+    <section class="space-y-5 py-6">
       <h1 class="text-4xl font-semibold tracking-tight text-white">
         {copy.heroTitle1}<br />{copy.heroTitle2}
       </h1>
@@ -119,8 +96,12 @@ const copy = HOME_COPY[lang];
       border-color: #e2e8f0 !important;
     }
   </style>
-  <script is:inline>
+  <script is:inline define:vars={{ currentLang: lang }}>
     (function () {
+      var sel = document.getElementById('urara-lang-select');
+      if (sel) {
+        sel.value = currentLang === 'en' ? '/?lang=en' : '/' + currentLang + '/';
+      }
       var btn = document.getElementById('urara-theme-toggle');
       var root = document.documentElement;
       function apply(mode) {
