@@ -45,6 +45,7 @@ data class ProfileUiState(
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isUpdatingFollow: Boolean = false,
+    val isUpdatingModeration: Boolean = false,
     val cursor: String? = null,
     val errorMessage: UiText? = null,
 )
@@ -410,6 +411,93 @@ class ProfileViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun toggleMute() {
+        val currentProfile = _uiState.value.profile ?: return
+        if (_uiState.value.isOwnProfile || _uiState.value.isUpdatingModeration) return
+
+        val wasMuted = currentProfile.viewer?.muted == true
+        val optimisticViewer = (currentProfile.viewer ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
+            .copy(muted = !wasMuted)
+
+        _uiState.update {
+            it.copy(
+                isUpdatingModeration = true,
+                profile = currentProfile.copy(viewer = optimisticViewer),
+            )
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                if (wasMuted) {
+                    atProtoClient.unmuteActor(currentProfile.did)
+                } else {
+                    atProtoClient.muteActor(currentProfile.did)
+                }
+            }.onSuccess {
+                _uiState.update { it.copy(isUpdatingModeration = false) }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingModeration = false,
+                        profile = currentProfile,
+                        errorMessage = error.toUiText(R.string.error_profile_load),
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleBlock() {
+        val currentProfile = _uiState.value.profile ?: return
+        if (_uiState.value.isOwnProfile || _uiState.value.isUpdatingModeration) return
+
+        val existingBlockUri = currentProfile.viewer?.blocking
+        val wasBlocked = existingBlockUri != null
+        val optimisticViewer = (currentProfile.viewer ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
+            .copy(blocking = if (wasBlocked) null else "pending")
+
+        _uiState.update {
+            it.copy(
+                isUpdatingModeration = true,
+                profile = currentProfile.copy(viewer = optimisticViewer),
+            )
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                if (wasBlocked) {
+                    atProtoClient.unblockActor(existingBlockUri)
+                    null
+                } else {
+                    atProtoClient.blockActor(currentProfile.did).uri
+                }
+            }.onSuccess { newBlockUri ->
+                _uiState.update { state ->
+                    val latest = state.profile ?: return@update state
+                    state.copy(
+                        isUpdatingModeration = false,
+                        profile = latest.copy(
+                            viewer = (latest.viewer ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
+                                .copy(blocking = newBlockUri),
+                        ),
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isUpdatingModeration = false,
+                        profile = currentProfile,
+                        errorMessage = error.toUiText(R.string.error_profile_load),
+                    )
+                }
+            }
+        }
+    }
+
+    fun notifyComingSoon() {
+        _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.tab_coming_soon)) }
     }
 
     fun logout() {

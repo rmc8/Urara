@@ -89,6 +89,8 @@ data class VerificationState(
 data class ProfileViewerState(
     val following: String? = null,
     val followedBy: String? = null,
+    val muted: Boolean = false,
+    val blocking: String? = null,
 )
 
 @Serializable
@@ -180,6 +182,18 @@ data class FollowRecord(
     @SerialName($$"$type") val type: String = "app.bsky.graph.follow",
     val subject: String,
     val createdAt: String,
+)
+
+@Serializable
+data class BlockRecord(
+    @SerialName($$"$type") val type: String = "app.bsky.graph.block",
+    val subject: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class MuteActorRequest(
+    val actor: String,
 )
 
 @Serializable
