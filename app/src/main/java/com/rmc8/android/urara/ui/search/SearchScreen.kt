@@ -23,8 +23,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,6 +69,7 @@ import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
+import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
 
 @Composable
@@ -78,6 +81,9 @@ fun SearchScreen(
     onTagClick: (String) -> Unit,
     onQuoteClick: (PostUiModel) -> Unit = {},
     onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
+    currentAvatarUrl: String? = null,
+    onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -132,6 +138,13 @@ fun SearchScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
                             )
                         }
                     }
@@ -198,6 +211,21 @@ fun SearchScreen(
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
+                            }
+                        }
+                    }
+                    if (!showBackButton) {
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
                             }
                         }
                     }
@@ -324,6 +352,21 @@ fun SearchScreen(
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                 }
+                            }
+                        }
+                    }
+                    if (!showBackButton) {
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
                             }
                         }
                     }

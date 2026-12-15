@@ -450,7 +450,7 @@ fun UraraApp(
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                gesturesEnabled = currentDest?.hasRoute<TimelineRoute>() == true,
+                gesturesEnabled = showBottomBar,
                 drawerContent = {
                     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
                         Column(
@@ -799,6 +799,9 @@ fun UraraApp(
                                 navController.navigate(ComposePostRoute)
                             },
                             onCollectionClick = openCollection,
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -834,6 +837,9 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                             viewModel = notificationsViewModel,
                         )
@@ -1027,6 +1033,9 @@ fun UraraApp(
                             onConvoClick = { convoId, title ->
                                 navController.navigate(ChatConvoRoute(convoId = convoId, title = title))
                             },
+                            currentAvatarUrl = currentProfile?.avatar,
+                            onMenuClick = { drawerScope.launch { drawerState.open() } },
+                            onOwnProfileClick = { navController.navigate(MyProfileRoute) },
                             bottomBarPadding = bottomPadding,
                         )
                     }

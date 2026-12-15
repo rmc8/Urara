@@ -21,15 +21,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +65,9 @@ import com.rmc8.android.urara.ui.util.asString
 fun NotificationsScreen(
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
+    currentAvatarUrl: String? = null,
+    onMenuClick: () -> Unit = {},
+    onOwnProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: NotificationsViewModel,
 ) {
@@ -101,11 +107,34 @@ fun NotificationsScreen(
             Column {
                 TopAppBar(
                     expandedHeight = 48.dp,
+                    navigationIcon = {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.cd_menu),
+                            )
+                        }
+                    },
                     title = {
                         Text(
                             text = stringResource(R.string.nav_notifications),
                             fontWeight = FontWeight.SemiBold,
                         )
+                    },
+                    actions = {
+                        IconButton(onClick = onOwnProfileClick) {
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.nav_profile),
+                                )
+                            }
+                        }
                     },
                 )
                 HorizontalDivider(
