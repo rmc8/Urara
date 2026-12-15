@@ -161,5 +161,24 @@ data class NewPostRecord(
     @SerialName($$"$type") val type: String = "app.bsky.feed.post",
     val text: String,
     val createdAt: String,
+    val facets: List<Facet>? = null,
     val reply: ReplyRef? = null,
+    val embed: JsonObject? = null,
+)
+
+@Serializable
+data class ResolveHandleResponse(
+    val did: String,
+)
+
+@Serializable
+data class UploadBlobResponse(
+    val blob: JsonObject,
+)
+
+data class LinkPreview(
+    val uri: String,
+    val title: String,
+    val description: String,
+    val thumbUrl: String? = null,
 )

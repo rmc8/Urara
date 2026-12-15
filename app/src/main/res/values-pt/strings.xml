@@ -25,6 +25,16 @@
     <string name="composer_title">Nova publicação</string>
     <string name="composer_submit">Publicar</string>
     <string name="composer_placeholder">O que está acontecendo?</string>
+    <string name="cd_attach_image">Anexar imagens</string>
+    <string name="cd_attach_link">Anexar cartão de link</string>
+    <string name="composer_alt_label">Texto ALT</string>
+    <string name="composer_alt_placeholder">Descreva esta imagem…</string>
+    <string name="composer_alt_save">Salvar</string>
+    <string name="composer_link_url_label">URL do link</string>
+    <string name="composer_link_title_label">Título (opcional)</string>
+    <string name="composer_link_description_label">Descrição (opcional)</string>
+    <string name="composer_link_fetch">Buscar prévia</string>
+    <string name="composer_link_loading">Buscando prévia do link…</string>
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>

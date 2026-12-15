@@ -1,5 +1,7 @@
 package com.rmc8.android.urara.ui.timeline
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
@@ -7,8 +9,11 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
+import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.StrongRef
+import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -80,6 +88,19 @@ data class PostUiModel(
             else -> "text"
         }
 }
+
+data class AttachedImageDraft(
+    val uri: Uri,
+    val alt: String = "",
+)
+
+data class LinkCardDraft(
+    val uri: String,
+    val title: String = "",
+    val description: String = "",
+    val thumbUrl: String? = null,
+    val isLoading: Boolean = false,
+)
 
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
@@ -233,14 +254,44 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
-    fun createPost(text: String, onSuccess: () -> Unit) {
+    suspend fun fetchLinkPreview(url: String): LinkPreview? {
+        return atProtoClient.fetchLinkPreview(url)
+    }
+
+    fun createPost(
+        text: String,
+        images: List<AttachedImageDraft> = emptyList(),
+        linkCard: LinkCardDraft? = null,
+        context: Context? = null,
+        onSuccess: () -> Unit,
+    ) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
+        val normalizedLinkUri = linkCard?.uri?.trim()?.takeIf {
+            it.startsWith("http://") || it.startsWith("https://")
+        }
+        if (trimmed.isEmpty() && images.isEmpty() && normalizedLinkUri == null) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isPosting = true, errorMessage = null) }
             runCatching {
-                atProtoClient.createPost(trimmed)
+                val facets = RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                    atProtoClient.resolveHandle(handle)
+                }
+                val embed = when {
+                    images.isNotEmpty() && context != null -> buildImagesEmbed(context, images)
+                    normalizedLinkUri != null -> buildExternalEmbed(
+                        uri = normalizedLinkUri,
+                        title = linkCard.title.trim().ifEmpty { normalizedLinkUri },
+                        description = linkCard.description.trim(),
+                        thumbUrl = linkCard.thumbUrl,
+                    )
+                    else -> null
+                }
+                atProtoClient.createPost(
+                    text = trimmed,
+                    facets = facets,
+                    embed = embed,
+                )
             }.onSuccess {
                 _uiState.update { it.copy(isPosting = false) }
                 onSuccess()
@@ -253,6 +304,59 @@ class TimelineViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun buildImagesEmbed(
+        context: Context,
+        images: List<AttachedImageDraft>,
+    ): JsonObject {
+        val uploadedImages = images.take(4).map { draft ->
+            val processed = ImageAttachmentProcessor.process(context, draft.uri)
+                ?: error("Failed to process image attachment")
+            val blob = atProtoClient.uploadBlob(processed.bytes, processed.mimeType)
+            buildJsonObject {
+                put("alt", JsonPrimitive(draft.alt.trim()))
+                put("image", blob)
+                put(
+                    "aspectRatio",
+                    buildJsonObject {
+                        put("width", JsonPrimitive(processed.width))
+                        put("height", JsonPrimitive(processed.height))
+                    },
+                )
+            }
+        }
+        return buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.embed.images"))
+            put("images", buildJsonArray { uploadedImages.forEach { add(it) } })
+        }
+    }
+
+    private suspend fun buildExternalEmbed(
+        uri: String,
+        title: String,
+        description: String,
+        thumbUrl: String?,
+    ): JsonObject {
+        val thumbBlob = thumbUrl?.let { url ->
+            atProtoClient.downloadBytes(url)?.let { (bytes, mimeType) ->
+                runCatching { atProtoClient.uploadBlob(bytes, mimeType) }.getOrNull()
+            }
+        }
+        return buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.embed.external"))
+            put(
+                "external",
+                buildJsonObject {
+                    put("uri", JsonPrimitive(uri))
+                    put("title", JsonPrimitive(title))
+                    put("description", JsonPrimitive(description))
+                    if (thumbBlob != null) {
+                        put("thumb", thumbBlob)
+                    }
+                },
+            )
         }
     }
 

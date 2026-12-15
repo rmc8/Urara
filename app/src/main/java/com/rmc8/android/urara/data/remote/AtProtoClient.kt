@@ -7,14 +7,18 @@ import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
+import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.LikeRecord
+import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.RepostRecord
+import com.rmc8.android.urara.data.remote.model.ResolveHandleResponse
 import com.rmc8.android.urara.data.remote.model.SessionResponse
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
+import com.rmc8.android.urara.data.remote.model.UploadBlobResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -24,6 +28,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -32,6 +37,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
@@ -98,12 +104,63 @@ class AtProtoClient @Inject constructor(
         }
     }
 
-    suspend fun createPost(text: String, reply: ReplyRef? = null): CreateRecordResponse {
+    suspend fun resolveHandle(handle: String): String? {
+        return runCatching {
+            val response: ResolveHandleResponse = executeAuthorized { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.identity.resolveHandle") {
+                    bearerAuth(session.accessJwt)
+                    parameter("handle", handle)
+                }
+            }
+            response.did
+        }.getOrNull()
+    }
+
+    suspend fun uploadBlob(bytes: ByteArray, mimeType: String): JsonObject {
+        val response: UploadBlobResponse = executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.uploadBlob") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.parse(mimeType))
+                setBody(bytes)
+            }
+        }
+        return response.blob
+    }
+
+    suspend fun fetchLinkPreview(url: String): LinkPreview? {
+        return runCatching {
+            val response = httpClient.get(url)
+            if (!response.status.isSuccess()) return@runCatching null
+            val html = response.bodyAsText().take(200_000)
+            LinkMetadataParser.parse(url, html)
+        }.getOrNull()
+    }
+
+    suspend fun downloadBytes(url: String, maxBytes: Int = 950_000): Pair<ByteArray, String>? {
+        return runCatching {
+            val response = httpClient.get(url)
+            if (!response.status.isSuccess()) return@runCatching null
+            val contentType = response.contentType()?.withoutParameters()?.toString() ?: return@runCatching null
+            if (!contentType.startsWith("image/")) return@runCatching null
+            val bytes = response.bodyAsBytes()
+            if (bytes.isEmpty() || bytes.size > maxBytes) return@runCatching null
+            bytes to contentType
+        }.getOrNull()
+    }
+
+    suspend fun createPost(
+        text: String,
+        facets: List<Facet> = emptyList(),
+        reply: ReplyRef? = null,
+        embed: JsonObject? = null,
+    ): CreateRecordResponse {
         val record = json.encodeToJsonElement(
             NewPostRecord(
                 text = text,
                 createdAt = Instant.now().toString(),
+                facets = facets.takeIf { it.isNotEmpty() },
                 reply = reply,
+                embed = embed,
             ),
         ).jsonObject
 

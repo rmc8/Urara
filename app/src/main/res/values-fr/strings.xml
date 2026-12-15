@@ -25,6 +25,16 @@
     <string name="composer_title">Nouvelle publication</string>
     <string name="composer_submit">Publier</string>
     <string name="composer_placeholder">Quoi de neuf ?</string>
+    <string name="cd_attach_image">Joindre des images</string>
+    <string name="cd_attach_link">Joindre une carte de lien</string>
+    <string name="composer_alt_label">Texte ALT</string>
+    <string name="composer_alt_placeholder">Décrire cette image…</string>
+    <string name="composer_alt_save">Enregistrer</string>
+    <string name="composer_link_url_label">URL du lien</string>
+    <string name="composer_link_title_label">Titre (facultatif)</string>
+    <string name="composer_link_description_label">Description (facultatif)</string>
+    <string name="composer_link_fetch">Charger l\'aperçu</string>
+    <string name="composer_link_loading">Chargement de l\'aperçu…</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

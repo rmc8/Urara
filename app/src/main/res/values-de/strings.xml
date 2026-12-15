@@ -25,6 +25,16 @@
     <string name="composer_title">Neuer Beitrag</string>
     <string name="composer_submit">Posten</string>
     <string name="composer_placeholder">Was gibt\'s Neues?</string>
+    <string name="cd_attach_image">Bilder anhängen</string>
+    <string name="cd_attach_link">Link-Vorschau anhängen</string>
+    <string name="composer_alt_label">ALT-Text</string>
+    <string name="composer_alt_placeholder">Dieses Bild beschreiben…</string>
+    <string name="composer_alt_save">Speichern</string>
+    <string name="composer_link_url_label">Link-URL</string>
+    <string name="composer_link_title_label">Titel (optional)</string>
+    <string name="composer_link_description_label">Beschreibung (optional)</string>
+    <string name="composer_link_fetch">Vorschau laden</string>
+    <string name="composer_link_loading">Link-Vorschau wird geladen…</string>
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>

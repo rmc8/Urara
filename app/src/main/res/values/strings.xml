@@ -28,6 +28,16 @@
     <string name="composer_title">New post</string>
     <string name="composer_submit">Post</string>
     <string name="composer_placeholder">What\'s up?</string>
+    <string name="cd_attach_image">Attach images</string>
+    <string name="cd_attach_link">Attach link card</string>
+    <string name="composer_alt_label">ALT text</string>
+    <string name="composer_alt_placeholder">Describe this image…</string>
+    <string name="composer_alt_save">Save</string>
+    <string name="composer_link_url_label">Link URL</string>
+    <string name="composer_link_title_label">Title (optional)</string>
+    <string name="composer_link_description_label">Description (optional)</string>
+    <string name="composer_link_fetch">Fetch preview</string>
+    <string name="composer_link_loading">Fetching link preview…</string>
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>

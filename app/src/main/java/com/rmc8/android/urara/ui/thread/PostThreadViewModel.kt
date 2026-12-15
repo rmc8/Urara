@@ -11,6 +11,7 @@ import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -108,7 +109,10 @@ class PostThreadViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSendingReply = true, errorMessage = null) }
             runCatching {
-                atProtoClient.createPost(text = trimmed, reply = replyRef)
+                val facets = RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                    atProtoClient.resolveHandle(handle)
+                }
+                atProtoClient.createPost(text = trimmed, facets = facets, reply = replyRef)
             }.onSuccess {
                 _uiState.update { it.copy(isSendingReply = false) }
                 onSuccess()
