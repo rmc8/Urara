@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircleFilled
@@ -385,6 +384,13 @@ fun ProfileScreen(
                                             showEditProfileDialog = true
                                         },
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.cd_sign_out)) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.logout()
+                                        },
+                                    )
                                 } else {
                                     val isMuted = activeProfile.viewer?.muted == true
                                     DropdownMenuItem(
@@ -437,21 +443,6 @@ fun ProfileScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                    if (!showBackButton && uiState.isOwnProfile) {
-                        IconButton(
-                            onClick = viewModel::logout,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = stringResource(R.string.cd_sign_out),
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
                         }
                     }
                 }
