@@ -83,6 +83,17 @@
     <string name="profile_add_to_starter_pack">Ajouter à un pack de démarrage</string>
     <string name="profile_report">Signaler le compte</string>
     <string name="cd_more_options">Plus d\'options</string>
+
+    <!-- Notifications -->
+    <string name="notif_liked">%1$s a aimé votre publication</string>
+    <string name="notif_reposted">%1$s a reposté votre publication</string>
+    <string name="notif_followed">%1$s s\'est abonné(e) à vous</string>
+    <string name="notif_replied">%1$s vous a répondu</string>
+    <string name="notif_mentioned">%1$s vous a mentionné(e)</string>
+    <string name="notif_quoted">%1$s a cité votre publication</string>
+    <string name="notif_interacted">%1$s a interagi avec vous</string>
+    <string name="notif_empty">Aucune notification pour le moment.</string>
+    <string name="error_notifications_load">Impossible de charger les notifications.</string>
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>

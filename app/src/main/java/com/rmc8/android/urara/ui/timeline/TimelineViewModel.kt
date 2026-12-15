@@ -588,7 +588,7 @@ private fun extractQuotedPost(embed: JsonObject?): QuotedPostUiModel? {
     )
 }
 
-private fun formatRelativeTime(isoTimestamp: String): UiText {
+internal fun formatRelativeTime(isoTimestamp: String): UiText {
     if (isoTimestamp.isBlank()) return UiText.Dynamic("")
     return runCatching {
         val created = Instant.parse(isoTimestamp)

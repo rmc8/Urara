@@ -83,6 +83,17 @@
     <string name="profile_add_to_starter_pack">スターターパックに追加</string>
     <string name="profile_report">アカウントを通報</string>
     <string name="cd_more_options">その他のオプション</string>
+
+    <!-- Notifications -->
+    <string name="notif_liked">%1$s があなたの投稿にいいねしました</string>
+    <string name="notif_reposted">%1$s があなたの投稿をリポストしました</string>
+    <string name="notif_followed">%1$s があなたをフォローしました</string>
+    <string name="notif_replied">%1$s があなたに返信しました</string>
+    <string name="notif_mentioned">%1$s があなたをメンションしました</string>
+    <string name="notif_quoted">%1$s があなたの投稿を引用しました</string>
+    <string name="notif_interacted">%1$s からの通知</string>
+    <string name="notif_empty">通知はまだありません</string>
+    <string name="error_notifications_load">通知の取得に失敗しました</string>
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>
