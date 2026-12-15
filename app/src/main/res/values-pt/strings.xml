@@ -60,6 +60,9 @@
     <string name="dm_empty">Nenhuma mensagem ainda.</string>
     <string name="dm_scope_hint">As mensagens diretas exigem uma senha de app com permissão de chat.</string>
     <string name="drawer_switch_account">Trocar de conta</string>
+    <string name="account_add">Adicionar conta</string>
+    <string name="account_remove">Remover conta</string>
+    <string name="composer_switch_account">Publicar como</string>
     <string name="drawer_theme">Tema</string>
     <string name="drawer_language">Idioma</string>
     <string name="drawer_moderation">Moderação</string>

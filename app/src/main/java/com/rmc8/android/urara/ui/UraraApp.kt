@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
@@ -42,9 +45,12 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
@@ -55,11 +61,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,6 +94,7 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
+import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.chat.ChatScreen
@@ -149,12 +160,27 @@ class AppViewModel @Inject constructor(
             initialValue = ThemeSettings(),
         )
 
+    val currentUserDid: StateFlow<String?> = sessionStore.sessionFlow
+        .map { it?.did }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
         .map { it?.handle }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
+        )
+
+    val savedAccounts: StateFlow<List<UserSession>> = sessionStore.accountsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
         )
 
     private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
@@ -187,7 +213,26 @@ class AppViewModel @Inject constructor(
 
     private suspend fun fetchProfileFor(did: String) {
         runCatching { atProtoClient.getProfile(did) }
-            .onSuccess { _currentProfile.value = it }
+            .onSuccess {
+                _currentProfile.value = it
+                sessionStore.updateAccountProfile(
+                    did = it.did,
+                    displayName = it.displayName,
+                    avatarUrl = it.avatar,
+                )
+            }
+    }
+
+    fun switchAccount(did: String) {
+        viewModelScope.launch {
+            sessionStore.switchAccount(did)
+        }
+    }
+
+    fun removeAccount(did: String) {
+        viewModelScope.launch {
+            sessionStore.removeAccount(did)
+        }
     }
 
     fun logout() {
@@ -252,6 +297,9 @@ data object EditProfileRoute
 data object ThemeSettingsRoute
 
 @Serializable
+data object AddAccountRoute
+
+@Serializable
 data object ChatRoute
 
 @Serializable
@@ -313,13 +361,23 @@ fun UraraApp(
         }
 
         AuthState.Authenticated -> {
-            val navController = rememberNavController()
+            val currentUserDid by appViewModel.currentUserDid.collectAsStateWithLifecycle()
+            val savedAccounts by appViewModel.savedAccounts.collectAsStateWithLifecycle()
             val notificationsViewModel: NotificationsViewModel = hiltViewModel()
+            LaunchedEffect(currentUserDid) {
+                if (currentUserDid != null) {
+                    notificationsViewModel.resetForAccountChange()
+                    appViewModel.refreshCurrentProfile()
+                }
+            }
+            key(currentUserDid) {
+            val navController = rememberNavController()
             val notifState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
             val currentProfile by appViewModel.currentProfile.collectAsStateWithLifecycle()
             val currentUserHandle by appViewModel.currentUserHandle.collectAsStateWithLifecycle()
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
+            var showAccountSwitcher by remember { mutableStateOf(false) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
             val comingSoonText = stringResource(R.string.tab_coming_soon)
@@ -420,7 +478,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
+                                showAccountSwitcher = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -455,7 +513,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
+                                showAccountSwitcher = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -495,7 +553,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
+                                showAccountSwitcher = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -510,7 +568,7 @@ fun UraraApp(
                             },
                             onClick = {
                                 drawerScope.launch { drawerState.close() }
-                                navController.navigate(ThemeSettingsRoute)
+                                showAccountSwitcher = true
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -887,7 +945,15 @@ fun UraraApp(
                         val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
                         ComposePostScreen(
                             onBackClick = { navController.popBackStack() },
+                            onAddAccountClick = { navController.navigate(AddAccountRoute) },
                             viewModel = timelineViewModel,
+                        )
+                    }
+                    composable<AddAccountRoute> {
+                        LoginScreen(
+                            isAddingAccount = true,
+                            onBackClick = { navController.popBackStack() },
+                            onLoginSuccess = { navController.popBackStack() },
                         )
                     }
                     composable<PostThreadRoute> { backStack ->
@@ -957,7 +1023,138 @@ fun UraraApp(
                 }
             }
             }
+            if (showAccountSwitcher) {
+                AccountSwitcherBottomSheet(
+                    accounts = savedAccounts,
+                    activeDid = currentUserDid,
+                    onSelectAccount = { did ->
+                        showAccountSwitcher = false
+                        appViewModel.switchAccount(did)
+                    },
+                    onRemoveAccount = { did ->
+                        appViewModel.removeAccount(did)
+                    },
+                    onAddAccount = {
+                        showAccountSwitcher = false
+                        navController.navigate(AddAccountRoute)
+                    },
+                    onDismiss = { showAccountSwitcher = false },
+                )
+            }
+            }
         }
     }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountSwitcherBottomSheet(
+    accounts: List<UserSession>,
+    activeDid: String?,
+    onSelectAccount: (String) -> Unit,
+    onRemoveAccount: (String) -> Unit,
+    onAddAccount: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.drawer_switch_account),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            accounts.forEach { account ->
+                val isActive = account.did == activeDid
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (!isActive) {
+                                onSelectAccount(account.did)
+                            } else {
+                                onDismiss()
+                            }
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    UserAvatar(
+                        avatarUrl = account.avatarUrl,
+                        size = 40.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = account.displayName?.takeIf { it.isNotBlank() } ?: "@${account.handle}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "@${account.handle}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (isActive) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (accounts.size > 1) {
+                        IconButton(onClick = { onRemoveAccount(account.did) }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.account_remove),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onAddAccount)
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.account_add),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
     }
 }

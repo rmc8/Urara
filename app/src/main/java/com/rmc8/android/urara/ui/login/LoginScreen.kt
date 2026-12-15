@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AlternateEmail
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,14 +54,40 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
+    isAddingAccount: Boolean = false,
+    onBackClick: (() -> Unit)? = null,
+    onLoginSuccess: (() -> Unit)? = null,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fieldShape = RoundedCornerShape(14.dp)
 
-    Scaffold { innerPadding ->
+    LaunchedEffect(isAddingAccount) {
+        if (isAddingAccount) {
+            viewModel.prepareForAddAccount()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            if (isAddingAccount && onBackClick != null) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.account_add)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back),
+                            )
+                        }
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -127,7 +156,9 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            val passwordState = rememberTextFieldState(initialText = uiState.appPassword)
+            val passwordState = rememberTextFieldState(
+                initialText = if (isAddingAccount) "" else uiState.appPassword,
+            )
             var passwordHidden by remember { mutableStateOf(true) }
 
             LaunchedEffect(passwordState.text) {
@@ -167,7 +198,7 @@ fun LoginScreen(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-                onKeyboardAction = { viewModel.login() },
+                onKeyboardAction = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -191,7 +222,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = viewModel::login,
+                onClick = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
                 enabled = !uiState.isLoading,
                 shape = fieldShape,
                 modifier = Modifier

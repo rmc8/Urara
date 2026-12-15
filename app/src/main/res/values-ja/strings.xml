@@ -60,6 +60,9 @@
     <string name="dm_empty">メッセージはまだありません。</string>
     <string name="dm_scope_hint">DMを利用するには、チャット権限付きのアプリパスワードでログインしてください。</string>
     <string name="drawer_switch_account">アカウント切り替え</string>
+    <string name="account_add">アカウントを追加</string>
+    <string name="account_remove">アカウントを削除</string>
+    <string name="composer_switch_account">投稿アカウント</string>
     <string name="drawer_theme">テーマ</string>
     <string name="drawer_language">言語</string>
     <string name="drawer_moderation">モデレーション</string>

@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -83,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
@@ -96,6 +99,7 @@ import java.util.Locale
 @Composable
 fun ComposePostScreen(
     onBackClick: () -> Unit,
+    onAddAccountClick: () -> Unit = {},
     viewModel: TimelineViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -113,6 +117,11 @@ fun ComposePostScreen(
     var showLinkTextDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showReplyControlDialog by remember { mutableStateOf(false) }
+    var showAccountPickerDialog by remember { mutableStateOf(false) }
+    var selectedAccountDid by remember(uiState.currentUserDid) { mutableStateOf(uiState.currentUserDid) }
+    val selectedAccount = remember(uiState.savedAccounts, selectedAccountDid) {
+        uiState.savedAccounts.firstOrNull { it.did == selectedAccountDid }
+    }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var selectedLang by remember {
         mutableStateOf(
@@ -217,6 +226,7 @@ fun ComposePostScreen(
                                     linkCard = linkCard,
                                     langs = listOf(selectedLang),
                                     replyRestriction = replyRestriction,
+                                    accountDid = selectedAccountDid,
                                     context = context,
                                     onSuccess = onBackClick,
                                 )
@@ -387,21 +397,28 @@ fun ComposePostScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            val handle = uiState.currentUserHandle
+            val handle = selectedAccount?.handle ?: uiState.currentUserHandle
             if (!handle.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp),
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = !uiState.isPosting) {
+                            showAccountPickerDialog = true
+                        }
+                        .padding(vertical = 4.dp)
+                        .padding(bottom = 4.dp),
                 ) {
                     UserAvatar(
-                        avatarUrl = uiState.currentUserAvatarUrl,
+                        avatarUrl = selectedAccount?.avatarUrl ?: uiState.currentUserAvatarUrl,
                         size = 36.dp,
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        val displayName = uiState.currentUserDisplayName ?: handle
+                        val displayName = selectedAccount?.displayName?.takeIf { it.isNotBlank() }
+                            ?: uiState.currentUserDisplayName
+                            ?: handle
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.titleSmall,
@@ -417,6 +434,11 @@ fun ComposePostScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = stringResource(R.string.composer_switch_account),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -644,6 +666,22 @@ fun ComposePostScreen(
             onSelect = { restriction ->
                 replyRestriction = restriction
                 showReplyControlDialog = false
+            },
+        )
+    }
+
+    if (showAccountPickerDialog) {
+        ComposeAccountPickerDialog(
+            accounts = uiState.savedAccounts,
+            selectedDid = selectedAccountDid,
+            onDismiss = { showAccountPickerDialog = false },
+            onSelectAccount = { did ->
+                selectedAccountDid = did
+                showAccountPickerDialog = false
+            },
+            onAddAccount = {
+                showAccountPickerDialog = false
+                onAddAccountClick()
             },
         )
     }
@@ -941,6 +979,93 @@ private fun ReplyRestrictionDialog(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ComposeAccountPickerDialog(
+    accounts: List<UserSession>,
+    selectedDid: String?,
+    onDismiss: () -> Unit,
+    onSelectAccount: (String) -> Unit,
+    onAddAccount: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.composer_switch_account)) },
+        text = {
+            Column {
+                accounts.forEach { account ->
+                    val selected = account.did == selectedDid
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onSelectAccount(account.did) }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                    ) {
+                        UserAvatar(
+                            avatarUrl = account.avatarUrl,
+                            size = 32.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = account.displayName?.takeIf { it.isNotBlank() } ?: "@${account.handle}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "@${account.handle}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelectAccount(account.did) },
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onAddAccount)
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.account_add),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         },

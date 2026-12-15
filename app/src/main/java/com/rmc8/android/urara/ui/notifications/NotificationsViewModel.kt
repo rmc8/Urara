@@ -62,6 +62,11 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 
+    fun resetForAccountChange() {
+        _uiState.value = NotificationsUiState()
+        refreshUnreadCount()
+    }
+
     fun loadInitial() {
         viewModelScope.launch {
             _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
