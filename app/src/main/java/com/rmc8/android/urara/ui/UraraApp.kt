@@ -82,6 +82,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -165,415 +166,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-sealed interface AuthState {
-    data object Loading : AuthState
-    data object Unauthenticated : AuthState
-    data object Authenticated : AuthState
-}
-
-@HiltViewModel
-class AppViewModel @Inject constructor(
-    private val sessionStore: SessionStore,
-    private val atProtoClient: AtProtoClient,
-    private val themePreferencesStore: ThemePreferencesStore,
-    private val appPreferencesStore: AppPreferencesStore,
-    private val draftStore: DraftStore,
-) : ViewModel() {
-    val authState: StateFlow<AuthState> = sessionStore.sessionFlow
-        .map { session ->
-            if (session == null) AuthState.Unauthenticated else AuthState.Authenticated
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = AuthState.Loading,
-        )
-
-    val themeSettings: StateFlow<ThemeSettings> = themePreferencesStore.settingsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ThemeSettings(),
-        )
-
-    val localAppSettings: StateFlow<LocalAppSettings> = appPreferencesStore.settingsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = LocalAppSettings(),
-        )
-
-    val drafts: StateFlow<List<PostDraft>> = draftStore.draftsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
-        )
-
-    private val _bookmarkedUris = MutableStateFlow<Set<String>>(emptySet())
-    val bookmarkedUris: StateFlow<Set<String>> = _bookmarkedUris.asStateFlow()
-
-    val currentUserDid: StateFlow<String?> = sessionStore.sessionFlow
-        .map { it?.did }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
-
-    val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
-        .map { it?.handle }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
-
-    val activeSession: StateFlow<UserSession?> = sessionStore.sessionFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
-
-    val savedAccounts: StateFlow<List<UserSession>> = sessionStore.accountsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
-        )
-
-    private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
-    val currentProfile: StateFlow<AuthorProfile?> = _currentProfile.asStateFlow()
-    private val _hiddenPostUris = MutableStateFlow<Set<String>>(emptySet())
-    val hiddenPostUris: StateFlow<Set<String>> = _hiddenPostUris.asStateFlow()
-    private val _mutedThreadRoots = MutableStateFlow<Set<String>>(emptySet())
-    val mutedThreadRoots: StateFlow<Set<String>> = _mutedThreadRoots.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            sessionStore.sessionFlow.collect { session ->
-                if (session == null) {
-                    _currentProfile.value = null
-                    _hiddenPostUris.value = emptySet()
-                    _mutedThreadRoots.value = emptySet()
-                } else {
-                    fetchProfileFor(session.did)
-                    runCatching { atProtoClient.getHiddenPosts() }
-                        .onSuccess { _hiddenPostUris.value = it }
-                }
-            }
-        }
-    }
-
-    fun refreshCurrentProfile() {
-        viewModelScope.launch {
-            val did = sessionStore.getSession()?.did ?: return@launch
-            fetchProfileFor(did)
-        }
-    }
-
-    fun refreshCurrentProfileIfNeeded() {
-        if (_currentProfile.value == null) {
-            refreshCurrentProfile()
-        }
-    }
-
-    private suspend fun fetchProfileFor(did: String) {
-        runCatching { atProtoClient.getProfile(did) }
-            .onSuccess {
-                _currentProfile.value = it
-                sessionStore.updateAccountProfile(
-                    did = it.did,
-                    displayName = it.displayName,
-                    avatarUrl = it.avatar,
-                )
-            }
-    }
-
-    suspend fun resolveActorDid(actor: String): String? {
-        if (actor.startsWith("did:")) return actor
-        return runCatching { atProtoClient.resolveHandle(actor) }.getOrNull()
-    }
-
-    fun switchAccount(did: String) {
-        viewModelScope.launch {
-            sessionStore.switchAccount(did)
-        }
-    }
-
-    fun removeAccount(did: String) {
-        viewModelScope.launch {
-            sessionStore.removeAccount(did)
-        }
-    }
-
-    fun logout() {
-        viewModelScope.launch {
-            sessionStore.clear()
-        }
-    }
-
-    fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch {
-            themePreferencesStore.setThemeMode(mode)
-        }
-    }
-
-    fun setPrimaryPostLanguage(languageCode: String) {
-        viewModelScope.launch {
-            appPreferencesStore.setPrimaryPostLanguage(languageCode)
-        }
-    }
-
-    fun toggleContentLanguage(languageCode: String) {
-        viewModelScope.launch {
-            val current = localAppSettings.value.contentLanguages
-            val updated = if (languageCode in current) current - languageCode else current + languageCode
-            appPreferencesStore.setContentLanguages(updated)
-        }
-    }
-
-    fun hidePost(post: PostUiModel, onResult: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            runCatching { atProtoClient.hidePost(post.uri) }
-                .onSuccess { updated ->
-                    _hiddenPostUris.value = updated
-                    onResult(true)
-                }
-                .onFailure { onResult(false) }
-        }
-    }
-
-    fun toggleMuteThread(post: PostUiModel, onResult: (muted: Boolean, success: Boolean) -> Unit) {
-        val rootUri = post.replyRootRef?.uri ?: post.uri
-        val currentlyMuted = rootUri in _mutedThreadRoots.value
-        viewModelScope.launch {
-            runCatching {
-                if (currentlyMuted) {
-                    atProtoClient.unmuteThread(rootUri)
-                } else {
-                    atProtoClient.muteThread(rootUri)
-                }
-            }.onSuccess {
-                _mutedThreadRoots.value = if (currentlyMuted) {
-                    _mutedThreadRoots.value - rootUri
-                } else {
-                    _mutedThreadRoots.value + rootUri
-                }
-                onResult(!currentlyMuted, true)
-            }.onFailure {
-                onResult(currentlyMuted, false)
-            }
-        }
-    }
-
-    fun setLightAccentColor(option: AccentColorOption) {
-        viewModelScope.launch {
-            themePreferencesStore.setLightAccentColor(option)
-        }
-    }
-
-    fun setDarkAccentColor(option: AccentColorOption) {
-        viewModelScope.launch {
-            themePreferencesStore.setDarkAccentColor(option)
-        }
-    }
-
-    fun setFontScale(scale: Float) {
-        viewModelScope.launch {
-            themePreferencesStore.setFontScale(scale)
-        }
-    }
-
-    fun saveDraft(draft: PostDraft) {
-        viewModelScope.launch { draftStore.saveDraft(draft) }
-    }
-
-    fun deleteDraft(id: String) {
-        viewModelScope.launch { draftStore.deleteDraft(id) }
-    }
-
-    fun refreshBookmarks() {
-        viewModelScope.launch {
-            runCatching { atProtoClient.getBookmarks(limit = 50).first.map { it.uri }.toSet() }
-                .onSuccess { _bookmarkedUris.value = it }
-        }
-    }
-
-    fun toggleBookmark(
-        post: PostUiModel,
-        onResult: (added: Boolean, success: Boolean) -> Unit,
-    ) {
-        val wasBookmarked = post.uri in _bookmarkedUris.value
-        _bookmarkedUris.value = if (wasBookmarked) {
-            _bookmarkedUris.value - post.uri
-        } else {
-            _bookmarkedUris.value + post.uri
-        }
-        viewModelScope.launch {
-            val result = runCatching {
-                if (wasBookmarked) {
-                    atProtoClient.deleteBookmark(post.uri)
-                } else {
-                    atProtoClient.createBookmark(post.uri, post.cid)
-                }
-            }
-            if (result.isFailure) {
-                _bookmarkedUris.value = if (wasBookmarked) {
-                    _bookmarkedUris.value + post.uri
-                } else {
-                    _bookmarkedUris.value - post.uri
-                }
-            }
-            onResult(!wasBookmarked, result.isSuccess)
-        }
-    }
-
-    fun reportPost(
-        post: PostUiModel,
-        reasonType: String,
-        note: String,
-        onResult: (Boolean) -> Unit,
-    ) {
-        viewModelScope.launch {
-            val ok = runCatching {
-                atProtoClient.createPostReport(post.uri, post.cid, reasonType, note)
-            }.isSuccess
-            onResult(ok)
-        }
-    }
-
-    fun reportAccount(
-        did: String,
-        reasonType: String,
-        note: String,
-        onResult: (Boolean) -> Unit,
-    ) {
-        viewModelScope.launch {
-            val ok = runCatching {
-                atProtoClient.createAccountReport(did, reasonType, note)
-            }.isSuccess
-            onResult(ok)
-        }
-    }
-}
-
-@Serializable
-data object LoginRoute
-
-@Serializable
-data object TimelineRoute
-
-@Serializable
-data object SearchRoute
-
-@Serializable
-data object NotificationsRoute
-
-@Serializable
-data object MyProfileRoute
-
-@Serializable
-data class ProfileRoute(val actor: String)
-
-@Serializable
-data class TagSearchRoute(val query: String)
-
-@Serializable
-data object ComposePostRoute
-
-@Serializable
-data object EditProfileRoute
-
-@Serializable
-data object ThemeSettingsRoute
-
-@Serializable
-data object LanguageSettingsRoute
-
-@Serializable
-data object ModerationRoute
-
-@Serializable
-data object ContentAndMediaRoute
-
-@Serializable
-data object PrivacyAndAccountRoute
-
-@Serializable
-data object NotificationSettingsRoute
-
-@Serializable
-data object AdvancedSettingsRoute
-
-@Serializable
-data object FeedsRoute
-
-@Serializable
-data object BookmarksRoute
-
-@Serializable
-data class AddAccountRoute(
-    val prefillHandle: String? = null,
-    val prefillServiceUrl: String? = null,
-)
-
-@Serializable
-data object ChatRoute
-
-@Serializable
-data class ChatConvoRoute(
-    val convoId: String,
-    val title: String,
-)
-
-@Serializable
-data class PostThreadRoute(val postUri: String)
-
-@Serializable
-data class PostQuotesRoute(val postUri: String)
-
-@Serializable
-data class PostReactionsRoute(val postUri: String)
-
-@Serializable
-data class ProfileSearchRoute(
-    val actor: String,
-    val handle: String,
-)
-
-@Serializable
-data class StarterPackDetailRoute(val starterPackUri: String)
-
-@Serializable
-data class ActorListRoute(
-    val mode: String,
-    val target: String,
-    val title: String,
-)
-
-@Serializable
-data class CollectionFeedRoute(
-    val mode: String,
-    val uri: String,
-    val title: String,
-)
-
-private data class TopLevelTab(
-    val route: Any,
-    val labelResId: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-)
-
-private val TOP_LEVEL_TABS = listOf(
-    TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
-    TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
-    TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
-    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
-)
-
 @Composable
 fun UraraApp(
     appViewModel: AppViewModel = hiltViewModel(),
@@ -637,6 +229,7 @@ fun UraraApp(
             var pendingReportPost by remember { mutableStateOf<PostUiModel?>(null) }
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
+            val resources = LocalResources.current
 
             LaunchedEffect(pendingSharePayload) {
                 if (pendingSharePayload != null) {
@@ -1026,7 +619,7 @@ fun UraraApp(
                             appViewModel.toggleBookmark(post) { added, success ->
                                 drawerScope.launch {
                                     appSnackbarHostState.showSnackbar(
-                                        context.getString(
+                                        resources.getString(
                                             when {
                                                 !success -> R.string.error_network
                                                 added -> R.string.bookmark_added
@@ -1047,7 +640,7 @@ fun UraraApp(
                             appViewModel.hidePost(post) { ok ->
                                 drawerScope.launch {
                                     appSnackbarHostState.showSnackbar(
-                                        context.getString(
+                                        resources.getString(
                                             if (ok) R.string.post_hidden_notice else R.string.error_network,
                                         ),
                                     )
@@ -1058,7 +651,7 @@ fun UraraApp(
                             appViewModel.toggleMuteThread(post) { muted, ok ->
                                 drawerScope.launch {
                                     appSnackbarHostState.showSnackbar(
-                                        context.getString(
+                                        resources.getString(
                                             when {
                                                 !ok -> R.string.error_network
                                                 muted -> R.string.thread_muted_notice
@@ -1074,7 +667,7 @@ fun UraraApp(
                         appViewModel.reportAccount(did, reasonType, note) { ok ->
                             drawerScope.launch {
                                 appSnackbarHostState.showSnackbar(
-                                    context.getString(
+                                    resources.getString(
                                         if (ok) R.string.report_submitted else R.string.error_network,
                                     ),
                                 )
@@ -1121,7 +714,7 @@ fun UraraApp(
                         )
                     }
                     composable<SearchRoute> {
-                        val timelineEntry = remember(navController) {
+                        val timelineEntry = remember(navController.currentBackStackEntry) {
                             runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
@@ -1149,7 +742,7 @@ fun UraraApp(
                         )
                     }
                     composable<TagSearchRoute> {
-                        val timelineEntry = remember(navController) {
+                        val timelineEntry = remember(navController.currentBackStackEntry) {
                             runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
                         }
                         val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
@@ -1729,7 +1322,7 @@ fun UraraApp(
                         appViewModel.reportPost(reportPostTarget, reasonType, note) { ok ->
                             drawerScope.launch {
                                 appSnackbarHostState.showSnackbar(
-                                    context.getString(
+                                    resources.getString(
                                         if (ok) R.string.report_submitted else R.string.error_network,
                                     ),
                                 )
@@ -1742,128 +1335,5 @@ fun UraraApp(
         }
     }
     }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AccountSwitcherBottomSheet(
-    accounts: List<UserSession>,
-    activeDid: String?,
-    onSelectAccount: (String) -> Unit,
-    onReauthAccount: (UserSession) -> Unit,
-    onRemoveAccount: (String) -> Unit,
-    onAddAccount: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.drawer_switch_account),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            accounts.forEach { account ->
-                val isActive = account.did == activeDid
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            when {
-                                account.isSessionExpired -> onReauthAccount(account)
-                                !isActive -> onSelectAccount(account.did)
-                                else -> onDismiss()
-                            }
-                        }
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    UserAvatar(
-                        avatarUrl = account.avatarUrl,
-                        size = 40.dp,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = account.displayName?.takeIf { it.isNotBlank() } ?: "@${account.handle}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "@${account.handle}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (account.isSessionExpired) {
-                            Text(
-                                text = stringResource(R.string.account_session_expired),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                    if (isActive && !account.isSessionExpired) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    if (accounts.size > 1) {
-                        IconButton(onClick = { onRemoveAccount(account.did) }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.account_remove),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onAddAccount)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(R.string.account_add),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
     }
 }

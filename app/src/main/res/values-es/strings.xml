@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">Borrador guardado</string>
     <string name="composer_drafts_count">Borradores (%1$d)</string>
     <string name="composer_drafts_title">Borradores</string>
+    <string name="action_save">Guardar</string>
+    <string name="list_create">Crear lista</string>
+    <string name="list_create_title">Nueva lista</string>
+    <string name="list_edit">Editar lista</string>
+    <string name="list_edit_title">Editar lista</string>
+    <string name="list_delete">Eliminar lista</string>
+    <string name="list_delete_confirm_title">¿Eliminar lista?</string>
+    <string name="list_delete_confirm_message">Se eliminará \"%1$s\". Esta acción no se puede deshacer.</string>
+    <string name="list_name_label">Nombre</string>
+    <string name="list_description_label">Descripción (opcional)</string>
+    <string name="list_purpose_curated">Curación</string>
+    <string name="list_purpose_moderation">Moderación</string>
 </resources>

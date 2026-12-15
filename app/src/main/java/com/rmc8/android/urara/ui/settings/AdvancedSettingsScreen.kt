@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +67,7 @@ fun AdvancedSettingsScreen(
     viewModel: AdvancedSettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isClearingCache by viewModel.isClearingCache.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -221,7 +223,7 @@ fun AdvancedSettingsScreen(
                     viewModel.clearCache {
                         coroutineScope.launch {
                             snackbarHostState.showSnackbar(
-                                context.getString(R.string.settings_cache_cleared),
+                                resources.getString(R.string.settings_cache_cleared),
                             )
                         }
                     }

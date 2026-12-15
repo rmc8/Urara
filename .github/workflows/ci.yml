@@ -37,10 +37,5 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests (and build APK on main)
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            ./gradlew testDebugUnitTest --no-daemon
-          else
-            ./gradlew testDebugUnitTest assembleDebug --no-daemon
-          fi
+      - name: Run unit tests, lint, and build APKs
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon

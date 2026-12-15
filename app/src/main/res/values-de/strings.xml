@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">Entwurf gespeichert</string>
     <string name="composer_drafts_count">Entwürfe (%1$d)</string>
     <string name="composer_drafts_title">Entwürfe</string>
+    <string name="action_save">Speichern</string>
+    <string name="list_create">Liste erstellen</string>
+    <string name="list_create_title">Neue Liste</string>
+    <string name="list_edit">Liste bearbeiten</string>
+    <string name="list_edit_title">Liste bearbeiten</string>
+    <string name="list_delete">Liste löschen</string>
+    <string name="list_delete_confirm_title">Liste löschen?</string>
+    <string name="list_delete_confirm_message">\"%1$s\" wird gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="list_name_label">Name</string>
+    <string name="list_description_label">Beschreibung (optional)</string>
+    <string name="list_purpose_curated">Kuratierung</string>
+    <string name="list_purpose_moderation">Moderation</string>
 </resources>

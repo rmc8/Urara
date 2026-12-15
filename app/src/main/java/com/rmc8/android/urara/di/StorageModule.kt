@@ -2,6 +2,7 @@ package com.rmc8.android.urara.di
 
 import android.content.Context
 import androidx.room.Room
+import com.rmc8.android.urara.data.local.AndroidKeyStoreSessionCipher
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DataStoreAppPreferencesStore
 import com.rmc8.android.urara.data.local.DataStoreDraftStore
@@ -9,6 +10,7 @@ import com.rmc8.android.urara.data.local.DataStoreSessionStore
 import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.DataStoreThemePreferencesStore
 import com.rmc8.android.urara.data.local.RoomTimelineCacheStore
+import com.rmc8.android.urara.data.local.SessionCipher
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.TimelineCacheDao
@@ -29,6 +31,10 @@ abstract class StorageModule {
     @Binds
     @Singleton
     abstract fun bindSessionStore(impl: DataStoreSessionStore): SessionStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSessionCipher(impl: AndroidKeyStoreSessionCipher): SessionCipher
 
     @Binds
     @Singleton

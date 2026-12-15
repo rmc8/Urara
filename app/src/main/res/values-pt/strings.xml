@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">Rascunho salvo</string>
     <string name="composer_drafts_count">Rascunhos (%1$d)</string>
     <string name="composer_drafts_title">Rascunhos</string>
+    <string name="action_save">Salvar</string>
+    <string name="list_create">Criar lista</string>
+    <string name="list_create_title">Nova lista</string>
+    <string name="list_edit">Editar lista</string>
+    <string name="list_edit_title">Editar lista</string>
+    <string name="list_delete">Excluir lista</string>
+    <string name="list_delete_confirm_title">Excluir lista?</string>
+    <string name="list_delete_confirm_message">\"%1$s\" será excluída. Isso não pode ser desfeito.</string>
+    <string name="list_name_label">Nome</string>
+    <string name="list_description_label">Descrição (opcional)</string>
+    <string name="list_purpose_curated">Curadoria</string>
+    <string name="list_purpose_moderation">Moderação</string>
 </resources>
