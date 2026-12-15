@@ -32,11 +32,11 @@ const copy = HOME_COPY[lang];
     </script>
   )}
   <main class="mx-auto max-w-4xl px-4 py-10 space-y-12 text-slate-100">
-    <section class="space-y-5 py-6">
+    <section class="space-y-6 py-8">
       <h1 class="text-4xl font-semibold tracking-tight text-white">
-        {copy.heroTitle1}<br />{copy.heroTitle2}
+        {copy.heroTitle1}{copy.heroTitle2 && (<><br />{copy.heroTitle2}</>)}
       </h1>
-      <p class="max-w-2xl text-slate-300 leading-relaxed">
+      <p class="max-w-2xl text-slate-300 leading-relaxed pt-1">
         {copy.heroDesc}
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
