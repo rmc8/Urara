@@ -90,12 +90,13 @@ class RichTextFacetBuilderTest {
     }
 
     @Test
-    fun `buildSyncFacets extracts bio URLs and tags without network`() {
-        val bio = "Android dev https://example.com #Kotlin"
+    fun `buildSyncFacets extracts bio URLs mentions and tags without network`() {
+        val bio = "@k.rmc-8.com Android dev https://example.com #Kotlin"
         val facets = RichTextFacetBuilder.buildSyncFacets(bio)
 
-        assertEquals(2, facets.size)
-        assertEquals("https://example.com", facets[0].features.first()["uri"]?.jsonPrimitive?.content)
-        assertEquals("Kotlin", facets[1].features.first()["tag"]?.jsonPrimitive?.content)
+        assertEquals(3, facets.size)
+        assertEquals("k.rmc-8.com", facets[0].features.first()["did"]?.jsonPrimitive?.content)
+        assertEquals("https://example.com", facets[1].features.first()["uri"]?.jsonPrimitive?.content)
+        assertEquals("Kotlin", facets[2].features.first()["tag"]?.jsonPrimitive?.content)
     }
 }

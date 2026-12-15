@@ -24,6 +24,20 @@ object RichTextFacetBuilder {
         val byteOffsets = buildUtf8ByteOffsets(text)
         val candidates = mutableListOf<FacetCandidate>()
         appendUrlCandidates(text, candidates)
+        for (match in mentionRegex.findAll(text)) {
+            val handle = match.groupValues[1]
+            val start = match.range.first
+            val end = match.range.last + 1
+            if (candidates.any { start < it.endChar && end > it.startChar }) continue
+            candidates += FacetCandidate(
+                startChar = start,
+                endChar = end,
+                feature = buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
+                    put("did", JsonPrimitive(handle))
+                },
+            )
+        }
         appendTagCandidates(text, candidates)
         return toSortedFacets(candidates, byteOffsets)
     }

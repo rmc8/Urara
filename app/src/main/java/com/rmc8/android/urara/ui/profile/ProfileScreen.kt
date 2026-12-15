@@ -298,6 +298,7 @@ fun ProfileScreen(
                                 onEditProfileClick = { showEditProfileDialog = true },
                                 onStatClick = viewModel::notifyComingSoon,
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
+                                onMentionClick = onAuthorClick,
                             )
                         }
                         item(key = "profile_tabs") {
@@ -477,6 +478,7 @@ private fun ProfileHeader(
     onEditProfileClick: () -> Unit,
     onStatClick: () -> Unit,
     onLinkClick: (String) -> Unit,
+    onMentionClick: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -662,7 +664,7 @@ private fun ProfileHeader(
                 val accentColor = MaterialTheme.colorScheme.primary
                 val annotatedBio = remember(bio, accentColor) {
                     val facets = RichTextFacetBuilder.buildSyncFacets(bio)
-                    buildRichText(bio, facets, accentColor)
+                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick)
                 }
                 Text(
                     text = annotatedBio,
