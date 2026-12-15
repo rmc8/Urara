@@ -60,6 +60,7 @@ import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
+import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
@@ -212,35 +213,28 @@ fun TimelineScreen(
                 )
             }
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onComposeClick,
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                modifier = Modifier.padding(bottom = bottomBarPadding.calculateBottomPadding()),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.cd_new_post),
-                )
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+        ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             val realIndex = if (tabCount <= 1) 0 else ((page % tabCount) + tabCount) % tabCount
             val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
             val isActivePage = pageFeedUri == uiState.selectedFeedUri
             val pagePosts = if (isActivePage) uiState.posts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
             val pageListState = rememberLazyListState()
+            val showScrollToTop by remember(pageListState) {
+                derivedStateOf {
+                    pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400
+                }
+            }
             val pageShouldLoadMore by remember(pageListState, isActivePage) {
                 derivedStateOf {
                     if (!isActivePage) return@derivedStateOf false
@@ -335,6 +329,33 @@ fun TimelineScreen(
                         }
                     }
                 }
+                ScrollToTopButton(
+                    visible = showScrollToTop,
+                    onClick = {
+                        coroutineScope.launch {
+                            pageListState.animateScrollToItem(0)
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
+                )
+            }
+        }
+            FloatingActionButton(
+                onClick = onComposeClick,
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.cd_new_post),
+                )
             }
         }
     }

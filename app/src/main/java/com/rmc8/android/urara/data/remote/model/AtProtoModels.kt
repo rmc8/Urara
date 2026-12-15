@@ -81,9 +81,27 @@ data class AuthorProfile(
     val postsCount: Int = 0,
     val viewer: ProfileViewerState? = null,
     val verification: VerificationState? = null,
+    val associated: AssociatedState? = null,
     val links: List<ProfileLink> = emptyList(),
     val pinnedPost: StrongRef? = null,
 )
+
+@Serializable
+data class AssociatedChatState(
+    val allowIncoming: String? = null,
+)
+
+@Serializable
+data class AssociatedState(
+    val chat: AssociatedChatState? = null,
+)
+
+fun AuthorProfile.canBeMessaged(): Boolean = when (associated?.chat?.allowIncoming) {
+    "none" -> false
+    "all" -> true
+    "following", null -> viewer?.followedBy != null
+    else -> false
+}
 
 @Serializable
 data class ProfileLink(
@@ -357,6 +375,24 @@ data class StarterPackViewBasic(
 data class StarterPackRecord(
     val name: String = "",
     val description: String? = null,
+    val list: String = "",
+)
+
+@Serializable
+data class ListItemView(
+    val uri: String,
+)
+
+@Serializable
+data class ListWithMembership(
+    val list: ListView,
+    val listItem: ListItemView? = null,
+)
+
+@Serializable
+data class GetListsWithMembershipResponse(
+    val listsWithMembership: List<ListWithMembership> = emptyList(),
+    val cursor: String? = null,
 )
 
 @Serializable
@@ -380,6 +416,11 @@ data class ConvoView(
     val lastMessage: JsonObject? = null,
     val muted: Boolean = false,
     val unreadCount: Int = 0,
+)
+
+@Serializable
+data class GetConvoResponse(
+    val convo: ConvoView,
 )
 
 @Serializable

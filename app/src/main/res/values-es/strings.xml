@@ -25,6 +25,7 @@
     <!-- Timeline & Composer -->
     <string name="cd_sign_out">Cerrar sesión</string>
     <string name="cd_new_post">Nueva publicación</string>
+    <string name="cd_scroll_to_top">Volver arriba</string>
     <string name="cd_menu">Menú</string>
     <string name="timeline_tab_following">Siguiendo</string>
     <string name="composer_title">Nueva publicación</string>
@@ -60,6 +61,9 @@
     <string name="nav_profile">Perfil</string>
     <string name="nav_dm">Mensajes directos</string>
     <string name="dm_empty">Aún no hay mensajes.</string>
+    <string name="dm_new_chat_title">Nuevo mensaje</string>
+    <string name="dm_search_user_placeholder">Buscar por nombre o usuario</string>
+    <string name="dm_cannot_message">Mensajes desactivados</string>
     <string name="dm_scope_hint">Los mensajes directos requieren una contraseña de aplicación con permiso de chat.</string>
     <string name="drawer_switch_account">Cambiar de cuenta</string>
     <string name="account_add">Agregar cuenta</string>
@@ -169,6 +173,8 @@
     <string name="profile_blocked_badge">Bloqueado</string>
     <string name="profile_add_to_list">Añadir a una lista</string>
     <string name="profile_add_to_starter_pack">Añadir a un paquete de inicio</string>
+    <string name="profile_no_lists">Aún no tienes listas</string>
+    <string name="profile_no_starter_packs">Aún no tienes paquetes de inicio</string>
     <string name="profile_report">Denunciar cuenta</string>
     <string name="cd_more_options">Más opciones</string>
 

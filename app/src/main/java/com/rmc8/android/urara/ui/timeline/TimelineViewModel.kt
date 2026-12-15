@@ -162,6 +162,7 @@ data class TimelineUiState(
     val isLoadingMore: Boolean = false,
     val isPosting: Boolean = false,
     val quotingPost: PostUiModel? = null,
+    val composePrefillText: String? = null,
     val mentionSuggestions: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
     val errorMessage: UiText? = null,
@@ -722,6 +723,10 @@ class TimelineViewModel @Inject constructor(
     fun clearMentionSuggestions() {
         mentionSearchJob?.cancel()
         _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+    }
+
+    fun setComposePrefillText(text: String?) {
+        _uiState.update { it.copy(composePrefillText = text) }
     }
 
     private fun buildQuoteRecordRef(target: PostUiModel): JsonObject = buildJsonObject {

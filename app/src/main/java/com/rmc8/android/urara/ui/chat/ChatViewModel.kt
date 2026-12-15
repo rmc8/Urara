@@ -6,9 +6,13 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.AtProtoException
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.canBeMessaged
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,8 +34,11 @@ data class ConvoUiModel(
 
 data class ChatUiState(
     val convos: List<ConvoUiModel> = emptyList(),
+    val actorSuggestions: List<AuthorProfile> = emptyList(),
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    val isSearchingActors: Boolean = false,
+    val isCreatingConvo: Boolean = false,
     val errorMessage: UiText? = null,
 )
 
@@ -43,6 +50,8 @@ class ChatViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+    private var actorSearchJob: Job? = null
+    private var defaultCandidates: List<AuthorProfile> = emptyList()
 
     init {
         loadInitial()
@@ -108,6 +117,86 @@ class ChatViewModel @Inject constructor(
                     isRefreshing = false,
                     errorMessage = message,
                 )
+            }
+        }
+    }
+
+    fun loadNewChatCandidates() {
+        actorSearchJob?.cancel()
+        if (defaultCandidates.isNotEmpty()) {
+            _uiState.update { it.copy(actorSuggestions = defaultCandidates, isSearchingActors = false) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSearchingActors = true) }
+            runCatching {
+                val myDid = sessionStore.getSession()?.did ?: return@runCatching emptyList()
+                val follows = runCatching {
+                    atProtoClient.getFollows(actor = myDid, limit = 50).follows
+                }.getOrDefault(emptyList())
+                follows
+                    .filterNot { it.did == myDid }
+                    .distinctBy { it.did }
+                    .sortedByDescending { it.canBeMessaged() }
+            }.onSuccess { candidates ->
+                defaultCandidates = candidates
+                _uiState.update { it.copy(actorSuggestions = candidates, isSearchingActors = false) }
+            }.onFailure {
+                _uiState.update { it.copy(isSearchingActors = false) }
+            }
+        }
+    }
+
+    fun searchActorsForNewChat(query: String) {
+        actorSearchJob?.cancel()
+        val trimmed = query.trim().removePrefix("@")
+        if (trimmed.isEmpty()) {
+            _uiState.update { it.copy(actorSuggestions = defaultCandidates, isSearchingActors = false) }
+            return
+        }
+        actorSearchJob = viewModelScope.launch {
+            delay(180)
+            _uiState.update { it.copy(isSearchingActors = true) }
+            runCatching {
+                val myDid = sessionStore.getSession()?.did
+                atProtoClient.searchActorsTypeahead(query = trimmed, limit = 20)
+                    .actors
+                    .filterNot { it.did == myDid }
+                    .sortedByDescending { it.canBeMessaged() }
+            }.onSuccess { actors ->
+                _uiState.update { it.copy(actorSuggestions = actors, isSearchingActors = false) }
+            }.onFailure {
+                _uiState.update { it.copy(isSearchingActors = false) }
+            }
+        }
+    }
+
+    fun clearActorSuggestions() {
+        actorSearchJob?.cancel()
+        _uiState.update { it.copy(actorSuggestions = defaultCandidates, isSearchingActors = false) }
+    }
+
+    fun startConversationWith(
+        actor: AuthorProfile,
+        onConvoReady: (convoId: String, title: String) -> Unit,
+    ) {
+        if (_uiState.value.isCreatingConvo) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingConvo = true, errorMessage = null) }
+            runCatching {
+                atProtoClient.getConvoForMembers(actor.did)
+            }.onSuccess { convo ->
+                _uiState.update { it.copy(isCreatingConvo = false, actorSuggestions = emptyList()) }
+                val title = actor.displayName?.takeIf { it.isNotBlank() } ?: actor.handle
+                onConvoReady(convo.id, title)
+                refresh()
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isCreatingConvo = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
             }
         }
     }

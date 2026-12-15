@@ -151,6 +151,14 @@ fun ComposePostScreen(
         extractActiveMentionToken(textValue.text, textValue.selection.end)
     }
 
+    LaunchedEffect(uiState.composePrefillText) {
+        val prefill = uiState.composePrefillText ?: return@LaunchedEffect
+        if (textValue.text.isEmpty()) {
+            textValue = TextFieldValue(text = prefill, selection = TextRange(prefill.length))
+        }
+        viewModel.setComposePrefillText(null)
+    }
+
     LaunchedEffect(activeMention?.second) {
         viewModel.updateMentionQuery(activeMention?.second)
     }
