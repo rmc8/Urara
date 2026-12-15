@@ -56,6 +56,9 @@
     <string name="nav_search">Buscar</string>
     <string name="nav_notifications">Notificaciones</string>
     <string name="nav_profile">Perfil</string>
+    <string name="nav_dm">Mensajes directos</string>
+    <string name="dm_empty">Aún no hay mensajes.</string>
+    <string name="dm_scope_hint">Los mensajes directos requieren una contraseña de aplicación con permiso de chat.</string>
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>

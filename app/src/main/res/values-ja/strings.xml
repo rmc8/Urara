@@ -56,6 +56,9 @@
     <string name="nav_search">検索</string>
     <string name="nav_notifications">通知</string>
     <string name="nav_profile">プロフィール</string>
+    <string name="nav_dm">DM</string>
+    <string name="dm_empty">メッセージはまだありません。</string>
+    <string name="dm_scope_hint">DMを利用するには、チャット権限付きのアプリパスワードでログインしてください。</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

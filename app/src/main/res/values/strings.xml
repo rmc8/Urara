@@ -59,6 +59,9 @@
     <string name="nav_search">Search</string>
     <string name="nav_notifications">Notifications</string>
     <string name="nav_profile">Profile</string>
+    <string name="nav_dm">Direct Messages</string>
+    <string name="dm_empty">No messages yet.</string>
+    <string name="dm_scope_hint">Direct messages require an App Password with DM access.</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>

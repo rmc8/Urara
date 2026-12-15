@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
@@ -68,6 +69,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.ui.chat.ChatScreen
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
@@ -113,6 +115,14 @@ class AppViewModel @Inject constructor(
             initialValue = AuthState.Loading,
         )
 
+    val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
+        .map { it?.handle }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     private val _currentProfile = MutableStateFlow<AuthorProfile?>(null)
     val currentProfile: StateFlow<AuthorProfile?> = _currentProfile.asStateFlow()
 
@@ -122,8 +132,7 @@ class AppViewModel @Inject constructor(
                 if (session == null) {
                     _currentProfile.value = null
                 } else {
-                    runCatching { atProtoClient.getProfile(session.did) }
-                        .onSuccess { _currentProfile.value = it }
+                    fetchProfileFor(session.did)
                 }
             }
         }
@@ -132,9 +141,19 @@ class AppViewModel @Inject constructor(
     fun refreshCurrentProfile() {
         viewModelScope.launch {
             val did = sessionStore.getSession()?.did ?: return@launch
-            runCatching { atProtoClient.getProfile(did) }
-                .onSuccess { _currentProfile.value = it }
+            fetchProfileFor(did)
         }
+    }
+
+    fun refreshCurrentProfileIfNeeded() {
+        if (_currentProfile.value == null) {
+            refreshCurrentProfile()
+        }
+    }
+
+    private suspend fun fetchProfileFor(did: String) {
+        runCatching { atProtoClient.getProfile(did) }
+            .onSuccess { _currentProfile.value = it }
     }
 
     fun logout() {
@@ -170,6 +189,9 @@ data object ComposePostRoute
 
 @Serializable
 data object EditProfileRoute
+
+@Serializable
+data object ChatRoute
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
@@ -218,10 +240,15 @@ fun UraraApp(
             val notificationsViewModel: NotificationsViewModel = hiltViewModel()
             val notifState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
             val currentProfile by appViewModel.currentProfile.collectAsStateWithLifecycle()
+            val currentUserHandle by appViewModel.currentUserHandle.collectAsStateWithLifecycle()
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
+
+            LaunchedEffect(Unit) {
+                appViewModel.refreshCurrentProfileIfNeeded()
+            }
             val showBottomBar = currentDest?.let { dest ->
                 dest.hasRoute<TimelineRoute>() ||
                     dest.hasRoute<SearchRoute>() ||
@@ -258,17 +285,19 @@ fun UraraApp(
                                 avatarUrl = currentProfile?.avatar,
                                 size = 56.dp,
                             )
+                            val resolvedHandle = currentProfile?.handle?.takeIf { it.isNotBlank() }
+                                ?: currentUserHandle.orEmpty()
                             Text(
                                 text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
-                                    ?: currentProfile?.handle.orEmpty(),
+                                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (!currentProfile?.handle.isNullOrBlank()) {
+                            if (resolvedHandle.isNotBlank()) {
                                 Text(
-                                    text = "@${currentProfile?.handle}",
+                                    text = "@$resolvedHandle",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -296,30 +325,21 @@ fun UraraApp(
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        TOP_LEVEL_TABS.forEach { tab ->
-                            val selected = when (tab.route) {
-                                TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
-                                SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
-                                NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
-                                MyProfileRoute -> currentDest?.hasRoute<MyProfileRoute>() == true
-                                else -> false
-                            }
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(tab.labelResId)) },
-                                selected = selected,
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    drawerScope.launch { drawerState.close() }
-                                    navigateTopLevel(tab.route)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                        }
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.nav_dm)) },
+                            selected = currentDest?.hasRoute<ChatRoute>() == true,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.MailOutline,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(ChatRoute)
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
                         NavigationDrawerItem(
                             label = { Text(stringResource(R.string.profile_edit)) },
                             selected = false,
@@ -474,6 +494,7 @@ fun UraraApp(
                                 navController.navigate(TagSearchRoute("#$tag"))
                             },
                             onMenuClick = {
+                                appViewModel.refreshCurrentProfileIfNeeded()
                                 drawerScope.launch { drawerState.open() }
                             },
                             bottomBarPadding = bottomPadding,
@@ -590,6 +611,14 @@ fun UraraApp(
                                     ?.savedStateHandle
                                     ?.set("profile_updated", true)
                                 navController.popBackStack()
+                            },
+                        )
+                    }
+                    composable<ChatRoute> {
+                        ChatScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
                             },
                         )
                     }

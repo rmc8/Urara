@@ -321,6 +321,30 @@ data class NotificationsResponse(
 )
 
 @Serializable
+data class ListConvosResponse(
+    val convos: List<ConvoView> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class ConvoView(
+    val id: String,
+    val rev: String = "",
+    val members: List<ConvoMember> = emptyList(),
+    val lastMessage: JsonObject? = null,
+    val muted: Boolean = false,
+    val unreadCount: Int = 0,
+)
+
+@Serializable
+data class ConvoMember(
+    val did: String,
+    val handle: String = "",
+    val displayName: String? = null,
+    val avatar: String? = null,
+)
+
+@Serializable
 data class NotificationItem(
     val uri: String,
     val cid: String = "",

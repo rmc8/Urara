@@ -20,6 +20,7 @@ import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
+import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
@@ -44,6 +45,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -289,6 +291,22 @@ class AtProtoClient @Inject constructor(
                 bearerAuth(session.accessJwt)
                 contentType(ContentType.Application.Json)
                 setBody(UpdateSeenRequest(seenAt = seenAt))
+            }
+        }
+    }
+
+    suspend fun listConvos(
+        cursor: String? = null,
+        limit: Int = 30,
+    ): ListConvosResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.listConvos") {
+                bearerAuth(session.accessJwt)
+                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
             }
         }
     }
