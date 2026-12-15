@@ -186,7 +186,7 @@ const copy = HOME_COPY[lang];
             mediaMode = 'scroll';
             previewImg.className = 'flex gap-2 overflow-x-auto pb-1 snap-x';
             Array.from(previewImg.children).forEach(function (item) {
-              item.className = 'min-w-[200px] shrink-0 snap-start overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60';
+              item.className = 'w-36 shrink-0 snap-start overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60';
             });
             mediaBtn.textContent = 'Media: Scroll';
             mediaBtn.style.borderColor = 'var(--urara-accent, #0ea5e9)';
