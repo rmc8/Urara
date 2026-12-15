@@ -1,0 +1,59 @@
+<resources>
+    <!-- Common -->
+    <string name="cd_back">Atrás</string>
+    <string name="cd_close">Cerrar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Inicia sesión con tu contraseña de aplicación de Bluesky</string>
+    <string name="login_pds_label">Servidor (PDS)</string>
+    <string name="login_identifier_label">Usuario o correo electrónico</string>
+    <string name="login_app_password_label">Contraseña de aplicación</string>
+    <string name="cd_show_password">Mostrar contraseña</string>
+    <string name="cd_hide_password">Ocultar contraseña</string>
+    <string name="login_sign_in">Iniciar sesión</string>
+    <string name="error_missing_credentials">Introduce tu usuario y contraseña de aplicación.</string>
+    <string name="error_2fa_required">La verificación en dos pasos está activada en esta cuenta. Inicia sesión con una contraseña de aplicación.</string>
+    <string name="error_invalid_credentials">Usuario o contraseña de aplicación incorrectos.</string>
+    <string name="error_network">No se pudo conectar con el servidor o la red.</string>
+    <string name="error_login_failed">Error al iniciar sesión.</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">Cerrar sesión</string>
+    <string name="cd_new_post">Nueva publicación</string>
+    <string name="composer_title">Nueva publicación</string>
+    <string name="composer_submit">Publicar</string>
+    <string name="composer_placeholder">¿Qué está pasando?</string>
+    <string name="error_timeline_load">No se pudo cargar la cronología.</string>
+    <string name="error_post_create">No se pudo publicar.</string>
+    <string name="error_post_delete">No se pudo eliminar la publicación.</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">Reposteado por %1$s</string>
+    <string name="cd_reply">Responder</string>
+    <string name="cd_repost">Repostear</string>
+    <string name="cd_like">Me gusta</string>
+    <string name="cd_delete_post">Eliminar publicación</string>
+    <string name="delete_dialog_title">Eliminar publicación</string>
+    <string name="delete_dialog_message">¿Eliminar esta publicación? Esta acción no se puede deshacer.</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">Hilo</string>
+    <string name="thread_reply_placeholder">Escribe tu respuesta…</string>
+    <string name="cd_send_reply">Enviar respuesta</string>
+    <string name="error_thread_unavailable">Esta publicación no se puede mostrar (eliminada o restringida).</string>
+    <string name="error_thread_load">No se pudo cargar el hilo.</string>
+    <string name="error_reply_send">No se pudo enviar la respuesta.</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">ahora</string>
+    <string name="time_minutes">%1$dm</string>
+    <string name="time_hours">%1$dh</string>
+    <string name="time_days">%1$dd</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">No se encontró una sesión activa.</string>
+    <string name="error_session_expired">Tu sesión ha caducado. Inicia sesión de nuevo.</string>
+    <string name="error_http_status">Error de red (%1$d)</string>
+</resources>

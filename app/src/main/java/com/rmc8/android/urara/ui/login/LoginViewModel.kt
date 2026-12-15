@@ -4,10 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.BuildConfig
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.AtProtoException
+import com.rmc8.android.urara.ui.util.UiText
+import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +30,7 @@ data class LoginUiState(
     val identifier: String = if (BuildConfig.DEBUG) BuildConfig.DEV_BSKY_IDENTIFIER else "",
     val appPassword: String = if (BuildConfig.DEBUG) BuildConfig.DEV_BSKY_APP_PASSWORD else "",
     val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )
 
 @HiltViewModel
@@ -55,7 +58,7 @@ class LoginViewModel @Inject constructor(
         val state = _uiState.value
         val cleanedIdentifier = state.identifier.trim().removePrefix("@")
         if (cleanedIdentifier.isEmpty() || state.appPassword.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "ハンドルとアプリパスワードを入力してください") }
+            _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_missing_credentials)) }
             return
         }
 
@@ -91,19 +94,19 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    private fun formatLoginError(error: Throwable): String {
+    private fun formatLoginError(error: Throwable): UiText {
         return when (error) {
             is AtProtoException -> when {
                 error.errorCode == "AuthFactorTokenRequired" ->
-                    "2FA が有効なアカウントです。アプリパスワードを使用してサインインしてください。"
+                    UiText.Resource(R.string.error_2fa_required)
                 error.statusCode == 401 ||
                     error.errorCode == "AuthenticationRequired" ||
                     error.message?.contains("Invalid identifier or password", ignoreCase = true) == true ->
-                    "ハンドルまたはアプリパスワードが正しくありません"
-                else -> error.message ?: "ログインに失敗しました"
+                    UiText.Resource(R.string.error_invalid_credentials)
+                else -> error.toUiText(R.string.error_login_failed)
             }
-            is IOException -> "サーバーまたはネットワークに接続できませんでした"
-            else -> error.message ?: "ログインに失敗しました"
+            is IOException -> UiText.Resource(R.string.error_network)
+            else -> error.toUiText(R.string.error_login_failed)
         }
     }
 }

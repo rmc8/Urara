@@ -1,3 +1,62 @@
 <resources>
-    <string name="app_name">Urara</string>
+    <string name="app_name" translatable="false">Urara</string>
+
+    <!-- Common -->
+    <string name="cd_back">Back</string>
+    <string name="cd_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Sign in with your Bluesky App Password</string>
+    <string name="login_pds_label">Server (PDS)</string>
+    <string name="login_identifier_label">Handle or email</string>
+    <string name="login_identifier_placeholder" translatable="false">user.bsky.social</string>
+    <string name="login_app_password_label">App Password</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="error_missing_credentials">Please enter your handle and App Password.</string>
+    <string name="error_2fa_required">Two-factor authentication is enabled on this account. Please sign in with an App Password.</string>
+    <string name="error_invalid_credentials">Incorrect handle or App Password.</string>
+    <string name="error_network">Could not connect to the server or network.</string>
+    <string name="error_login_failed">Sign-in failed.</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">Sign out</string>
+    <string name="cd_new_post">New post</string>
+    <string name="composer_title">New post</string>
+    <string name="composer_submit">Post</string>
+    <string name="composer_placeholder">What\'s up?</string>
+    <string name="error_timeline_load">Failed to load timeline.</string>
+    <string name="error_post_create">Failed to create post.</string>
+    <string name="error_post_delete">Failed to delete post.</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">Reposted by %1$s</string>
+    <string name="cd_reply">Reply</string>
+    <string name="cd_repost">Repost</string>
+    <string name="cd_like">Like</string>
+    <string name="cd_delete_post">Delete post</string>
+    <string name="delete_dialog_title">Delete post</string>
+    <string name="delete_dialog_message">Delete this post? This action cannot be undone.</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">Thread</string>
+    <string name="thread_reply_placeholder">Write your reply…</string>
+    <string name="cd_send_reply">Send reply</string>
+    <string name="error_thread_unavailable">This post cannot be displayed (deleted or restricted).</string>
+    <string name="error_thread_load">Failed to load thread.</string>
+    <string name="error_reply_send">Failed to send reply.</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">now</string>
+    <string name="time_minutes">%1$dm</string>
+    <string name="time_hours">%1$dh</string>
+    <string name="time_days">%1$dd</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">No active login session found.</string>
+    <string name="error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_http_status">Network error (%1$d)</string>
 </resources>

@@ -1,0 +1,59 @@
+<resources>
+    <!-- Common -->
+    <string name="cd_back">Zurück</string>
+    <string name="cd_close">Schließen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Mit deinem Bluesky-App-Passwort anmelden</string>
+    <string name="login_pds_label">Server (PDS)</string>
+    <string name="login_identifier_label">Handle oder E-Mail</string>
+    <string name="login_app_password_label">App-Passwort</string>
+    <string name="cd_show_password">Passwort anzeigen</string>
+    <string name="cd_hide_password">Passwort ausblenden</string>
+    <string name="login_sign_in">Anmelden</string>
+    <string name="error_missing_credentials">Bitte gib Handle und App-Passwort ein.</string>
+    <string name="error_2fa_required">Für dieses Konto ist 2FA aktiviert. Bitte melde dich mit einem App-Passwort an.</string>
+    <string name="error_invalid_credentials">Handle oder App-Passwort ist falsch.</string>
+    <string name="error_network">Verbindung zum Server oder Netzwerk fehlgeschlagen.</string>
+    <string name="error_login_failed">Anmeldung fehlgeschlagen.</string>
+
+    <!-- Timeline & Composer -->
+    <string name="cd_sign_out">Abmelden</string>
+    <string name="cd_new_post">Neuer Beitrag</string>
+    <string name="composer_title">Neuer Beitrag</string>
+    <string name="composer_submit">Posten</string>
+    <string name="composer_placeholder">Was gibt\'s Neues?</string>
+    <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
+    <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
+    <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
+
+    <!-- Post & Delete Dialog -->
+    <string name="post_reposted_by">Repostet von %1$s</string>
+    <string name="cd_reply">Antworten</string>
+    <string name="cd_repost">Reposten</string>
+    <string name="cd_like">Gefällt mir</string>
+    <string name="cd_delete_post">Beitrag löschen</string>
+    <string name="delete_dialog_title">Beitrag löschen</string>
+    <string name="delete_dialog_message">Diesen Beitrag löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
+
+    <!-- Thread & Reply -->
+    <string name="thread_title">Thread</string>
+    <string name="thread_reply_placeholder">Antwort schreiben…</string>
+    <string name="cd_send_reply">Antwort senden</string>
+    <string name="error_thread_unavailable">Dieser Beitrag kann nicht angezeigt werden (gelöscht oder eingeschränkt).</string>
+    <string name="error_thread_load">Thread konnte nicht geladen werden.</string>
+    <string name="error_reply_send">Antwort konnte nicht gesendet werden.</string>
+
+    <!-- Relative Time -->
+    <string name="time_now">jetzt</string>
+    <string name="time_minutes">%1$d Min.</string>
+    <string name="time_hours">%1$d Std.</string>
+    <string name="time_days">%1$d T.</string>
+
+    <!-- Session / Network -->
+    <string name="error_no_session">Keine aktive Anmeldesitzung gefunden.</string>
+    <string name="error_session_expired">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</string>
+    <string name="error_http_status">Netzwerkfehler (%1$d)</string>
+</resources>

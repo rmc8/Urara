@@ -41,15 +41,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
+import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +65,7 @@ fun PostThreadScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var replyText by remember { mutableStateOf("") }
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
@@ -68,7 +73,7 @@ fun PostThreadScreen(
     LaunchedEffect(uiState.errorMessage) {
         val message = uiState.errorMessage
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.asString(context))
             viewModel.clearError()
         }
     }
@@ -79,7 +84,7 @@ fun PostThreadScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "スレッド",
+                            text = stringResource(R.string.thread_title),
                             fontWeight = FontWeight.SemiBold,
                         )
                     },
@@ -87,7 +92,7 @@ fun PostThreadScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "戻る",
+                                contentDescription = stringResource(R.string.cd_back),
                             )
                         }
                     },
@@ -249,7 +254,7 @@ private fun ReplyComposerBar(
                 OutlinedTextField(
                     value = text,
                     onValueChange = onTextChange,
-                    placeholder = { Text("返信を入力…") },
+                    placeholder = { Text(stringResource(R.string.thread_reply_placeholder)) },
                     maxLines = 4,
                     enabled = !isSending,
                     shape = RoundedCornerShape(24.dp),
@@ -270,7 +275,7 @@ private fun ReplyComposerBar(
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "返信を送信",
+                            contentDescription = stringResource(R.string.cd_send_reply),
                         )
                     }
                 }
