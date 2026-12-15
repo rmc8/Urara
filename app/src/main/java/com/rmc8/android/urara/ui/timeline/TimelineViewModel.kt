@@ -9,6 +9,7 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.TimelineCacheStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.GeneratorView
@@ -22,6 +23,8 @@ import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -110,11 +113,15 @@ data class PostUiModel(
     val quotedUnavailableReason: QuotedUnavailableReason? = null,
     val quotedCollection: QuotedCollectionUiModel? = null,
     val relativeTime: UiText,
+    val createdAtIso: String = "",
+    val via: String? = null,
     val repostedBy: String?,
+    val isPinned: Boolean = false,
     val replyRootRef: StrongRef? = null,
     val replyCount: Int,
     val repostCount: Int,
     val likeCount: Int,
+    val quoteCount: Int = 0,
     val viewerLikeUri: String?,
     val viewerRepostUri: String?,
 ) {
@@ -155,6 +162,7 @@ data class TimelineUiState(
     val isLoadingMore: Boolean = false,
     val isPosting: Boolean = false,
     val quotingPost: PostUiModel? = null,
+    val mentionSuggestions: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
     val errorMessage: UiText? = null,
 )
@@ -175,6 +183,7 @@ class TimelineViewModel @Inject constructor(
     )
 
     private val feedCache = mutableMapOf<String, FeedCacheEntry>()
+    private var mentionSearchJob: Job? = null
 
     companion object {
         private const val FOLLOWING_FEED_KEY = "__following__"
@@ -691,6 +700,30 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
+    fun updateMentionQuery(query: String?) {
+        mentionSearchJob?.cancel()
+        val trimmed = query?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+            return
+        }
+        mentionSearchJob = viewModelScope.launch {
+            delay(180)
+            runCatching { atProtoClient.searchActorsTypeahead(query = trimmed, limit = 8) }
+                .onSuccess { res ->
+                    _uiState.update { it.copy(mentionSuggestions = res.actors) }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+                }
+        }
+    }
+
+    fun clearMentionSuggestions() {
+        mentionSearchJob?.cancel()
+        _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+    }
+
     private fun buildQuoteRecordRef(target: PostUiModel): JsonObject = buildJsonObject {
         put($$"$type", JsonPrimitive("app.bsky.embed.record"))
         put(
@@ -722,20 +755,22 @@ class TimelineViewModel @Inject constructor(
 }
 
 internal fun FeedViewPost.toUiModel(): PostUiModel {
-    val repostedBy = reason?.let { r ->
-        val type = r["\$type"]?.jsonPrimitive?.contentOrNull
-        if (type == "app.bsky.feed.defs#reasonRepost") {
-            val by = r["by"]?.jsonObject
-            by?.get("displayName")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                ?: by?.get("handle")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-        } else {
-            null
-        }
+    val reasonType = reason?.get("\$type")?.jsonPrimitive?.contentOrNull
+    val repostedBy = if (reasonType == "app.bsky.feed.defs#reasonRepost") {
+        val by = reason["by"]?.jsonObject
+        by?.get("displayName")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: by?.get("handle")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    } else {
+        null
     }
-    return post.toUiModel(repostedBy = repostedBy)
+    val isPinned = reasonType == "app.bsky.feed.defs#reasonPin"
+    return post.toUiModel(repostedBy = repostedBy, isPinned = isPinned)
 }
 
-internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
+internal fun PostView.toUiModel(
+    repostedBy: String? = null,
+    isPinned: Boolean = false,
+): PostUiModel {
     val videoInfo = extractVideoInfo(embed)
     val quoteInfo = extractQuotedEmbed(embed)
     return PostUiModel(
@@ -757,11 +792,15 @@ internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
         quotedUnavailableReason = quoteInfo.unavailableReason,
         quotedCollection = quoteInfo.collection,
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
+        createdAtIso = record.createdAt.ifBlank { indexedAt },
+        via = record.via?.trim()?.takeIf { it.isNotBlank() },
         repostedBy = repostedBy,
+        isPinned = isPinned,
         replyRootRef = record.reply?.root,
         replyCount = replyCount,
         repostCount = repostCount,
         likeCount = likeCount,
+        quoteCount = quoteCount,
         viewerLikeUri = viewer?.like,
         viewerRepostUri = viewer?.repost,
     )

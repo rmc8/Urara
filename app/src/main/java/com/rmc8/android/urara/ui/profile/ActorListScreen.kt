@@ -182,7 +182,7 @@ fun ActorListScreen(
 }
 
 @Composable
-private fun ActorListRow(
+internal fun ActorListRow(
     actor: AuthorProfile,
     isSelf: Boolean,
     onClick: () -> Unit,

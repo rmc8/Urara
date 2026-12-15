@@ -119,6 +119,16 @@
     <string name="actor_list_followers">팔로워</string>
     <string name="actor_list_following">팔로잉</string>
     <string name="actor_list_likes">좋아요한 사용자</string>
+    <string name="post_quotes_title">인용</string>
+    <string name="post_quotes_label">인용</string>
+    <string name="post_quotes_empty">아직 인용 게시물이 없습니다</string>
+    <string name="post_reactions_title">반응</string>
+    <string name="post_reactions_tab_reposts">리포스트</string>
+    <string name="post_reactions_tab_likes">좋아요</string>
+    <string name="post_menu_view_reactions">반응 보기</string>
+    <string name="post_pinned">고정됨</string>
+    <string name="action_pin_post">프로필에 고정</string>
+    <string name="action_unpin_post">프로필에서 고정 해제</string>
     <string name="actor_list_reposts">재게시한 사용자</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>

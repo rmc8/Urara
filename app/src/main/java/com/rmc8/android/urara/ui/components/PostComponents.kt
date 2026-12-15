@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -117,6 +118,10 @@ import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 val LocalHideReactionCounts = compositionLocalOf { false }
 val LocalImageLayoutMode = compositionLocalOf { ImageLayoutMode.GRID }
@@ -125,6 +130,9 @@ data class PostExtraActions(
     val bookmarkedUris: Set<String> = emptySet(),
     val onToggleBookmark: ((PostUiModel) -> Unit)? = null,
     val onReportPost: ((PostUiModel) -> Unit)? = null,
+    val onOpenReactions: ((PostUiModel) -> Unit)? = null,
+    val pinnedPostUri: String? = null,
+    val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
 )
 
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
@@ -147,6 +155,7 @@ fun PostItem(
     onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
     onRepostCountClick: (() -> Unit)? = null,
     onLikeCountClick: (() -> Unit)? = null,
+    onQuoteCountClick: (() -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     onMuteAuthorClick: (() -> Unit)? = null,
@@ -168,7 +177,27 @@ fun PostItem(
                 bottom = if (showBottomThreadLine) 0.dp else 12.dp,
             ),
     ) {
-        if (!post.repostedBy.isNullOrBlank()) {
+        if (post.isPinned) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 34.dp, bottom = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PushPin,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.post_pinned),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else if (!post.repostedBy.isNullOrBlank()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 34.dp, bottom = 6.dp),
@@ -358,32 +387,35 @@ fun PostItem(
                     QuotedUnavailableCard(reason = post.quotedUnavailableReason)
                 }
 
+                if (isFocused) {
+                    val fullTimestamp = remember(post.createdAtIso) {
+                        formatFullDateTime(post.createdAtIso)
+                    }
+                    val metadataParts = buildList {
+                        if (!fullTimestamp.isNullOrBlank()) add(fullTimestamp)
+                        if (!post.via.isNullOrBlank()) add("via ${post.via}")
+                    }
+                    if (metadataParts.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = metadataParts.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
                 val hideReactionCounts = LocalHideReactionCounts.current
-                if (!hideReactionCounts && isFocused && (post.repostCount > 0 || post.likeCount > 0) &&
-                    (onRepostCountClick != null || onLikeCountClick != null)
+                if (!hideReactionCounts && isFocused &&
+                    post.quoteCount > 0 && onQuoteCountClick != null
                 ) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (post.repostCount > 0 && onRepostCountClick != null) {
-                            Text(
-                                text = "${CountFormatter.formatCompact(post.repostCount)} ${stringResource(R.string.quote_repost)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.clickable(onClick = onRepostCountClick),
-                            )
-                        }
-                        if (post.likeCount > 0 && onLikeCountClick != null) {
-                            Text(
-                                text = "${CountFormatter.formatCompact(post.likeCount)} ${stringResource(R.string.actor_list_likes)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.clickable(onClick = onLikeCountClick),
-                            )
-                        }
-                    }
+                    Text(
+                        text = "${CountFormatter.formatCompact(post.quoteCount)} ${stringResource(R.string.post_quotes_label)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(onClick = onQuoteCountClick),
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -529,6 +561,17 @@ fun PostItem(
                                     },
                                 )
                             }
+                            if (extraActions.onOpenReactions != null &&
+                                (post.repostCount > 0 || post.likeCount > 0 || isFocused)
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_view_reactions)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onOpenReactions.invoke(post)
+                                    },
+                                )
+                            }
                             if (extraActions.onToggleBookmark != null) {
                                 DropdownMenuItem(
                                     text = {
@@ -572,6 +615,30 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         onBlockAuthorClick()
+                                    },
+                                )
+                            }
+                            if (isOwnPost && extraActions.onTogglePinPost != null) {
+                                val isPinnedPost = post.isPinned ||
+                                    (extraActions.pinnedPostUri != null && extraActions.pinnedPostUri == post.uri)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                if (isPinnedPost) R.string.action_unpin_post else R.string.action_pin_post,
+                                            ),
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PushPin,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onTogglePinPost.invoke(post)
                                     },
                                 )
                             }
@@ -1487,4 +1554,14 @@ fun ReportReasonDialog(
             }
         },
     )
+}
+
+private fun formatFullDateTime(isoTime: String): String? {
+    if (isoTime.isBlank()) return null
+    return runCatching {
+        val instant = Instant.parse(isoTime)
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+    }.getOrNull()
 }

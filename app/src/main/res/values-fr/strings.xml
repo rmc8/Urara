@@ -119,6 +119,16 @@
     <string name="actor_list_followers">Abonnés</string>
     <string name="actor_list_following">Abonnements</string>
     <string name="actor_list_likes">Aimé par</string>
+    <string name="post_quotes_title">Citations</string>
+    <string name="post_quotes_label">citations</string>
+    <string name="post_quotes_empty">Aucune publication citée pour le moment</string>
+    <string name="post_reactions_title">Réactions</string>
+    <string name="post_reactions_tab_reposts">Republications</string>
+    <string name="post_reactions_tab_likes">J\'aime</string>
+    <string name="post_menu_view_reactions">Voir les réactions</string>
+    <string name="post_pinned">Épinglé</string>
+    <string name="action_pin_post">Épingler au profil</string>
+    <string name="action_unpin_post">Désépingler du profil</string>
     <string name="actor_list_reposts">Republié par</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>

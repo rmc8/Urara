@@ -137,6 +137,8 @@ import com.rmc8.android.urara.ui.settings.NotificationSettingsScreen
 import com.rmc8.android.urara.ui.settings.PrivacyAndAccountScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
+import com.rmc8.android.urara.ui.thread.PostQuotesScreen
+import com.rmc8.android.urara.ui.thread.PostReactionsScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.CollectionFeedMode
 import com.rmc8.android.urara.ui.timeline.CollectionFeedScreen
@@ -476,6 +478,12 @@ data class ChatConvoRoute(
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
+
+@Serializable
+data class PostQuotesRoute(val postUri: String)
+
+@Serializable
+data class PostReactionsRoute(val postUri: String)
 
 @Serializable
 data class ActorListRoute(
@@ -913,6 +921,9 @@ fun UraraApp(
                             }
                         },
                         onReportPost = { post -> pendingReportPost = post },
+                        onOpenReactions = { post ->
+                            navController.navigate(PostReactionsRoute(post.uri))
+                        },
                     ),
                     LocalAccountReportAction provides { did, reasonType, note ->
                         appViewModel.reportAccount(did, reasonType, note) { ok ->
@@ -1340,6 +1351,40 @@ fun UraraApp(
                                 navController.navigate(
                                     ActorListRoute(ActorListMode.REPOSTED_BY.name, uri, repostsTitle),
                                 )
+                            },
+                            onQuotesClick = { uri ->
+                                navController.navigate(PostQuotesRoute(uri))
+                            },
+                        )
+                    }
+                    composable<PostQuotesRoute> { backStack ->
+                        val timelineEntry = remember(backStack) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
+                        PostQuotesScreen(
+                            onBackClick = { safePopBack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onCollectionClick = openCollection,
+                        )
+                    }
+                    composable<PostReactionsRoute> {
+                        PostReactionsScreen(
+                            onBackClick = { safePopBack() },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
                             },
                         )
                     }
