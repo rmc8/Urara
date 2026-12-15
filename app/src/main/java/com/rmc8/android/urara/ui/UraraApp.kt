@@ -100,6 +100,7 @@ import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.login.LoginScreen
@@ -326,6 +327,12 @@ data class AddAccountRoute(
 
 @Serializable
 data object ChatRoute
+
+@Serializable
+data class ChatConvoRoute(
+    val convoId: String,
+    val title: String,
+)
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
@@ -970,7 +977,17 @@ fun UraraApp(
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
+                            onConvoClick = { convoId, title ->
+                                navController.navigate(ChatConvoRoute(convoId = convoId, title = title))
+                            },
                             bottomBarPadding = bottomPadding,
+                        )
+                    }
+                    composable<ChatConvoRoute> { backStack ->
+                        val route = backStack.toRoute<ChatConvoRoute>()
+                        ChatConvoScreen(
+                            title = route.title,
+                            onBackClick = { navController.popBackStack() },
                         )
                     }
                     composable<ComposePostRoute> { backStack ->

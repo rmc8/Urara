@@ -46,6 +46,7 @@ fun ChatScreen(
     showBackButton: Boolean = false,
     onBackClick: () -> Unit = {},
     onAuthorClick: (String) -> Unit,
+    onConvoClick: (convoId: String, title: String) -> Unit = { _, _ -> },
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
@@ -133,18 +134,24 @@ fun ChatScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        if (convo.peerDid.isNotBlank()) {
-                                            onAuthorClick(convo.peerDid)
-                                        }
+                                        onConvoClick(convo.id, convo.peerDisplayName)
                                     }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                UserAvatar(
-                                    avatarUrl = convo.peerAvatarUrl,
-                                    size = 46.dp,
-                                )
+                                Box(
+                                    modifier = Modifier.clickable {
+                                        if (convo.peerDid.isNotBlank()) {
+                                            onAuthorClick(convo.peerDid)
+                                        }
+                                    },
+                                ) {
+                                    UserAvatar(
+                                        avatarUrl = convo.peerAvatarUrl,
+                                        size = 46.dp,
+                                    )
+                                }
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),

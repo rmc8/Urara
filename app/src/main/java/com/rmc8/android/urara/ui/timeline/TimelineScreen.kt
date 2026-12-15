@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -81,9 +81,6 @@ fun TimelineScreen(
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listStates = remember { mutableMapOf<String, LazyListState>() }
-    val activeFeedKey = uiState.selectedFeedUri ?: "__following__"
-    val listState = listStates.getOrPut(activeFeedKey) { LazyListState() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
@@ -114,20 +111,6 @@ fun TimelineScreen(
         val realIndex = ((pagerState.settledPage % tabCount) + tabCount) % tabCount
         val targetUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
         viewModel.selectFeed(targetUri)
-    }
-
-    val shouldLoadMore by remember(listState) {
-        derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val total = listState.layoutInfo.totalItemsCount
-            total > 0 && lastVisible >= total - 5
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            viewModel.loadMore()
-        }
     }
 
     LaunchedEffect(uiState.errorMessage) {
@@ -257,7 +240,20 @@ fun TimelineScreen(
             val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
             val isActivePage = pageFeedUri == uiState.selectedFeedUri
             val pagePosts = if (isActivePage) uiState.posts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
-            val pageListState = listStates.getOrPut(pageFeedUri ?: "__following__") { LazyListState() }
+            val pageListState = rememberLazyListState()
+            val pageShouldLoadMore by remember(pageListState, isActivePage) {
+                derivedStateOf {
+                    if (!isActivePage) return@derivedStateOf false
+                    val lastVisible = pageListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    val total = pageListState.layoutInfo.totalItemsCount
+                    total > 0 && lastVisible >= total - 5
+                }
+            }
+            LaunchedEffect(pageShouldLoadMore) {
+                if (pageShouldLoadMore) {
+                    viewModel.loadMore()
+                }
+            }
 
             PullToRefreshBox(
                 isRefreshing = isActivePage && uiState.isRefreshing,

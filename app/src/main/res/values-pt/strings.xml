@@ -229,4 +229,10 @@
     <string name="settings_privacy_policy">Política de privacidade</string>
     <string name="post_menu_copy_text">Copiar texto</string>
     <string name="post_menu_share">Compartilhar publicação</string>
+    <string name="dm_message_placeholder">Escreva uma mensagem</string>
+    <string name="dm_send">Enviar</string>
+    <string name="dm_deleted_message">Mensagem excluída</string>
+    <string name="error_dm_send">Falha ao enviar mensagem</string>
+    <string name="cd_attach_video">Anexar vídeo</string>
+    <string name="composer_video_attached">Vídeo anexado</string>
 </resources>

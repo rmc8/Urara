@@ -229,4 +229,10 @@
     <string name="settings_privacy_policy">プライバシーポリシー</string>
     <string name="post_menu_copy_text">テキストをコピー</string>
     <string name="post_menu_share">投稿を共有</string>
+    <string name="dm_message_placeholder">メッセージを入力</string>
+    <string name="dm_send">送信</string>
+    <string name="dm_deleted_message">削除されたメッセージ</string>
+    <string name="error_dm_send">メッセージの送信に失敗しました</string>
+    <string name="cd_attach_video">動画を添付</string>
+    <string name="composer_video_attached">動画が添付されました</string>
 </resources>

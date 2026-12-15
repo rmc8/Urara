@@ -232,4 +232,10 @@
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="post_menu_copy_text">Copy text</string>
     <string name="post_menu_share">Share post</string>
+    <string name="dm_message_placeholder">Write a message</string>
+    <string name="dm_send">Send</string>
+    <string name="dm_deleted_message">Message deleted</string>
+    <string name="error_dm_send">Failed to send message</string>
+    <string name="cd_attach_video">Attach video</string>
+    <string name="composer_video_attached">Video attached</string>
 </resources>

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -112,6 +113,7 @@ fun ComposePostScreen(
     var textValue by remember { mutableStateOf(TextFieldValue("")) }
     var customLinks by remember { mutableStateOf<List<CustomLinkSpan>>(emptyList()) }
     var attachedImages by remember { mutableStateOf<List<AttachedImageDraft>>(emptyList()) }
+    var attachedVideoUri by remember { mutableStateOf<Uri?>(null) }
     var linkCard by remember { mutableStateOf<LinkCardDraft?>(null) }
     var dismissedDetectedUrl by remember { mutableStateOf<String?>(null) }
     var altEditIndex by remember { mutableStateOf<Int?>(null) }
@@ -138,6 +140,17 @@ fun ComposePostScreen(
     ) { uris ->
         if (uris.isNotEmpty()) {
             attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
+            attachedVideoUri = null
+            linkCard = null
+        }
+    }
+
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            attachedVideoUri = uri
+            attachedImages = emptyList()
             linkCard = null
         }
     }
@@ -191,6 +204,7 @@ fun ComposePostScreen(
     val canSubmit = !uiState.isPosting && (
         textValue.text.isNotBlank() ||
             attachedImages.isNotEmpty() ||
+            attachedVideoUri != null ||
             linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
             uiState.quotingPost != null
         )
@@ -224,6 +238,7 @@ fun ComposePostScreen(
                                     text = textValue.text,
                                     customLinks = customLinks,
                                     images = attachedImages,
+                                    videoUri = attachedVideoUri,
                                     linkCard = linkCard,
                                     langs = listOf(selectedLang),
                                     replyRestriction = replyRestriction,
@@ -336,6 +351,19 @@ fun ComposePostScreen(
                             Icon(
                                 imageVector = Icons.Outlined.PhotoCamera,
                                 contentDescription = stringResource(R.string.cd_take_photo),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                videoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                                )
+                            },
+                            enabled = !uiState.isPosting && attachedImages.isEmpty() && attachedVideoUri == null,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Videocam,
+                                contentDescription = stringResource(R.string.cd_attach_video),
                             )
                         }
                         IconButton(
@@ -500,6 +528,45 @@ fun ComposePostScreen(
                         customLinks = customLinks.filterIndexed { i, _ -> i != index }
                     },
                 )
+            }
+
+            if (attachedVideoUri != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Videocam,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = stringResource(R.string.composer_video_attached),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        IconButton(
+                            onClick = { attachedVideoUri = null },
+                            enabled = !uiState.isPosting,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.cd_close),
+                            )
+                        }
+                    }
+                }
             }
 
             if (attachedImages.isNotEmpty()) {

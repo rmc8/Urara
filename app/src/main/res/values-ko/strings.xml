@@ -229,4 +229,10 @@
     <string name="settings_privacy_policy">개인정보처리방침</string>
     <string name="post_menu_copy_text">텍스트 복사</string>
     <string name="post_menu_share">게시물 공유</string>
+    <string name="dm_message_placeholder">메시지 입력</string>
+    <string name="dm_send">전송</string>
+    <string name="dm_deleted_message">삭제된 메시지</string>
+    <string name="error_dm_send">메시지를 보내지 못했습니다</string>
+    <string name="cd_attach_video">동영상 첨부</string>
+    <string name="composer_video_attached">동영상이 첨부되었습니다</string>
 </resources>
