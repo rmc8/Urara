@@ -3,24 +3,69 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Privacy Policy — Urara"
-  description="Privacy policy for Urara Android client."
+  title="プライバシーポリシー — Urara"
+  description="Urara Android クライアントのプライバシーポリシー"
 >
-  <article class="card">
-    <h1 style="margin-top: 0;">Privacy Policy</h1>
-    <p>
-      Urara is an open-source AT Protocol client for Android. Urara does not operate its own tracking servers or collect analytics.
+  <article class="policy-card">
+    <h1>プライバシーポリシー</h1>
+    <p class="lead">
+      Urara はオープンソースの AT Protocol Android クライアントです。Urara 独自のトラッキングサーバーやアクセス解析は組み込んでいません。
     </p>
-    <h2>Data Handling</h2>
+
+    <h2>データの取り扱い</h2>
     <ul>
-      <li>Authentication tokens and session metadata are stored locally on your device.</li>
-      <li>Network requests are sent directly to the AT Protocol / PDS endpoints you sign in to and the feeds or links you choose to load.</li>
-      <li>You can remove saved accounts or sign out at any time within the app.</li>
+      <li>認証トークンおよびアカウントのセッション情報は、ご利用端末内のストレージにのみ保存されます。</li>
+      <li>通信は、ユーザーがサインインした AT Protocol / PDS サーバーおよび取得を要求したフィード・リンク先に対して直接行われます。</li>
+      <li>保存済みアカウントの削除やサインアウトは、アプリ内からいつでも行えます。</li>
     </ul>
-    <h2>Contact</h2>
+
+    <h2>お問い合わせ</h2>
     <p>
-      For questions or issues, please open an issue on the
-      <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub repository</a>.
+      ご不明点や不具合の報告は、
+      <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub リポジトリ</a>
+      の Issue よりお知らせください。
     </p>
   </article>
+
+  <style>
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 720px;
+    }
+
+    h1 {
+      font-size: 1.625rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      margin: 28px 0 12px;
+    }
+
+    .lead,
+    p,
+    li {
+      color: var(--secondary);
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  </style>
 </BaseLayout>
