@@ -182,54 +182,6 @@ fun AdvancedSettingsScreen(
                 onClick = onPrivacyAndAccountClick,
             )
             Text(
-                text = stringResource(R.string.settings_section_about),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
-            )
-            if (activeSession != null) {
-                InfoRow(
-                    label = "Handle",
-                    value = "@${activeSession.handle}",
-                )
-                InfoRow(
-                    label = "DID",
-                    value = activeSession.did,
-                )
-                InfoRow(
-                    label = "PDS",
-                    value = activeSession.serviceUrl,
-                )
-                InfoRow(
-                    label = stringResource(R.string.settings_auth_method),
-                    value = if (activeSession.authType == AuthType.OAUTH) {
-                        "OAuth 2.1 (DPoP)"
-                    } else {
-                        "App Password"
-                    },
-                )
-            }
-            InfoRow(
-                label = stringResource(R.string.settings_app_version),
-                value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            )
-            LinkRow(
-                title = "Urara Web",
-                subtitle = "https://urara.rmc-8.com",
-                onClick = { openUrl("https://urara.rmc-8.com") },
-            )
-            LinkRow(
-                title = stringResource(R.string.settings_privacy_policy),
-                subtitle = "https://urara.rmc-8.com/privacy",
-                onClick = { openUrl("https://urara.rmc-8.com/privacy") },
-            )
-            LinkRow(
-                title = "GitHub",
-                subtitle = "https://github.com/rmc8/Urara",
-                onClick = { openUrl("https://github.com/rmc8/Urara") },
-            )
-            Text(
                 text = stringResource(R.string.settings_section_experimental),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
@@ -307,6 +259,54 @@ fun AdvancedSettingsScreen(
                     onCheckedChange = { viewModel.setMediaGalleryMode(it) },
                 )
             }
+            Text(
+                text = stringResource(R.string.settings_section_about),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+            )
+            if (activeSession != null) {
+                InfoRow(
+                    label = "Handle",
+                    value = "@${activeSession.handle}",
+                )
+                InfoRow(
+                    label = "DID",
+                    value = activeSession.did,
+                )
+                InfoRow(
+                    label = "PDS",
+                    value = activeSession.serviceUrl,
+                )
+                InfoRow(
+                    label = stringResource(R.string.settings_auth_method),
+                    value = if (activeSession.authType == AuthType.OAUTH) {
+                        "OAuth 2.1 (DPoP)"
+                    } else {
+                        "App Password"
+                    },
+                )
+            }
+            InfoRow(
+                label = stringResource(R.string.settings_app_version),
+                value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            )
+            LinkRow(
+                title = "Urara Web",
+                subtitle = "https://urara.rmc-8.com",
+                onClick = { openUrl("https://urara.rmc-8.com") },
+            )
+            LinkRow(
+                title = stringResource(R.string.settings_privacy_policy),
+                subtitle = "https://urara.rmc-8.com/privacy",
+                onClick = { openUrl("https://urara.rmc-8.com/privacy") },
+            )
+            LinkRow(
+                title = "GitHub",
+                subtitle = "https://github.com/rmc8/Urara",
+                onClick = { openUrl("https://github.com/rmc8/Urara") },
+            )
             HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
             OutlinedButton(
                 onClick = {
