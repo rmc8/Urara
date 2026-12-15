@@ -122,3 +122,6 @@ captures/
 *.keystore
 keystore.properties
 *.hprof
+.env
+.env.local
+.env.*.local

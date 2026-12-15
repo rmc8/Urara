@@ -6,6 +6,25 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+fun loadDotEnv(file: File): Map<String, String> {
+    if (!file.exists()) return emptyMap()
+    return file.readLines()
+        .asSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
+        .associate { line ->
+            val index = line.indexOf('=')
+            val key = line.substring(0, index).trim()
+            val value = line.substring(index + 1).trim().removeSurrounding("\"").removeSurrounding("'")
+            key to value
+        }
+}
+
+fun String.escapeForBuildConfig(): String =
+    replace("\\", "\\\\").replace("\"", "\\\"")
+
+val dotEnv = loadDotEnv(rootProject.file(".env"))
+
 android {
     namespace = "com.rmc8.android.urara"
     compileSdk {
@@ -23,7 +42,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            val serviceUrl = (dotEnv["BSKY_SERVICE_URL"] ?: "https://bsky.social").escapeForBuildConfig()
+            val identifier = (dotEnv["BSKY_IDENTIFIER"] ?: "").escapeForBuildConfig()
+            val appPassword = (dotEnv["BSKY_APP_PASSWORD"] ?: "").escapeForBuildConfig()
+            buildConfigField("String", "DEV_BSKY_SERVICE_URL", "\"$serviceUrl\"")
+            buildConfigField("String", "DEV_BSKY_IDENTIFIER", "\"$identifier\"")
+            buildConfigField("String", "DEV_BSKY_APP_PASSWORD", "\"$appPassword\"")
+        }
         release {
+            buildConfigField("String", "DEV_BSKY_SERVICE_URL", "\"\"")
+            buildConfigField("String", "DEV_BSKY_IDENTIFIER", "\"\"")
+            buildConfigField("String", "DEV_BSKY_APP_PASSWORD", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -41,6 +71,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
     }
 
     packaging {
@@ -81,4 +117,12 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
