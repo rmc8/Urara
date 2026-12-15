@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection, render } from 'astro:content';
-import { Badge } from '@/components/starwind/badge';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -15,16 +14,15 @@ const { post } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<BaseLayout title={`${post.data.title} | Urara Blog`}>
+<BaseLayout title={`${post.data.title} | Urara Blog`} lang="ja">
   <main class="mx-auto max-w-3xl px-4 py-12 space-y-6">
-    <div class="flex items-center gap-3 text-sm text-muted-foreground">
+    <div class="flex items-center gap-3 text-sm text-slate-400">
       <a href="/blog/" class="hover:underline">← Blog</a>
       <span>/</span>
-      <Badge variant="outline">{post.data.lang.toUpperCase()}</Badge>
       <span>{post.data.pubDate.toISOString().slice(0, 10)}</span>
     </div>
-    <h1 class="text-3xl font-bold tracking-tight">{post.data.title}</h1>
-    <article class="space-y-4 text-sm leading-relaxed">
+    <h1 class="text-3xl font-semibold tracking-tight text-white">{post.data.title}</h1>
+    <article class="border-t border-slate-800 pt-6 space-y-4 text-sm leading-relaxed text-slate-300">
       <Content />
     </article>
   </main>
