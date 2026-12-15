@@ -37,10 +37,13 @@ import com.rmc8.android.urara.data.remote.model.GetConvoResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetListResponse
 import com.rmc8.android.urara.data.remote.model.GetListsWithMembershipResponse
 import com.rmc8.android.urara.data.remote.model.GetQuotesResponse
+import com.rmc8.android.urara.data.remote.model.GetStarterPackResponse
 import com.rmc8.android.urara.data.remote.model.MessageReactionRequest
 import com.rmc8.android.urara.data.remote.model.ReactionActionResponse
+import com.rmc8.android.urara.data.remote.model.StarterPackView
 import com.rmc8.android.urara.data.remote.model.GetLabelerServicesResponse
 import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
@@ -261,6 +264,33 @@ class AtProtoClient @Inject constructor(
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getActorStarterPacks") {
                 applyAuth(session)
                 parameter("actor", actor)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+    }
+
+    suspend fun getStarterPack(starterPackUri: String): StarterPackView {
+        val response: GetStarterPackResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getStarterPack") {
+                applyAuth(session)
+                parameter("starterPack", starterPackUri)
+            }
+        }
+        return response.starterPack
+    }
+
+    suspend fun getList(
+        listUri: String,
+        cursor: String? = null,
+        limit: Int = 50,
+    ): GetListResponse {
+        return executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getList") {
+                applyAuth(session)
+                parameter("list", listUri)
                 parameter("limit", limit)
                 if (cursor != null) {
                     parameter("cursor", cursor)
@@ -1739,6 +1769,42 @@ class AtProtoClient @Inject constructor(
                     CreateRecordRequest(
                         repo = session.did,
                         collection = "app.bsky.feed.threadgate",
+                        rkey = rkey,
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun createPostgateDisableQuotes(
+        postUri: String,
+        accountDid: String? = null,
+    ) {
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.feed.postgate"))
+            put("post", JsonPrimitive(postUri))
+            put(
+                "embeddingRules",
+                buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put($$"$type", JsonPrimitive("app.bsky.feed.postgate#disableRule"))
+                        },
+                    )
+                },
+            )
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        val rkey = postUri.substringAfterLast('/')
+        executeAuthorized<CreateRecordResponse>(accountDid = accountDid) { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.feed.postgate",
                         rkey = rkey,
                         record = record,
                     ),

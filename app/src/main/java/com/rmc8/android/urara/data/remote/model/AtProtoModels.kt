@@ -396,6 +396,36 @@ data class GetListsWithMembershipResponse(
 )
 
 @Serializable
+data class GetListItem(
+    val uri: String,
+    val subject: AuthorProfile,
+)
+
+@Serializable
+data class GetListResponse(
+    val list: ListView? = null,
+    val items: List<GetListItem> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class StarterPackView(
+    val uri: String,
+    val cid: String = "",
+    val record: StarterPackRecord = StarterPackRecord(),
+    val creator: AuthorProfile? = null,
+    val list: ListView? = null,
+    val listItemsSample: List<GetListItem> = emptyList(),
+    val feeds: List<GeneratorView> = emptyList(),
+    val joinedAllTimeCount: Int? = null,
+)
+
+@Serializable
+data class GetStarterPackResponse(
+    val starterPack: StarterPackView,
+)
+
+@Serializable
 data class NotificationsResponse(
     val notifications: List<NotificationItem> = emptyList(),
     val cursor: String? = null,

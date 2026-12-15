@@ -127,6 +127,8 @@ import com.rmc8.android.urara.ui.profile.ActorListMode
 import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
+import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
+import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
@@ -484,6 +486,15 @@ data class PostQuotesRoute(val postUri: String)
 
 @Serializable
 data class PostReactionsRoute(val postUri: String)
+
+@Serializable
+data class ProfileSearchRoute(
+    val actor: String,
+    val handle: String,
+)
+
+@Serializable
+data class StarterPackDetailRoute(val starterPackUri: String)
 
 @Serializable
 data class ActorListRoute(
@@ -1101,6 +1112,12 @@ fun UraraApp(
                                     CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
                                 )
                             },
+                            onStarterPackClick = { uri ->
+                                navController.navigate(StarterPackDetailRoute(uri))
+                            },
+                            onSearchPostsClick = { did, handle ->
+                                navController.navigate(ProfileSearchRoute(did, handle))
+                            },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
                             },
@@ -1166,10 +1183,49 @@ fun UraraApp(
                                     CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
                                 )
                             },
+                            onStarterPackClick = { uri ->
+                                navController.navigate(StarterPackDetailRoute(uri))
+                            },
+                            onSearchPostsClick = { did, handle ->
+                                navController.navigate(ProfileSearchRoute(did, handle))
+                            },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
                             },
                             viewModel = profileViewModel,
+                        )
+                    }
+                    composable<ProfileSearchRoute> { backStack ->
+                        val route = backStack.toRoute<ProfileSearchRoute>()
+                        val timelineEntry = remember(backStack) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
+                        ProfileSearchScreen(
+                            handle = route.handle,
+                            onBackClick = { safePopBack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onCollectionClick = openCollection,
+                        )
+                    }
+                    composable<StarterPackDetailRoute> {
+                        StarterPackDetailScreen(
+                            onBackClick = { safePopBack() },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
                         )
                     }
                     composable<EditProfileRoute> {

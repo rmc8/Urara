@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.RssFeed
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Groups
@@ -140,6 +141,8 @@ fun ProfileScreen(
     onFollowingClick: (String) -> Unit = {},
     onFeedClick: (String, String) -> Unit = { _, _ -> },
     onListClick: (String, String) -> Unit = { _, _ -> },
+    onStarterPackClick: (String) -> Unit = {},
+    onSearchPostsClick: (did: String, handle: String) -> Unit = { _, _ -> },
     onEditProfileClick: () -> Unit = {},
     onComposeClick: (String?) -> Unit = {},
     onOpenMessage: (convoId: String, title: String) -> Unit = { _, _ -> },
@@ -354,6 +357,7 @@ fun ProfileScreen(
                                             avatarUrl = null,
                                             fallbackIcon = Icons.Outlined.Groups,
                                             count = pack.listItemCount,
+                                            onClick = { onStarterPackClick(pack.uri) },
                                         )
                                     }
                                 }
@@ -508,6 +512,19 @@ fun ProfileScreen(
                     ) {
                         val activeProfile = uiState.profile
                         if (activeProfile != null) {
+                            IconButton(
+                                onClick = { onSearchPostsClick(activeProfile.did, activeProfile.handle) },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(buttonContainerColor, CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = stringResource(R.string.nav_search),
+                                    tint = buttonTint,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                             Box {
                                 IconButton(
                                     onClick = { showOverflowMenu = true },

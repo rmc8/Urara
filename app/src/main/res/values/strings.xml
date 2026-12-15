@@ -147,6 +147,11 @@
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_no_lists">You have no lists yet</string>
     <string name="profile_no_starter_packs">You have no starter packs yet</string>
+    <string name="composer_allow_quotes">Allow quote posts</string>
+    <string name="profile_search_title">Posts by %s</string>
+    <string name="profile_search_placeholder">Search posts by this user</string>
+    <string name="profile_search_hint">Enter keywords to search posts</string>
+    <string name="starter_pack_follow_all">Follow all</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>
     <string name="profile_follows_you">Follows you</string>

@@ -182,6 +182,11 @@
     <string name="profile_add_to_starter_pack">Adicionar ao pacote inicial</string>
     <string name="profile_no_lists">Você ainda não tem listas</string>
     <string name="profile_no_starter_packs">Você ainda não tem pacotes iniciais</string>
+    <string name="composer_allow_quotes">Permitir citações</string>
+    <string name="profile_search_title">Publicações de %s</string>
+    <string name="profile_search_placeholder">Buscar publicações deste usuário</string>
+    <string name="profile_search_hint">Digite palavras-chave para buscar</string>
+    <string name="starter_pack_follow_all">Seguir todos</string>
     <string name="profile_report">Denunciar conta</string>
     <string name="cd_more_options">Mais opções</string>
 
