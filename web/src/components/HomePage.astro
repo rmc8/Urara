@@ -181,21 +181,14 @@ const copy = HOME_COPY[lang];
         mediaBtn.addEventListener('click', function () {
           if (mediaMode === 'grid') {
             mediaMode = 'scroll';
-            previewImg.style.display = 'flex';
             previewImg.className = 'flex gap-2 overflow-x-auto pb-1 snap-x';
             Array.from(previewImg.children).forEach(function (item) {
               item.className = 'min-w-[200px] shrink-0 snap-start overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60';
             });
             mediaBtn.textContent = 'Media: Scroll';
             mediaBtn.style.borderColor = 'var(--urara-accent, #0ea5e9)';
-          } else if (mediaMode === 'scroll') {
-            mediaMode = 'off';
-            previewImg.style.display = 'none';
-            mediaBtn.textContent = 'Media: Off';
-            mediaBtn.style.borderColor = '';
           } else {
             mediaMode = 'grid';
-            previewImg.style.display = 'grid';
             previewImg.className = 'grid grid-cols-2 gap-2';
             Array.from(previewImg.children).forEach(function (item, idx) {
               item.className = (idx === 2 ? 'col-span-2 ' : '') + 'overflow-hidden rounded-lg border border-slate-800 bg-slate-900/60';
