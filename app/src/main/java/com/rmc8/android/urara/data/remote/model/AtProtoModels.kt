@@ -85,6 +85,7 @@ data class AuthorProfile(
 @Serializable
 data class ProfileLink(
     val uri: String = "",
+    val cid: String = "",
     val url: String = "",
     val title: String = "",
     val icon: String? = null,

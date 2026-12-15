@@ -632,6 +632,7 @@ class AtProtoClient @Inject constructor(
         removeAvatar: Boolean = false,
         newBannerBlob: JsonObject? = null,
         removeBanner: Boolean = false,
+        linkRefs: List<StrongRef>? = null,
     ): CreateRecordResponse {
         val existing = getSelfRecordOrNull(collection = "app.bsky.actor.profile", rkey = "self")
         val recordMap = existing?.value?.toMutableMap() ?: mutableMapOf()
@@ -665,6 +666,18 @@ class AtProtoClient @Inject constructor(
             removeBanner -> recordMap.remove("banner")
         }
 
+        if (linkRefs != null) {
+            if (linkRefs.isEmpty()) {
+                recordMap.remove("links")
+            } else {
+                recordMap["links"] = buildJsonArray {
+                    linkRefs.forEach { ref ->
+                        add(json.encodeToJsonElement(ref))
+                    }
+                }
+            }
+        }
+
         return putSelfRecord(
             collection = "app.bsky.actor.profile",
             rkey = "self",
@@ -673,19 +686,13 @@ class AtProtoClient @Inject constructor(
         )
     }
 
-    suspend fun syncProfileLinks(
+    suspend fun upsertProfileLinks(
         originalLinks: List<ProfileLink>,
         updatedLinks: List<ProfileLinkUpdate>,
-    ) {
-        val keptUris = updatedLinks.mapNotNull { it.existingUri }.toSet()
-
-        originalLinks.forEach { original ->
-            if (original.uri.isNotBlank() && original.uri !in keptUris) {
-                deleteRecord(collection = "app.bsky.actor.link", recordUri = original.uri)
-            }
-        }
-
+    ): Pair<List<StrongRef>, List<String>> {
         val originalByUri = originalLinks.associateBy { it.uri }
+        val refs = mutableListOf<StrongRef>()
+
         updatedLinks.forEach { item ->
             val normalizedUrl = item.url.trim()
             if (normalizedUrl.isBlank()) return@forEach
@@ -701,7 +708,7 @@ class AtProtoClient @Inject constructor(
                     }
                     put("createdAt", JsonPrimitive(Instant.now().toString()))
                 }
-                executeAuthorized<CreateRecordResponse> { session ->
+                val created = executeAuthorized<CreateRecordResponse> { session ->
                     httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                         bearerAuth(session.accessJwt)
                         contentType(ContentType.Application.Json)
@@ -714,15 +721,24 @@ class AtProtoClient @Inject constructor(
                         )
                     }
                 }
+                refs += StrongRef(uri = created.uri, cid = created.cid)
             } else {
                 val original = originalByUri[existingUri]
                 val changed = original == null ||
                     original.url != normalizedUrl ||
                     original.title != normalizedTitle
-                if (!changed) return@forEach
+                if (!changed && original.cid.isNotBlank()) {
+                    refs += StrongRef(uri = existingUri, cid = original.cid)
+                    return@forEach
+                }
 
                 val rkey = existingUri.substringAfterLast('/')
                 val existingRecord = getSelfRecordOrNull("app.bsky.actor.link", rkey)
+                if (!changed && existingRecord?.cid != null) {
+                    refs += StrongRef(uri = existingUri, cid = existingRecord.cid)
+                    return@forEach
+                }
+
                 val recordMap = existingRecord?.value?.toMutableMap() ?: mutableMapOf()
                 recordMap[$$"$type"] = JsonPrimitive("app.bsky.actor.link")
                 recordMap["url"] = JsonPrimitive(normalizedUrl)
@@ -731,12 +747,31 @@ class AtProtoClient @Inject constructor(
                 } else {
                     recordMap["title"] = JsonPrimitive(normalizedTitle)
                 }
-                putSelfRecord(
+                if (!recordMap.containsKey("createdAt")) {
+                    recordMap["createdAt"] = JsonPrimitive(Instant.now().toString())
+                }
+                val updated = putSelfRecord(
                     collection = "app.bsky.actor.link",
                     rkey = rkey,
                     record = JsonObject(recordMap),
                     swapRecord = existingRecord?.cid,
                 )
+                refs += StrongRef(uri = updated.uri, cid = updated.cid)
+            }
+        }
+
+        val keptUris = refs.map { it.uri }.toSet()
+        val removedUris = originalLinks
+            .map { it.uri }
+            .filter { it.isNotBlank() && it !in keptUris }
+
+        return refs to removedUris
+    }
+
+    suspend fun deleteRemovedProfileLinks(removedUris: List<String>) {
+        removedUris.forEach { uri ->
+            runCatching {
+                deleteRecord(collection = "app.bsky.actor.link", recordUri = uri)
             }
         }
     }
