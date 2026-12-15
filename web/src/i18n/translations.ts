@@ -30,7 +30,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     heroTitle1: 'A Bluesky client for Android,',
     heroTitle2: 'shaped to your pace.',
     heroDesc:
-      'An Android Bluesky app with a clean default look and optional power tools.',
+      'An Android Bluesky app with a clean default look and optional power tools. "Urara" comes from the Japanese word for a clear, serene spring sky.',
     ctaGithub: 'GitHub Repository',
     ctaBlog: 'Read the Blog',
     navBlog: 'Blog',
@@ -64,7 +64,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
     heroTitle1: 'Android向けBlueskyクライアント',
     heroTitle2: '',
     heroDesc:
-      '普段はシンプルに、必要なときだけ拡張機能を使えます。',
+      '普段はシンプルに、必要なときだけ拡張機能を使えます。「うらら（麗らか）」は、晴れやかで穏やかな春の空を意味します。',
     ctaGithub: 'GitHubリポジトリ',
     ctaBlog: 'Blogを読む',
     navBlog: 'Blog',
