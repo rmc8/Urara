@@ -79,7 +79,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.AccentColorOption
 import com.rmc8.android.urara.data.local.SessionStore
+import com.rmc8.android.urara.data.local.ThemeMode
+import com.rmc8.android.urara.data.local.ThemePreferencesStore
+import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.chat.ChatScreen
@@ -93,6 +97,8 @@ import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
+import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
+import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.CollectionFeedMode
 import com.rmc8.android.urara.ui.timeline.CollectionFeedScreen
@@ -124,6 +130,7 @@ sealed interface AuthState {
 class AppViewModel @Inject constructor(
     private val sessionStore: SessionStore,
     private val atProtoClient: AtProtoClient,
+    private val themePreferencesStore: ThemePreferencesStore,
 ) : ViewModel() {
     val authState: StateFlow<AuthState> = sessionStore.sessionFlow
         .map { session ->
@@ -133,6 +140,13 @@ class AppViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = AuthState.Loading,
+        )
+
+    val themeSettings: StateFlow<ThemeSettings> = themePreferencesStore.settingsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = ThemeSettings(),
         )
 
     val currentUserHandle: StateFlow<String?> = sessionStore.sessionFlow
@@ -181,6 +195,30 @@ class AppViewModel @Inject constructor(
             sessionStore.clear()
         }
     }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            themePreferencesStore.setThemeMode(mode)
+        }
+    }
+
+    fun setLightAccentColor(option: AccentColorOption) {
+        viewModelScope.launch {
+            themePreferencesStore.setLightAccentColor(option)
+        }
+    }
+
+    fun setDarkAccentColor(option: AccentColorOption) {
+        viewModelScope.launch {
+            themePreferencesStore.setDarkAccentColor(option)
+        }
+    }
+
+    fun setFontScale(scale: Float) {
+        viewModelScope.launch {
+            themePreferencesStore.setFontScale(scale)
+        }
+    }
 }
 
 @Serializable
@@ -209,6 +247,9 @@ data object ComposePostRoute
 
 @Serializable
 data object EditProfileRoute
+
+@Serializable
+data object ThemeSettingsRoute
 
 @Serializable
 data object ChatRoute
@@ -249,7 +290,9 @@ fun UraraApp(
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
+    val themeSettings by appViewModel.themeSettings.collectAsStateWithLifecycle()
 
+    UraraTheme(themeSettings = themeSettings) {
     when (authState) {
         AuthState.Loading -> {
             Box(
@@ -376,10 +419,8 @@ fun UraraApp(
                                 )
                             },
                             onClick = {
-                                drawerScope.launch {
-                                    drawerState.close()
-                                    appSnackbarHostState.showSnackbar(comingSoonText)
-                                }
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(ThemeSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -413,10 +454,8 @@ fun UraraApp(
                                 )
                             },
                             onClick = {
-                                drawerScope.launch {
-                                    drawerState.close()
-                                    appSnackbarHostState.showSnackbar(comingSoonText)
-                                }
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(ThemeSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -455,10 +494,8 @@ fun UraraApp(
                                 )
                             },
                             onClick = {
-                                drawerScope.launch {
-                                    drawerState.close()
-                                    appSnackbarHostState.showSnackbar(comingSoonText)
-                                }
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(ThemeSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -472,10 +509,8 @@ fun UraraApp(
                                 )
                             },
                             onClick = {
-                                drawerScope.launch {
-                                    drawerState.close()
-                                    appSnackbarHostState.showSnackbar(comingSoonText)
-                                }
+                                drawerScope.launch { drawerState.close() }
+                                navController.navigate(ThemeSettingsRoute)
                             },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
@@ -823,6 +858,19 @@ fun UraraApp(
                             },
                         )
                     }
+                    composable<ThemeSettingsRoute> {
+                        ThemeSettingsScreen(
+                            themeSettings = themeSettings,
+                            currentAvatarUrl = currentProfile?.avatar,
+                            currentDisplayName = currentProfile?.displayName,
+                            currentHandle = currentProfile?.handle ?: currentUserHandle,
+                            onBackClick = { navController.popBackStack() },
+                            onSelectThemeMode = appViewModel::setThemeMode,
+                            onSelectLightAccentColor = appViewModel::setLightAccentColor,
+                            onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
+                            onFontScaleChange = appViewModel::setFontScale,
+                        )
+                    }
                     composable<ChatRoute> {
                         ChatScreen(
                             showBackButton = false,
@@ -910,5 +958,6 @@ fun UraraApp(
             }
             }
         }
+    }
     }
 }

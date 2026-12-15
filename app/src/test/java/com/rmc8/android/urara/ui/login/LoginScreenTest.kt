@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.rmc8.android.urara.data.local.AccentColorOption
+import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
 import com.rmc8.android.urara.ui.theme.UraraTheme
@@ -36,7 +38,12 @@ class LoginScreenTest {
         viewModel.onAppPasswordChange("")
 
         composeRule.setContent {
-            UraraTheme(dynamicColor = false) {
+            UraraTheme(
+                themeSettings = ThemeSettings(
+                    lightAccentColor = AccentColorOption.BLUE,
+                    darkAccentColor = AccentColorOption.BLUE,
+                ),
+            ) {
                 LoginScreen(viewModel = viewModel)
             }
         }
