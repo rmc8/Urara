@@ -494,51 +494,39 @@ fun UraraApp(
                 gesturesEnabled = showBottomBar,
                 drawerContent = {
                     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
                                     drawerScope.launch { drawerState.close() }
                                     navController.navigate(MyProfileRoute)
                                 }
-                                .padding(horizontal = 20.dp, vertical = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             UserAvatar(
                                 avatarUrl = currentProfile?.avatar,
-                                size = 56.dp,
+                                size = 42.dp,
                             )
                             val resolvedHandle = currentProfile?.handle?.takeIf { it.isNotBlank() }
                                 ?: currentUserHandle.orEmpty()
-                            Text(
-                                text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
-                                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (resolvedHandle.isNotBlank()) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "@$resolvedHandle",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
+                                        ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                            }
-                            val profile = currentProfile
-                            if (profile != null) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (resolvedHandle.isNotBlank()) {
                                     Text(
-                                        text = "${CountFormatter.formatCompact(profile.followersCount)} ${stringResource(R.string.profile_followers_label)}",
+                                        text = "@$resolvedHandle",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = "${CountFormatter.formatCompact(profile.followsCount)} ${stringResource(R.string.profile_following_label)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
