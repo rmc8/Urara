@@ -70,6 +70,7 @@ data class AuthorProfile(
     val did: String,
     val handle: String,
     val displayName: String? = null,
+    val pronouns: String? = null,
     val avatar: String? = null,
     val banner: String? = null,
     val description: String? = null,
@@ -78,6 +79,15 @@ data class AuthorProfile(
     val postsCount: Int = 0,
     val viewer: ProfileViewerState? = null,
     val verification: VerificationState? = null,
+    val links: List<ProfileLink> = emptyList(),
+)
+
+@Serializable
+data class ProfileLink(
+    val uri: String = "",
+    val url: String = "",
+    val title: String = "",
+    val icon: String? = null,
 )
 
 @Serializable

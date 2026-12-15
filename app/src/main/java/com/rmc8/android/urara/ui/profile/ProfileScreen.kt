@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -294,6 +297,7 @@ fun ProfileScreen(
                                 onToggleFollow = viewModel::toggleFollow,
                                 onEditProfileClick = { showEditProfileDialog = true },
                                 onStatClick = viewModel::notifyComingSoon,
+                                onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
                             )
                         }
                         item(key = "profile_tabs") {
@@ -463,6 +467,7 @@ fun ProfileScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileHeader(
     profile: AuthorProfile,
@@ -471,6 +476,7 @@ private fun ProfileHeader(
     onToggleFollow: () -> Unit,
     onEditProfileClick: () -> Unit,
     onStatClick: () -> Unit,
+    onLinkClick: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -600,6 +606,15 @@ private fun ProfileHeader(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (!profile.pronouns.isNullOrBlank()) {
+                    Text(
+                        text = "· ${profile.pronouns}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (profile.viewer?.followedBy != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -653,6 +668,61 @@ private fun ProfileHeader(
                     text = annotatedBio,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+
+            val validLinks = profile.links.filter {
+                it.url.startsWith("http://") || it.url.startsWith("https://")
+            }
+            if (validLinks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    validLinks.forEach { link ->
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onLinkClick(link.url) },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                if (!link.icon.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = link.icon,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape),
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Link,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                }
+                                Text(
+                                    text = link.title.ifBlank {
+                                        link.url.removePrefix("https://").removePrefix("http://").substringBefore("/")
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
