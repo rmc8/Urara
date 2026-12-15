@@ -59,6 +59,8 @@ const copy = HOME_COPY[lang];
             <button type="button" data-font="14px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A</button>
             <button type="button" data-font="16px" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">A+</button>
           </div>
+          <span>|</span>
+          <button type="button" id="urara-preview-zen" class="rounded border border-slate-700 px-2 py-0.5 hover:text-white">Zen</button>
         </div>
         <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
         <div class="flex items-center gap-2.5 text-xs">
@@ -71,6 +73,12 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
+        <div id="urara-preview-meta" class="flex items-center gap-5 pt-1 text-xs text-slate-400">
+          <span>💬 4</span>
+          <span>🔁 12</span>
+          <span>♡ 48</span>
+          <span>2m</span>
+        </div>
         </div>
       </div>
     </section>
@@ -96,6 +104,12 @@ const copy = HOME_COPY[lang];
         <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
           {copy.heroDesc} <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
         </p>
+        <div id="urara-preview-meta" class="flex items-center gap-5 pt-1 text-xs text-slate-400">
+          <span>💬 4</span>
+          <span>🔁 12</span>
+          <span>♡ 48</span>
+          <span>2m</span>
+        </div>
         </div>
       </div>
     </section>
@@ -123,6 +137,15 @@ const copy = HOME_COPY[lang];
           document.documentElement.style.setProperty('--urara-font-size', btn.getAttribute('data-font'));
         });
       });
+      var zenBtn = document.getElementById('urara-preview-zen');
+      var meta = document.getElementById('urara-preview-meta');
+      if (zenBtn && meta) {
+        zenBtn.addEventListener('click', function () {
+          var hidden = meta.style.display === 'none';
+          meta.style.display = hidden ? 'flex' : 'none';
+          zenBtn.style.borderColor = hidden ? '' : 'var(--urara-accent, #0ea5e9)';
+        });
+      }
     })();
   </script>
 </BaseLayout>
