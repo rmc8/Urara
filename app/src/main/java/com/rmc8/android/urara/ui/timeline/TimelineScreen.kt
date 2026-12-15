@@ -321,7 +321,11 @@ fun TimelineScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        gridItems(mediaPosts, key = { it.uri }) { post ->
+                        gridItems(
+                            items = mediaPosts,
+                            key = { it.uri },
+                            contentType = { "media" },
+                        ) { post ->
                             val thumb = post.images.firstOrNull()?.thumbUrl ?: post.videoThumbUrl
                             coil3.compose.AsyncImage(
                                 model = thumb,
