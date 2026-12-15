@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,7 +55,9 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
+import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
+import com.rmc8.android.urara.ui.profile.ProfileViewModel
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
@@ -112,6 +115,9 @@ data class TagSearchRoute(val query: String)
 
 @Serializable
 data object ComposePostRoute
+
+@Serializable
+data object EditProfileRoute
 
 @Serializable
 data class PostThreadRoute(val postUri: String)
@@ -315,7 +321,17 @@ fun UraraApp(
                             viewModel = notificationsViewModel,
                         )
                     }
-                    composable<MyProfileRoute> {
+                    composable<MyProfileRoute> { backStackEntry ->
+                        val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
+                        val profileUpdated by backStackEntry.savedStateHandle
+                            .getStateFlow("profile_updated", false)
+                            .collectAsStateWithLifecycle()
+                        LaunchedEffect(profileUpdated) {
+                            if (profileUpdated) {
+                                backStackEntry.savedStateHandle["profile_updated"] = false
+                                profileViewModel.refresh()
+                            }
+                        }
                         ProfileScreen(
                             showBackButton = false,
                             onBackClick = {},
@@ -328,10 +344,24 @@ fun UraraApp(
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
                             },
+                            onEditProfileClick = {
+                                navController.navigate(EditProfileRoute)
+                            },
                             bottomBarPadding = bottomPadding,
+                            viewModel = profileViewModel,
                         )
                     }
-                    composable<ProfileRoute> {
+                    composable<ProfileRoute> { backStackEntry ->
+                        val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
+                        val profileUpdated by backStackEntry.savedStateHandle
+                            .getStateFlow("profile_updated", false)
+                            .collectAsStateWithLifecycle()
+                        LaunchedEffect(profileUpdated) {
+                            if (profileUpdated) {
+                                backStackEntry.savedStateHandle["profile_updated"] = false
+                                profileViewModel.refresh()
+                            }
+                        }
                         ProfileScreen(
                             showBackButton = true,
                             onBackClick = { navController.popBackStack() },
@@ -343,6 +373,21 @@ fun UraraApp(
                             },
                             onTagClick = { tag ->
                                 navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onEditProfileClick = {
+                                navController.navigate(EditProfileRoute)
+                            },
+                            viewModel = profileViewModel,
+                        )
+                    }
+                    composable<EditProfileRoute> {
+                        EditProfileScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onSaved = {
+                                navController.previousBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set("profile_updated", true)
+                                navController.popBackStack()
                             },
                         )
                     }

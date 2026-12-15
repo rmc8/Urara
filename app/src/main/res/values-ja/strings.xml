@@ -73,6 +73,16 @@
     <string name="profile_edit">プロフィールを編集</string>
     <string name="profile_edit_display_name">表示名</string>
     <string name="profile_edit_bio">自己紹介</string>
+    <string name="profile_edit_pronouns">代名詞</string>
+    <string name="profile_edit_pronouns_hint">例: she/her, he/him, they/them</string>
+    <string name="profile_edit_links">リンク</string>
+    <string name="profile_edit_add_link">リンクを追加</string>
+    <string name="profile_edit_link_title">ラベル</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">ヘッダー画像を変更</string>
+    <string name="profile_edit_change_avatar">アイコン画像を変更</string>
+    <string name="profile_edit_remove_image">画像を削除</string>
+    <string name="profile_edit_invalid_url">有効なURLを入力してください。</string>
     <string name="profile_share">プロフィールを共有</string>
     <string name="profile_mute">アカウントをミュート</string>
     <string name="profile_unmute">ミュートを解除</string>

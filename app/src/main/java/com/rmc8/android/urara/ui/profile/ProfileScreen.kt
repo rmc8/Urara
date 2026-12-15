@@ -104,6 +104,7 @@ fun ProfileScreen(
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
     onTagClick: (String) -> Unit = {},
+    onEditProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -115,7 +116,6 @@ fun ProfileScreen(
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
-    var showEditProfileDialog by remember { mutableStateOf(false) }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -174,7 +174,7 @@ fun ProfileScreen(
                                 isOwnProfile = uiState.isOwnProfile,
                                 isUpdatingFollow = uiState.isUpdatingFollow,
                                 onToggleFollow = viewModel::toggleFollow,
-                                onEditProfileClick = { showEditProfileDialog = true },
+                                onEditProfileClick = onEditProfileClick,
                                 onStatClick = viewModel::notifyComingSoon,
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
                                 onMentionClick = onAuthorClick,
@@ -381,7 +381,7 @@ fun ProfileScreen(
                                         text = { Text(stringResource(R.string.profile_edit)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            showEditProfileDialog = true
+                                            onEditProfileClick()
                                         },
                                     )
                                     DropdownMenuItem(
@@ -467,19 +467,6 @@ fun ProfileScreen(
                 viewModel.deletePost(deleteTarget)
             },
             onDismiss = { pendingDeleteUri = null },
-        )
-    }
-
-    val editingProfile = uiState.profile
-    if (showEditProfileDialog && editingProfile != null) {
-        EditProfileDialog(
-            initialDisplayName = editingProfile.displayName.orEmpty(),
-            initialBio = editingProfile.description.orEmpty(),
-            onDismiss = { showEditProfileDialog = false },
-            onSave = { _, _ ->
-                showEditProfileDialog = false
-                viewModel.notifyComingSoon()
-            },
         )
     }
 }
@@ -993,49 +980,4 @@ private fun ProfileCollectionRow(
             color = MaterialTheme.colorScheme.outlineVariant,
         )
     }
-}
-
-@Composable
-private fun EditProfileDialog(
-    initialDisplayName: String,
-    initialBio: String,
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
-) {
-    var displayName by remember(initialDisplayName) { mutableStateOf(initialDisplayName) }
-    var bio by remember(initialBio) { mutableStateOf(initialBio) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profile_edit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = displayName,
-                    onValueChange = { if (it.length <= 64) displayName = it },
-                    label = { Text(stringResource(R.string.profile_edit_display_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = bio,
-                    onValueChange = { if (it.length <= 256) bio = it },
-                    label = { Text(stringResource(R.string.profile_edit_bio)) },
-                    minLines = 3,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(displayName, bio) }) {
-                Text(stringResource(R.string.composer_alt_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
 }

@@ -73,6 +73,16 @@
     <string name="profile_edit">프로필 편집</string>
     <string name="profile_edit_display_name">표시 이름</string>
     <string name="profile_edit_bio">소개</string>
+    <string name="profile_edit_pronouns">대명사</string>
+    <string name="profile_edit_pronouns_hint">예: she/her, he/him, they/them</string>
+    <string name="profile_edit_links">링크</string>
+    <string name="profile_edit_add_link">링크 추가</string>
+    <string name="profile_edit_link_title">라벨</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">배너 이미지 변경</string>
+    <string name="profile_edit_change_avatar">프로필 사진 변경</string>
+    <string name="profile_edit_remove_image">이미지 삭제</string>
+    <string name="profile_edit_invalid_url">올바른 URL을 입력해 주세요.</string>
     <string name="profile_share">프로필 공유</string>
     <string name="profile_mute">계정 뮤트</string>
     <string name="profile_unmute">뮤트 해제</string>

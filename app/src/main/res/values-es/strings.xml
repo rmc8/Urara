@@ -73,6 +73,16 @@
     <string name="profile_edit">Editar perfil</string>
     <string name="profile_edit_display_name">Nombre visible</string>
     <string name="profile_edit_bio">Biografía</string>
+    <string name="profile_edit_pronouns">Pronombres</string>
+    <string name="profile_edit_pronouns_hint">p. ej., ella, él, elle</string>
+    <string name="profile_edit_links">Enlaces</string>
+    <string name="profile_edit_add_link">Añadir enlace</string>
+    <string name="profile_edit_link_title">Etiqueta</string>
+    <string name="profile_edit_link_url">URL</string>
+    <string name="profile_edit_change_banner">Cambiar imagen de cabecera</string>
+    <string name="profile_edit_change_avatar">Cambiar imagen de perfil</string>
+    <string name="profile_edit_remove_image">Eliminar imagen</string>
+    <string name="profile_edit_invalid_url">Introduce una URL válida.</string>
     <string name="profile_share">Compartir perfil</string>
     <string name="profile_mute">Silenciar cuenta</string>
     <string name="profile_unmute">Dejar de silenciar</string>

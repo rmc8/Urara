@@ -13,12 +13,16 @@ import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetListsResponse
+import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.MuteActorRequest
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
+import com.rmc8.android.urara.data.remote.model.ProfileLink
+import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
+import com.rmc8.android.urara.data.remote.model.PutRecordRequest
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.RepostRecord
@@ -500,6 +504,161 @@ class AtProtoClient @Inject constructor(
 
     suspend fun unrepost(repostUri: String) {
         deleteRecord(collection = "app.bsky.feed.repost", recordUri = repostUri)
+    }
+
+    suspend fun updateProfile(
+        displayName: String,
+        description: String,
+        pronouns: String,
+        newAvatarBlob: JsonObject? = null,
+        removeAvatar: Boolean = false,
+        newBannerBlob: JsonObject? = null,
+        removeBanner: Boolean = false,
+    ): CreateRecordResponse {
+        val existing = getSelfRecordOrNull(collection = "app.bsky.actor.profile", rkey = "self")
+        val recordMap = existing?.value?.toMutableMap() ?: mutableMapOf()
+        recordMap[$$"$type"] = JsonPrimitive("app.bsky.actor.profile")
+
+        if (displayName.isBlank()) {
+            recordMap.remove("displayName")
+        } else {
+            recordMap["displayName"] = JsonPrimitive(displayName.trim())
+        }
+
+        if (description.isBlank()) {
+            recordMap.remove("description")
+        } else {
+            recordMap["description"] = JsonPrimitive(description.trimEnd())
+        }
+
+        if (pronouns.isBlank()) {
+            recordMap.remove("pronouns")
+        } else {
+            recordMap["pronouns"] = JsonPrimitive(pronouns.trim())
+        }
+
+        when {
+            newAvatarBlob != null -> recordMap["avatar"] = newAvatarBlob
+            removeAvatar -> recordMap.remove("avatar")
+        }
+
+        when {
+            newBannerBlob != null -> recordMap["banner"] = newBannerBlob
+            removeBanner -> recordMap.remove("banner")
+        }
+
+        return putSelfRecord(
+            collection = "app.bsky.actor.profile",
+            rkey = "self",
+            record = JsonObject(recordMap),
+            swapRecord = existing?.cid,
+        )
+    }
+
+    suspend fun syncProfileLinks(
+        originalLinks: List<ProfileLink>,
+        updatedLinks: List<ProfileLinkUpdate>,
+    ) {
+        val keptUris = updatedLinks.mapNotNull { it.existingUri }.toSet()
+
+        originalLinks.forEach { original ->
+            if (original.uri.isNotBlank() && original.uri !in keptUris) {
+                deleteRecord(collection = "app.bsky.actor.link", recordUri = original.uri)
+            }
+        }
+
+        val originalByUri = originalLinks.associateBy { it.uri }
+        updatedLinks.forEach { item ->
+            val normalizedUrl = item.url.trim()
+            if (normalizedUrl.isBlank()) return@forEach
+            val normalizedTitle = item.title.trim()
+
+            val existingUri = item.existingUri
+            if (existingUri == null) {
+                val record = buildJsonObject {
+                    put($$"$type", JsonPrimitive("app.bsky.actor.link"))
+                    put("url", JsonPrimitive(normalizedUrl))
+                    if (normalizedTitle.isNotEmpty()) {
+                        put("title", JsonPrimitive(normalizedTitle))
+                    }
+                    put("createdAt", JsonPrimitive(Instant.now().toString()))
+                }
+                executeAuthorized<CreateRecordResponse> { session ->
+                    httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                        bearerAuth(session.accessJwt)
+                        contentType(ContentType.Application.Json)
+                        setBody(
+                            CreateRecordRequest(
+                                repo = session.did,
+                                collection = "app.bsky.actor.link",
+                                record = record,
+                            ),
+                        )
+                    }
+                }
+            } else {
+                val original = originalByUri[existingUri]
+                val changed = original == null ||
+                    original.url != normalizedUrl ||
+                    original.title != normalizedTitle
+                if (!changed) return@forEach
+
+                val rkey = existingUri.substringAfterLast('/')
+                val existingRecord = getSelfRecordOrNull("app.bsky.actor.link", rkey)
+                val recordMap = existingRecord?.value?.toMutableMap() ?: mutableMapOf()
+                recordMap[$$"$type"] = JsonPrimitive("app.bsky.actor.link")
+                recordMap["url"] = JsonPrimitive(normalizedUrl)
+                if (normalizedTitle.isEmpty()) {
+                    recordMap.remove("title")
+                } else {
+                    recordMap["title"] = JsonPrimitive(normalizedTitle)
+                }
+                putSelfRecord(
+                    collection = "app.bsky.actor.link",
+                    rkey = rkey,
+                    record = JsonObject(recordMap),
+                    swapRecord = existingRecord?.cid,
+                )
+            }
+        }
+    }
+
+    private suspend fun getSelfRecordOrNull(collection: String, rkey: String): GetRecordResponse? {
+        return try {
+            executeAuthorized<GetRecordResponse> { session ->
+                httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                    bearerAuth(session.accessJwt)
+                    parameter("repo", session.did)
+                    parameter("collection", collection)
+                    parameter("rkey", rkey)
+                }
+            }
+        } catch (e: AtProtoException) {
+            if (e.reason == AtProtoErrorReason.HTTP_ERROR) null else throw e
+        }
+    }
+
+    private suspend fun putSelfRecord(
+        collection: String,
+        rkey: String,
+        record: JsonObject,
+        swapRecord: String? = null,
+    ): CreateRecordResponse {
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.putRecord") {
+                bearerAuth(session.accessJwt)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    PutRecordRequest(
+                        repo = session.did,
+                        collection = collection,
+                        rkey = rkey,
+                        record = record,
+                        swapRecord = swapRecord,
+                    ),
+                )
+            }
+        }
     }
 
     private suspend fun deleteRecord(collection: String, recordUri: String) {

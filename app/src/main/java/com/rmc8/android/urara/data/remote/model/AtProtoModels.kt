@@ -90,6 +90,12 @@ data class ProfileLink(
     val icon: String? = null,
 )
 
+data class ProfileLinkUpdate(
+    val existingUri: String? = null,
+    val url: String,
+    val title: String,
+)
+
 @Serializable
 data class VerificationState(
     val verifiedStatus: String? = null,
@@ -152,6 +158,22 @@ data class CreateRecordRequest(
 data class CreateRecordResponse(
     val uri: String,
     val cid: String,
+)
+
+@Serializable
+data class GetRecordResponse(
+    val uri: String,
+    val cid: String? = null,
+    val value: JsonObject,
+)
+
+@Serializable
+data class PutRecordRequest(
+    val repo: String,
+    val collection: String,
+    val rkey: String,
+    val record: JsonObject,
+    val swapRecord: String? = null,
 )
 
 @Serializable
