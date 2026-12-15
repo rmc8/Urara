@@ -16,6 +16,7 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <style>
       :root {
@@ -76,9 +77,18 @@ const {
       }
 
       .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
         font-size: 1.25rem;
         font-weight: 700;
         color: var(--text);
+      }
+
+      .brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
       }
 
       nav {
@@ -108,7 +118,10 @@ const {
   <body>
     <div class="container">
       <header>
-        <a class="brand" href="/">Urara</a>
+        <a class="brand" href="/">
+          <img src="/images/urara-logo.webp" alt="Urara logo" width="28" height="28" />
+          <span>Urara</span>
+        </a>
         <nav>
           <a href="/">Home</a>
           <a href="/privacy">Privacy</a>

@@ -2,6 +2,7 @@
   "client_id": "https://urara.rmc-8.com/oauth/client-metadata.json",
   "client_name": "Urara",
   "client_uri": "https://urara.rmc-8.com",
+  "logo_uri": "https://urara.rmc-8.com/images/urara-logo.webp",
   "policy_uri": "https://urara.rmc-8.com/privacy",
   "redirect_uris": [
     "com.rmc-8.urara:/oauth/callback"
