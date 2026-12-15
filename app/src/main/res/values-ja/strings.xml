@@ -399,4 +399,16 @@
     <string name="composer_draft_saved">下書きを保存しました</string>
     <string name="composer_drafts_count">下書き (%1$d)</string>
     <string name="composer_drafts_title">下書き一覧</string>
+    <string name="action_save">保存</string>
+    <string name="list_create">リストを作成</string>
+    <string name="list_create_title">新規リスト</string>
+    <string name="list_edit">リストを編集</string>
+    <string name="list_edit_title">リストを編集</string>
+    <string name="list_delete">リストを削除</string>
+    <string name="list_delete_confirm_title">リストを削除しますか？</string>
+    <string name="list_delete_confirm_message">「%1$s」を削除します。この操作は取り消せません。</string>
+    <string name="list_name_label">名前</string>
+    <string name="list_description_label">説明（任意）</string>
+    <string name="list_purpose_curated">キュレーション</string>
+    <string name="list_purpose_moderation">モデレーション</string>
 </resources>

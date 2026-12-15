@@ -178,6 +178,7 @@ class AtProtoClient @Inject constructor(
             bearerAuth(session.accessJwt)
         }
     }
+
     suspend fun createSession(
         serviceUrl: String,
         identifier: String,
@@ -372,6 +373,67 @@ class AtProtoClient @Inject constructor(
 
     suspend fun removeListItem(listItemUri: String) {
         deleteRecord(collection = "app.bsky.graph.listitem", recordUri = listItemUri)
+    }
+
+    suspend fun createList(
+        name: String,
+        purpose: String = "app.bsky.graph.defs#curatelist",
+        description: String? = null,
+    ): CreateRecordResponse {
+        val record = buildJsonObject {
+            put($$"$type", JsonPrimitive("app.bsky.graph.list"))
+            put("purpose", JsonPrimitive(purpose))
+            put("name", JsonPrimitive(name.trim()))
+            if (!description.isNullOrBlank()) {
+                put("description", JsonPrimitive(description.trim()))
+            }
+            put("createdAt", JsonPrimitive(Instant.now().toString()))
+        }
+        return executeAuthorized { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateRecordRequest(
+                        repo = session.did,
+                        collection = "app.bsky.graph.list",
+                        record = record,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun updateList(
+        listUri: String,
+        name: String,
+        purpose: String,
+        description: String? = null,
+    ): CreateRecordResponse {
+        val rkey = listUri.substringAfterLast('/')
+        val existing = getSelfRecordOrNull(collection = "app.bsky.graph.list", rkey = rkey)
+        val recordMap = existing?.value?.toMutableMap() ?: mutableMapOf()
+        recordMap[$$"$type"] = JsonPrimitive("app.bsky.graph.list")
+        recordMap["purpose"] = JsonPrimitive(purpose)
+        recordMap["name"] = JsonPrimitive(name.trim())
+        if (description.isNullOrBlank()) {
+            recordMap.remove("description")
+        } else {
+            recordMap["description"] = JsonPrimitive(description.trim())
+        }
+        if (!recordMap.containsKey("createdAt")) {
+            recordMap["createdAt"] = JsonPrimitive(Instant.now().toString())
+        }
+        return putSelfRecord(
+            collection = "app.bsky.graph.list",
+            rkey = rkey,
+            record = JsonObject(recordMap),
+            swapRecord = existing?.cid,
+        )
+    }
+
+    suspend fun deleteList(listUri: String) {
+        deleteRecord(collection = "app.bsky.graph.list", recordUri = listUri)
     }
 
     suspend fun follow(subjectDid: String): CreateRecordResponse {
@@ -676,8 +738,8 @@ class AtProtoClient @Inject constructor(
         }
         val withoutTarget = response.preferences.filterNot { pref ->
             pref["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#contentLabelPref" &&
-                pref["labelerDid"]?.jsonPrimitive?.contentOrNull.isNullOrBlank() &&
-                pref["label"]?.jsonPrimitive?.contentOrNull == label
+                    pref["labelerDid"]?.jsonPrimitive?.contentOrNull.isNullOrBlank() &&
+                    pref["label"]?.jsonPrimitive?.contentOrNull == label
         }
         val newPref = buildJsonObject {
             put("\$type", JsonPrimitive("app.bsky.actor.defs#contentLabelPref"))
@@ -701,7 +763,7 @@ class AtProtoClient @Inject constructor(
         }
         val feedPref = response.preferences.firstOrNull {
             it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref" &&
-                it["feed"]?.jsonPrimitive?.contentOrNull == "home"
+                    it["feed"]?.jsonPrimitive?.contentOrNull == "home"
         } ?: response.preferences.firstOrNull {
             it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref"
         }
@@ -716,7 +778,8 @@ class AtProtoClient @Inject constructor(
             ),
             threadView = ThreadViewPrefs(
                 sort = threadPref?.get("sort")?.jsonPrimitive?.contentOrNull ?: "hotness",
-                prioritizeFollowedUsers = threadPref?.get("prioritizeFollowedUsers")?.jsonPrimitive?.booleanOrNull ?: true,
+                prioritizeFollowedUsers = threadPref?.get("prioritizeFollowedUsers")?.jsonPrimitive?.booleanOrNull
+                    ?: true,
             ),
         )
     }
@@ -729,7 +792,7 @@ class AtProtoClient @Inject constructor(
         }
         val withoutHomeFeedPref = response.preferences.filterNot {
             it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#feedViewPref" &&
-                it["feed"]?.jsonPrimitive?.contentOrNull == "home"
+                    it["feed"]?.jsonPrimitive?.contentOrNull == "home"
         }
         val newPref = buildJsonObject {
             put("\$type", JsonPrimitive("app.bsky.actor.defs#feedViewPref"))
@@ -1737,7 +1800,7 @@ class AtProtoClient @Inject constructor(
                 val state = jobStatus["state"]?.jsonPrimitive?.contentOrNull
                 blob = jobStatus["blob"]?.takeIf { it is JsonObject }?.jsonObject
                 if (state == "JOB_STATE_COMPLETED" && blob != null) {
-                    return blob!!
+                    return blob
                 }
                 if (state == "JOB_STATE_FAILED") {
                     val errorMsg = jobStatus["error"]?.jsonPrimitive?.contentOrNull ?: "Video processing failed"
@@ -1814,12 +1877,15 @@ class AtProtoClient @Inject constructor(
                 ReplyRestriction.FOLLOWING -> add(buildJsonObject {
                     put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followingRule"))
                 })
+
                 ReplyRestriction.FOLLOWERS -> add(buildJsonObject {
                     put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#followerRule"))
                 })
+
                 ReplyRestriction.MENTIONED -> add(buildJsonObject {
                     put($$"$type", JsonPrimitive("app.bsky.feed.threadgate#mentionRule"))
                 })
+
                 ReplyRestriction.NOBODY, ReplyRestriction.EVERYONE -> Unit
             }
         }
@@ -2058,8 +2124,8 @@ class AtProtoClient @Inject constructor(
             } else {
                 val original = originalByUri[existingUri]
                 val changed = original == null ||
-                    original.url != normalizedUrl ||
-                    original.title != normalizedTitle
+                        original.url != normalizedUrl ||
+                        original.title != normalizedTitle
                 if (!changed && original.cid.isNotBlank()) {
                     refs += StrongRef(uri = existingUri, cid = original.cid)
                     return@forEach
@@ -2223,7 +2289,7 @@ class AtProtoClient @Inject constructor(
             json.decodeFromString<AtProtoErrorResponse>(rawBody)
         }.getOrNull()
         return apiError?.error.equals("ExpiredToken", ignoreCase = true) ||
-            apiError?.message?.contains("expired", ignoreCase = true) == true
+                apiError?.message?.contains("expired", ignoreCase = true) == true
     }
 
     private suspend fun refreshSession(
@@ -2250,14 +2316,7 @@ class AtProtoClient @Inject constructor(
             }
 
             if (latest.authType == AuthType.OAUTH) {
-                val client = oAuthClient ?: run {
-                    sessionStore.markSessionExpired(accountDid)
-                    throw AtProtoException(
-                        message = "Your session has expired. Please sign in again.",
-                        reason = AtProtoErrorReason.SESSION_EXPIRED,
-                    )
-                }
-                val updated = runCatching { client.refreshOAuthSession(latest) }
+                val updated = runCatching { oAuthClient.refreshOAuthSession(latest) }
                     .getOrElse { error ->
                         sessionStore.markSessionExpired(accountDid)
                         throw (error as? AtProtoException) ?: AtProtoException(

@@ -1,6 +1,7 @@
 package com.rmc8.android.urara.data.remote.oauth
 
 import android.net.Uri
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -16,6 +17,7 @@ class OAuthCallbackBus @Inject constructor() {
         _callbacks.tryEmit(uri)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun clearReplay() {
         _callbacks.resetReplayCache()
     }

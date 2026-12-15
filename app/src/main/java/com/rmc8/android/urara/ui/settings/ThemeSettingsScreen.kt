@@ -36,6 +36,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -368,15 +369,24 @@ fun ThemeSettingsScreen(
                     )
                 }
 
-                Slider(
+                val fontScaleState = rememberSliderState(
                     value = themeSettings.fontScale,
+                    steps = 8,
+                    trackRange = ThemeSettings.MIN_FONT_SCALE..ThemeSettings.MAX_FONT_SCALE,
+                )
+                LaunchedEffect(themeSettings.fontScale) {
+                    if (fontScaleState.value != themeSettings.fontScale) {
+                        fontScaleState.value = themeSettings.fontScale
+                    }
+                }
+                Slider(
+                    state = fontScaleState,
                     onValueChange = { raw ->
                         val stepped = ((raw * 20f).roundToInt() / 20f)
                             .coerceIn(ThemeSettings.MIN_FONT_SCALE, ThemeSettings.MAX_FONT_SCALE)
+                        fontScaleState.value = stepped
                         onFontScaleChange(stepped)
                     },
-                    valueRange = ThemeSettings.MIN_FONT_SCALE..ThemeSettings.MAX_FONT_SCALE,
-                    steps = 8,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

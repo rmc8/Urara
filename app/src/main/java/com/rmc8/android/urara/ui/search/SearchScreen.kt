@@ -23,6 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -59,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,6 +123,18 @@ fun SearchScreen(
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var showFilterSheet by remember { mutableStateOf(false) }
+    val queryFieldState = rememberTextFieldState(initialText = uiState.query)
+
+    LaunchedEffect(uiState.query) {
+        if (queryFieldState.text.toString() != uiState.query) {
+            queryFieldState.setTextAndPlaceCursorAtEnd(uiState.query)
+        }
+    }
+
+    LaunchedEffect(queryFieldState) {
+        snapshotFlow { queryFieldState.text.toString() }
+            .collect { query -> viewModel.onQueryChange(query) }
+    }
 
     LaunchedEffect(uiState.selectedTab) {
         val target = uiState.selectedTab.ordinal
@@ -219,20 +236,17 @@ fun SearchScreen(
                                     )
                                 }
                                 BasicTextField(
-                                    value = uiState.query,
-                                    onValueChange = viewModel::onQueryChange,
-                                    singleLine = true,
+                                    state = queryFieldState,
+                                    lineLimits = TextFieldLineLimits.SingleLine,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
                                     ),
                                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = {
-                                            keyboardController?.hide()
-                                            viewModel.search()
-                                        },
-                                    ),
+                                    onKeyboardAction = KeyboardActionHandler {
+                                        keyboardController?.hide()
+                                        viewModel.search()
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
