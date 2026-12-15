@@ -14,6 +14,8 @@
     <string name="cd_show_password">パスワードを表示</string>
     <string name="cd_hide_password">パスワードを隠す</string>
     <string name="login_sign_in">サインイン</string>
+    <string name="login_or_divider">または</string>
+    <string name="login_oauth_button">OAuth でサインイン（ブラウザ）</string>
     <string name="error_missing_credentials">ハンドルとアプリパスワードを入力してください</string>
     <string name="error_2fa_required">2FA が有効なアカウントです。アプリパスワードを使用してサインインしてください。</string>
     <string name="error_invalid_credentials">ハンドルまたはアプリパスワードが正しくありません</string>

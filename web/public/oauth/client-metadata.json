@@ -4,7 +4,7 @@
   "client_uri": "https://urara.rmc-8.com",
   "policy_uri": "https://urara.rmc-8.com/privacy",
   "redirect_uris": [
-    "com.rmc8.android.urara:/oauth/callback"
+    "com.rmc-8.urara:/oauth/callback"
   ],
   "scope": "atproto transition:generic transition:chat.bsky",
   "grant_types": [

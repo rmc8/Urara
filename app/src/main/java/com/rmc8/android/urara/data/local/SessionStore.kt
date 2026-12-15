@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.rmc8.android.urara.data.remote.oauth.OAuthEcKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,12 @@ import javax.inject.Singleton
 private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(name = "urara_session")
 
 @Serializable
+enum class AuthType {
+    APP_PASSWORD,
+    OAUTH,
+}
+
+@Serializable
 data class UserSession(
     val did: String,
     val handle: String,
@@ -28,6 +35,10 @@ data class UserSession(
     val displayName: String? = null,
     val avatarUrl: String? = null,
     val isSessionExpired: Boolean = false,
+    val authType: AuthType = AuthType.APP_PASSWORD,
+    val oauthIssuer: String? = null,
+    val oauthTokenEndpoint: String? = null,
+    val oauthDpopKey: OAuthEcKey? = null,
 )
 
 interface SessionStore {

@@ -14,6 +14,8 @@
     <string name="cd_show_password">Mostrar contraseña</string>
     <string name="cd_hide_password">Ocultar contraseña</string>
     <string name="login_sign_in">Iniciar sesión</string>
+    <string name="login_or_divider">o</string>
+    <string name="login_oauth_button">Iniciar sesión con OAuth (Navegador)</string>
     <string name="error_missing_credentials">Introduce tu usuario y contraseña de aplicación.</string>
     <string name="error_2fa_required">La verificación en dos pasos está activada en esta cuenta. Inicia sesión con una contraseña de aplicación.</string>
     <string name="error_invalid_credentials">Usuario o contraseña de aplicación incorrectos.</string>

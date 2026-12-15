@@ -9,6 +9,10 @@ import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.AtProtoException
+import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthClient
+import com.rmc8.android.urara.data.remote.oauth.OAuthCallbackBus
+import io.ktor.client.HttpClient
+import kotlinx.serialization.json.Json
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,10 +41,33 @@ data class LoginUiState(
 class LoginViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
     private val sessionStore: SessionStore,
+    private val oAuthClient: AtProtoOAuthClient,
+    private val oAuthCallbackBus: OAuthCallbackBus,
 ) : ViewModel() {
+
+    constructor(
+        atProtoClient: AtProtoClient,
+        sessionStore: SessionStore,
+    ) : this(
+        atProtoClient = atProtoClient,
+        sessionStore = sessionStore,
+        oAuthClient = AtProtoOAuthClient(HttpClient(), Json { ignoreUnknownKeys = true }),
+        oAuthCallbackBus = OAuthCallbackBus(),
+    )
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    private var pendingOAuthSuccessCallback: (() -> Unit)? = null
+
+    init {
+        viewModelScope.launch {
+            oAuthCallbackBus.callbacks.collect { uri ->
+                oAuthCallbackBus.clearReplay()
+                completeOAuthLogin(uri.toString())
+            }
+        }
+    }
 
     fun onServiceUrlChange(value: String) {
         _uiState.update { it.copy(serviceUrl = value, errorMessage = null) }
@@ -66,6 +93,56 @@ class LoginViewModel @Inject constructor(
                 isLoading = false,
                 errorMessage = null,
             )
+        }
+    }
+
+    fun startOAuthLogin(
+        onLaunchCustomTab: (String) -> Unit,
+        onSuccess: () -> Unit = {},
+    ) {
+        val state = _uiState.value
+        pendingOAuthSuccessCallback = onSuccess
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val normalizedUrl = AtProtoClient.normalizeServiceUrl(state.serviceUrl)
+            runCatching {
+                oAuthClient.startAuthorization(
+                    serviceUrl = normalizedUrl,
+                    loginHint = state.identifier,
+                )
+            }.onSuccess { authUrl ->
+                _uiState.update { it.copy(isLoading = false) }
+                onLaunchCustomTab(authUrl)
+            }.onFailure { error ->
+                pendingOAuthSuccessCallback = null
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = formatLoginError(error),
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun completeOAuthLogin(callbackUri: String) {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        runCatching {
+            oAuthClient.completeAuthorization(callbackUri)
+        }.onSuccess { session ->
+            sessionStore.saveSession(session)
+            _uiState.update { it.copy(isLoading = false) }
+            val callback = pendingOAuthSuccessCallback
+            pendingOAuthSuccessCallback = null
+            callback?.invoke()
+        }.onFailure { error ->
+            pendingOAuthSuccessCallback = null
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = formatLoginError(error),
+                )
+            }
         }
     }
 

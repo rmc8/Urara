@@ -14,6 +14,8 @@
     <string name="cd_show_password">Passwort anzeigen</string>
     <string name="cd_hide_password">Passwort ausblenden</string>
     <string name="login_sign_in">Anmelden</string>
+    <string name="login_or_divider">oder</string>
+    <string name="login_oauth_button">Mit OAuth anmelden (Browser)</string>
     <string name="error_missing_credentials">Bitte gib Handle und App-Passwort ein.</string>
     <string name="error_2fa_required">Für dieses Konto ist 2FA aktiviert. Bitte melde dich mit einem App-Passwort an.</string>
     <string name="error_invalid_credentials">Handle oder App-Passwort ist falsch.</string>

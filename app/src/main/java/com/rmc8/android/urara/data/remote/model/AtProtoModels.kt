@@ -22,6 +22,7 @@ data class SessionResponse(
 @Serializable
 data class DidDoc(
     val service: List<DidService> = emptyList(),
+    val alsoKnownAs: List<String> = emptyList(),
 ) {
     fun extractPdsUrl(): String? {
         val pds = service.firstOrNull {
