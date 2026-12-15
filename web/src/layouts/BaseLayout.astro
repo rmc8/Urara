@@ -179,7 +179,7 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
   <body>
     <div class="site-shell">
       <header class="site-header">
-        <a class="brand" href="/">
+        <a class="brand" href={lang === 'en' ? '/' : `/${lang}/`}>
           <img src="/images/urara-logo.webp" alt="Urara ロゴ" width="28" height="28" />
           <span>Urara</span>
         </a>
