@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -96,6 +98,20 @@ fun FeedsScreen(
         stringResource(R.string.feeds_tab_my_feeds),
         stringResource(R.string.feeds_tab_discover),
     )
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab,
+        pageCount = { tabs.size },
+    )
+    LaunchedEffect(selectedTab) {
+        if (pagerState.currentPage != selectedTab) {
+            pagerState.animateScrollToPage(selectedTab)
+        }
+    }
+    LaunchedEffect(pagerState.settledPage) {
+        if (selectedTab != pagerState.settledPage) {
+            selectedTab = pagerState.settledPage
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -147,30 +163,33 @@ fun FeedsScreen(
                 CircularProgressIndicator()
             }
         } else {
-            when (selectedTab) {
-                0 -> MyFeedsTab(
-                    uiState = uiState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    onOpenFeed = onOpenFeed,
-                    onTogglePin = viewModel::togglePinFeed,
-                    onRemoveFeed = viewModel::toggleSaveFeed,
-                    onMovePinned = viewModel::movePinnedFeed,
-                    onDiscoverClick = { selectedTab = 1 },
-                )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) { page ->
+                when (page) {
+                    0 -> MyFeedsTab(
+                        uiState = uiState,
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenFeed = onOpenFeed,
+                        onTogglePin = viewModel::togglePinFeed,
+                        onToggleSave = viewModel::toggleSaveFeed,
+                        onMovePinned = viewModel::movePinnedFeed,
+                        onDiscoverClick = { selectedTab = 1 },
+                    )
 
-                else -> DiscoverFeedsTab(
-                    uiState = uiState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    onSearchQueryChange = viewModel::onSearchQueryChange,
-                    onOpenFeed = onOpenFeed,
-                    onToggleSave = viewModel::toggleSaveFeed,
-                    onTogglePin = viewModel::togglePinFeed,
-                    onLoadMore = viewModel::loadMoreDiscover,
-                )
+                    else -> DiscoverFeedsTab(
+                        uiState = uiState,
+                        modifier = Modifier.fillMaxSize(),
+                        onSearchQueryChange = viewModel::onSearchQueryChange,
+                        onOpenFeed = onOpenFeed,
+                        onToggleSave = viewModel::toggleSaveFeed,
+                        onTogglePin = viewModel::togglePinFeed,
+                        onLoadMore = viewModel::loadMoreDiscover,
+                    )
+                }
             }
         }
     }
@@ -182,14 +201,15 @@ private fun MyFeedsTab(
     modifier: Modifier = Modifier,
     onOpenFeed: (GeneratorView) -> Unit,
     onTogglePin: (GeneratorView) -> Unit,
-    onRemoveFeed: (GeneratorView) -> Unit,
+    onToggleSave: (GeneratorView) -> Unit,
     onMovePinned: (String, Int) -> Unit,
     onDiscoverClick: () -> Unit,
 ) {
     val pinned = uiState.pinnedFeeds
     val unpinned = uiState.unpinnedSavedFeeds
+    val created = uiState.createdFeeds
 
-    if (pinned.isEmpty() && unpinned.isEmpty()) {
+    if (pinned.isEmpty() && unpinned.isEmpty() && created.isEmpty()) {
         Box(
             modifier = modifier.padding(24.dp),
             contentAlignment = Alignment.Center,
@@ -237,7 +257,7 @@ private fun MyFeedsTab(
                     isUpdating = uiState.isUpdating,
                     onClick = { onOpenFeed(entry.generator) },
                     onTogglePin = { onTogglePin(entry.generator) },
-                    onRemove = { onRemoveFeed(entry.generator) },
+                    onRemove = { onToggleSave(entry.generator) },
                     onMoveUp = { onMovePinned(entry.generator.uri, -1) },
                     onMoveDown = { onMovePinned(entry.generator.uri, +1) },
                 )
@@ -274,9 +294,36 @@ private fun MyFeedsTab(
                     isUpdating = uiState.isUpdating,
                     onClick = { onOpenFeed(entry.generator) },
                     onTogglePin = { onTogglePin(entry.generator) },
-                    onRemove = { onRemoveFeed(entry.generator) },
+                    onRemove = { onToggleSave(entry.generator) },
                     onMoveUp = {},
                     onMoveDown = {},
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        }
+
+        if (created.isNotEmpty()) {
+            item(key = "header_created") {
+                Spacer(modifier = Modifier.height(8.dp))
+                SectionHeader(title = stringResource(R.string.feeds_section_created))
+            }
+            val savedUris = uiState.savedFeedUris
+            val pinnedUris = uiState.pinnedFeedUris
+            items(
+                items = created,
+                key = { feed -> "created_${feed.uri}" },
+            ) { feed ->
+                DiscoverFeedRow(
+                    generator = feed,
+                    isSaved = feed.uri in savedUris,
+                    isPinned = feed.uri in pinnedUris,
+                    isUpdating = uiState.isUpdating,
+                    onClick = { onOpenFeed(feed) },
+                    onToggleSave = { onToggleSave(feed) },
+                    onTogglePin = { onTogglePin(feed) },
                 )
                 HorizontalDivider(
                     thickness = 0.5.dp,

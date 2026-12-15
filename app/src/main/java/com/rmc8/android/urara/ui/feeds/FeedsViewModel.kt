@@ -3,6 +3,7 @@ package com.rmc8.android.urara.ui.feeds
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
@@ -28,6 +29,7 @@ data class SavedFeedEntryUi(
 data class FeedsUiState(
     val savedItems: List<SavedFeedPrefItem> = emptyList(),
     val generatorsByUri: Map<String, GeneratorView> = emptyMap(),
+    val createdFeeds: List<GeneratorView> = emptyList(),
     val discoverFeeds: List<GeneratorView> = emptyList(),
     val discoverCursor: String? = null,
     val searchQuery: String = "",
@@ -66,6 +68,7 @@ data class FeedsUiState(
 @HiltViewModel
 class FeedsViewModel @Inject constructor(
     private val atProtoClient: AtProtoClient,
+    private val sessionStore: SessionStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FeedsUiState())
@@ -81,7 +84,16 @@ class FeedsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             runCatching {
+                val myDid = sessionStore.getSession()?.did
                 val savedDeferred = async { atProtoClient.getSavedFeedItems() }
+                val createdDeferred = async {
+                    if (!myDid.isNullOrBlank()) {
+                        runCatching { atProtoClient.getActorFeeds(actor = myDid, limit = 50).feeds }
+                            .getOrDefault(emptyList())
+                    } else {
+                        emptyList()
+                    }
+                }
                 val popularDeferred = async {
                     atProtoClient.getPopularFeedGenerators(
                         query = _uiState.value.searchQuery.takeIf { it.isNotBlank() },
@@ -96,16 +108,19 @@ class FeedsViewModel @Inject constructor(
                 } else {
                     emptyList()
                 }
+                val created = createdDeferred.await()
                 val popular = popularDeferred.await()
-                Triple(savedItems, hydrated, popular)
-            }.onSuccess { (savedItems, hydrated, popular) ->
+                QuadResult(savedItems, hydrated, created, popular)
+            }.onSuccess { (savedItems, hydrated, created, popular) ->
                 _uiState.update { state ->
                     val mergedMap = state.generatorsByUri.toMutableMap()
                     hydrated.forEach { mergedMap[it.uri] = it }
+                    created.forEach { mergedMap[it.uri] = it }
                     popular.feeds.forEach { mergedMap[it.uri] = it }
                     state.copy(
                         savedItems = savedItems,
                         generatorsByUri = mergedMap,
+                        createdFeeds = created,
                         discoverFeeds = popular.feeds,
                         discoverCursor = popular.cursor,
                         isLoading = false,
@@ -292,4 +307,11 @@ class FeedsViewModel @Inject constructor(
             }
         }
     }
+
+    private data class QuadResult(
+        val savedItems: List<SavedFeedPrefItem>,
+        val hydrated: List<GeneratorView>,
+        val created: List<GeneratorView>,
+        val popular: com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse,
+    )
 }

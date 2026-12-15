@@ -323,4 +323,5 @@
     <string name="search_filter_until">Bis (YYYY-MM-DD)</string>
     <string name="settings_hide_reaction_counts">Reaktionszähler ausblenden</string>
     <string name="settings_hide_reaction_counts_desc">Anzahl der Likes, Reposts und Antworten bei Beiträgen ausblenden</string>
+    <string name="feeds_section_created">Deine Feeds</string>
 </resources>

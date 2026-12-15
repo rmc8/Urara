@@ -102,7 +102,7 @@ class FeedsViewModelTest {
             }
         }
 
-        val viewModel = FeedsViewModel(client)
+        val viewModel = FeedsViewModel(client, FakeSessionStore(testSession()))
         val state = viewModel.uiState.first { !it.isLoading }
 
         assertEquals(listOf("Pinned One"), state.pinnedFeeds.map { it.generator.displayName })
@@ -152,7 +152,7 @@ class FeedsViewModelTest {
             }
         }
 
-        val viewModel = FeedsViewModel(client)
+        val viewModel = FeedsViewModel(client, FakeSessionStore(testSession()))
         viewModel.uiState.first { !it.isLoading }
 
         viewModel.movePinnedFeed("at://did:plc:b/app.bsky.feed.generator/pin2", -1)
