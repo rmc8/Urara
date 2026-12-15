@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">Retirer</string>
     <string name="settings_external_media_embeds">Médias externes intégrés</string>
     <string name="settings_external_media_embeds_desc">Afficher les aperçus des liens multimédias externes</string>
+    <string name="settings_section_image_layout">Disposition des images</string>
+    <string name="settings_image_layout_grid">Grille (par défaut)</string>
+    <string name="settings_image_layout_horizontal_square">Défilement horizontal carré</string>
     <string name="settings_section_interests">Centres d\'intérêt</string>
     <string name="settings_clear_cache">Vider le cache</string>
     <string name="settings_cache_cleared">Cache vidé</string>
@@ -337,4 +340,26 @@
     <string name="sign_out_confirm_title">Se déconnecter ?</string>
     <string name="sign_out_confirm_message">Vous serez déconnecté de votre session actuelle.</string>
     <string name="notif_and_others">%1$s et %2$d autres</string>
+    <string name="notif_tab_all">Tout</string>
+    <string name="notif_tab_mentions">Mentions</string>
+    <string name="drawer_bookmarks">Signets</string>
+    <string name="bookmarks_empty">Aucun signet pour le moment</string>
+    <string name="bookmark_added">Ajouté aux signets</string>
+    <string name="bookmark_removed">Retiré des signets</string>
+    <string name="post_menu_bookmark">Signet</string>
+    <string name="post_menu_remove_bookmark">Retirer le signet</string>
+    <string name="post_menu_report">Signaler la publication</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_violation">Violation des règles</string>
+    <string name="report_reason_misleading">Trompeur</string>
+    <string name="report_reason_sexual">Contenu sexuel</string>
+    <string name="report_reason_rude">Harcèlement</string>
+    <string name="report_reason_other">Autre</string>
+    <string name="report_note_label">Détails (facultatif)</string>
+    <string name="report_submit">Envoyer</string>
+    <string name="report_submitted">Signalement envoyé</string>
+    <string name="composer_save_draft">Enregistrer</string>
+    <string name="composer_draft_saved">Brouillon enregistré</string>
+    <string name="composer_drafts_count">Brouillons (%1$d)</string>
+    <string name="composer_drafts_title">Brouillons</string>
 </resources>

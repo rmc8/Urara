@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.PostDraft
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.ui.components.UserAvatar
@@ -95,6 +96,7 @@ import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
 import java.util.Locale
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,6 +106,9 @@ fun ComposePostScreen(
     onReauthAccountClick: (UserSession) -> Unit = {},
     defaultPostLanguage: String? = null,
     requireAltText: Boolean = false,
+    drafts: List<PostDraft> = emptyList(),
+    onSaveDraft: (PostDraft) -> Unit = {},
+    onDeleteDraft: (String) -> Unit = {},
     viewModel: TimelineViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,6 +128,8 @@ fun ComposePostScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showReplyControlDialog by remember { mutableStateOf(false) }
     var showAccountPickerDialog by remember { mutableStateOf(false) }
+    var showDraftsDialog by remember { mutableStateOf(false) }
+    var loadedDraftId by remember { mutableStateOf<String?>(null) }
     var selectedAccountDid by remember(uiState.currentUserDid) { mutableStateOf(uiState.currentUserDid) }
     val selectedAccount = remember(uiState.savedAccounts, selectedAccountDid) {
         uiState.savedAccounts.firstOrNull { it.did == selectedAccountDid }
@@ -236,6 +243,36 @@ fun ComposePostScreen(
                         )
                     },
                     actions = {
+                        if (textValue.text.isNotBlank()) {
+                            TextButton(
+                                onClick = {
+                                    val draftId = loadedDraftId ?: UUID.randomUUID().toString()
+                                    onSaveDraft(
+                                        PostDraft(
+                                            id = draftId,
+                                            text = textValue.text,
+                                            lang = selectedLang,
+                                        ),
+                                    )
+                                    loadedDraftId = draftId
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.composer_draft_saved),
+                                        )
+                                    }
+                                },
+                                enabled = !uiState.isPosting,
+                            ) {
+                                Text(stringResource(R.string.composer_save_draft))
+                            }
+                        } else if (drafts.isNotEmpty()) {
+                            TextButton(
+                                onClick = { showDraftsDialog = true },
+                                enabled = !uiState.isPosting,
+                            ) {
+                                Text(stringResource(R.string.composer_drafts_count, drafts.size))
+                            }
+                        }
                         Button(
                             onClick = {
                                 if (requireAltText && attachedImages.any { it.alt.isBlank() }) {
@@ -256,7 +293,10 @@ fun ComposePostScreen(
                                     replyRestriction = replyRestriction,
                                     accountDid = selectedAccountDid,
                                     context = context,
-                                    onSuccess = onBackClick,
+                                    onSuccess = {
+                                        loadedDraftId?.let(onDeleteDraft)
+                                        onBackClick()
+                                    },
                                 )
                             },
                             enabled = canSubmit,
@@ -780,6 +820,54 @@ fun ComposePostScreen(
                     if (i == targetAltIndex) item.copy(alt = newAlt) else item
                 }
                 altEditIndex = null
+            },
+        )
+    }
+
+    if (showDraftsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDraftsDialog = false },
+            title = { Text(stringResource(R.string.composer_drafts_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    drafts.forEach { draft ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    textValue = TextFieldValue(draft.text)
+                                    selectedLang = draft.lang
+                                    loadedDraftId = draft.id
+                                    showDraftsDialog = false
+                                }
+                                .padding(vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = draft.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { onDeleteDraft(draft.id) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.action_delete),
+                                )
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDraftsDialog = false }) {
+                    Text(stringResource(R.string.cd_close))
+                }
             },
         )
     }

@@ -1,6 +1,7 @@
 package com.rmc8.android.urara.ui.settings
 
 import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.ImageLayoutMode
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -48,6 +49,10 @@ private class FakeAppPreferencesStore : AppPreferencesStore {
 
     override suspend fun setEnableExternalMediaEmbeds(enabled: Boolean) {
         state.value = state.value.copy(enableExternalMediaEmbeds = enabled)
+    }
+
+    override suspend fun setImageLayoutMode(mode: ImageLayoutMode) {
+        state.value = state.value.copy(imageLayoutMode = mode)
     }
 
     override suspend fun setPrimaryPostLanguage(languageCode: String) {
@@ -139,6 +144,9 @@ class ContentAndMediaViewModelTest {
 
         viewModel.setRequireAltText(true)
         assertTrue(fakeStore.settingsFlow.first().requireAltText)
+        assertEquals(ImageLayoutMode.GRID, fakeStore.settingsFlow.first().imageLayoutMode)
+        viewModel.setImageLayoutMode(ImageLayoutMode.HORIZONTAL_SQUARE)
+        assertEquals(ImageLayoutMode.HORIZONTAL_SQUARE, fakeStore.settingsFlow.first().imageLayoutMode)
         assertEquals(2, putCalls)
     }
 }

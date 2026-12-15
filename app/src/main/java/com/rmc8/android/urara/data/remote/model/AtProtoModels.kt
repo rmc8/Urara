@@ -591,3 +591,33 @@ data class LabelerViewInfo(
 data class GetLabelerServicesResponse(
     val views: List<LabelerViewInfo> = emptyList(),
 )
+
+@Serializable
+data class CreateBookmarkRequest(
+    val uri: String,
+    val cid: String,
+)
+
+@Serializable
+data class DeleteBookmarkRequest(
+    val uri: String,
+)
+
+@Serializable
+data class BookmarkViewItem(
+    val createdAt: String? = null,
+    val item: JsonObject? = null,
+)
+
+@Serializable
+data class GetBookmarksResponse(
+    val bookmarks: List<BookmarkViewItem> = emptyList(),
+    val cursor: String? = null,
+)
+
+@Serializable
+data class CreateReportRequest(
+    val reasonType: String,
+    val reason: String? = null,
+    val subject: JsonObject,
+)

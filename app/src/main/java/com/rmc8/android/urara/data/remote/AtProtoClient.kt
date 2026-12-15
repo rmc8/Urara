@@ -17,8 +17,11 @@ import com.rmc8.android.urara.data.remote.model.FeedAndThreadPrefs
 import com.rmc8.android.urara.data.remote.model.FeedViewPrefs
 import com.rmc8.android.urara.data.remote.model.ThreadViewPrefs
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
+import com.rmc8.android.urara.data.remote.model.CreateBookmarkRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
+import com.rmc8.android.urara.data.remote.model.CreateReportRequest
 import com.rmc8.android.urara.data.remote.model.CreateSessionRequest
+import com.rmc8.android.urara.data.remote.model.DeleteBookmarkRequest
 import com.rmc8.android.urara.data.remote.model.DeleteRecordRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FollowRecord
@@ -26,6 +29,7 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetBlocksResponse
+import com.rmc8.android.urara.data.remote.model.GetBookmarksResponse
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
@@ -50,6 +54,7 @@ import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.NotificationPreferencesBody
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
+import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ProfileLink
 import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
 import com.rmc8.android.urara.data.remote.model.PutNotificationPreferencesV2Request
@@ -774,6 +779,97 @@ class AtProtoClient @Inject constructor(
                 applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(PutPreferencesRequest(preferences = withoutLabelers + newPref))
+            }
+        }
+    }
+
+    suspend fun getBookmarks(
+        cursor: String? = null,
+        limit: Int = 30,
+    ): Pair<List<PostView>, String?> {
+        val response: GetBookmarksResponse = executeAuthorized { session ->
+            httpClient.get("${session.serviceUrl}/xrpc/app.bsky.bookmark.getBookmarks") {
+                applyAuth(session)
+                parameter("limit", limit)
+                if (cursor != null) {
+                    parameter("cursor", cursor)
+                }
+            }
+        }
+        val posts = response.bookmarks.mapNotNull { bookmark ->
+            val obj = bookmark.item ?: return@mapNotNull null
+            if (obj["uri"] == null || obj["author"] == null) return@mapNotNull null
+            runCatching { json.decodeFromJsonElement(PostView.serializer(), obj) }.getOrNull()
+        }
+        return posts to response.cursor
+    }
+
+    suspend fun createBookmark(uri: String, cid: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.bookmark.createBookmark") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(CreateBookmarkRequest(uri = uri, cid = cid))
+            }
+        }
+    }
+
+    suspend fun deleteBookmark(uri: String) {
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/app.bsky.bookmark.deleteBookmark") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(DeleteBookmarkRequest(uri = uri))
+            }
+        }
+    }
+
+    suspend fun createPostReport(
+        uri: String,
+        cid: String,
+        reasonType: String,
+        reason: String? = null,
+    ) {
+        val subject = buildJsonObject {
+            put("\$type", JsonPrimitive("com.atproto.repo.strongRef"))
+            put("uri", JsonPrimitive(uri))
+            put("cid", JsonPrimitive(cid))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.moderation.createReport") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateReportRequest(
+                        reasonType = reasonType,
+                        reason = reason?.takeIf { it.isNotBlank() },
+                        subject = subject,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun createAccountReport(
+        did: String,
+        reasonType: String,
+        reason: String? = null,
+    ) {
+        val subject = buildJsonObject {
+            put("\$type", JsonPrimitive("com.atproto.admin.defs#repoRef"))
+            put("did", JsonPrimitive(did))
+        }
+        executeAuthorized<Unit> { session ->
+            httpClient.post("${session.serviceUrl}/xrpc/com.atproto.moderation.createReport") {
+                applyAuth(session)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    CreateReportRequest(
+                        reasonType = reasonType,
+                        reason = reason?.takeIf { it.isNotBlank() },
+                        subject = subject,
+                    ),
+                )
             }
         }
     }

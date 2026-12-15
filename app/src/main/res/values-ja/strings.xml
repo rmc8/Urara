@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">解除</string>
     <string name="settings_external_media_embeds">外部メディアの埋め込み</string>
     <string name="settings_external_media_embeds_desc">外部メディアリンクのインラインプレビューを表示します</string>
+    <string name="settings_section_image_layout">画像の表示形式</string>
+    <string name="settings_image_layout_grid">グリッド表示（デフォルト）</string>
+    <string name="settings_image_layout_horizontal_square">正方形・横スクロール</string>
     <string name="settings_section_interests">興味・関心</string>
     <string name="settings_clear_cache">キャッシュを削除</string>
     <string name="settings_cache_cleared">キャッシュを削除しました</string>
@@ -337,4 +340,26 @@
     <string name="sign_out_confirm_title">サインアウトしますか？</string>
     <string name="sign_out_confirm_message">現在のアカウントからサインアウトします。</string>
     <string name="notif_and_others">%1$s（ほか%2$d人）</string>
+    <string name="notif_tab_all">すべて</string>
+    <string name="notif_tab_mentions">メンション</string>
+    <string name="drawer_bookmarks">ブックマーク</string>
+    <string name="bookmarks_empty">ブックマークした投稿はまだありません</string>
+    <string name="bookmark_added">ブックマークしました</string>
+    <string name="bookmark_removed">ブックマークを解除しました</string>
+    <string name="post_menu_bookmark">ブックマーク</string>
+    <string name="post_menu_remove_bookmark">ブックマーク解除</string>
+    <string name="post_menu_report">投稿を通報</string>
+    <string name="report_reason_spam">スパム</string>
+    <string name="report_reason_violation">規約違反</string>
+    <string name="report_reason_misleading">誤解を招く内容</string>
+    <string name="report_reason_sexual">性的なコンテンツ</string>
+    <string name="report_reason_rude">嫌がらせ・攻撃的な内容</string>
+    <string name="report_reason_other">その他</string>
+    <string name="report_note_label">詳細（任意）</string>
+    <string name="report_submit">通報する</string>
+    <string name="report_submitted">通報を送信しました</string>
+    <string name="composer_save_draft">下書き保存</string>
+    <string name="composer_draft_saved">下書きを保存しました</string>
+    <string name="composer_drafts_count">下書き (%1$d)</string>
+    <string name="composer_drafts_title">下書き一覧</string>
 </resources>

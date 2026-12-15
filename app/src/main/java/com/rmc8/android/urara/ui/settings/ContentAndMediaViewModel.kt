@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.AppPreferencesStore
+import com.rmc8.android.urara.data.local.ImageLayoutMode
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.FeedViewPrefs
@@ -96,29 +97,8 @@ class ContentAndMediaViewModel @Inject constructor(
         viewModelScope.launch { appPreferencesStore.setEnableExternalMediaEmbeds(enabled) }
     }
 
-    fun toggleInterest(tag: String) {
-        val trimmed = tag.trim()
-        if (trimmed.isEmpty()) return
-        val previous = _uiState.value.interests
-        val updated = if (trimmed in previous) {
-            previous.filterNot { it == trimmed }
-        } else {
-            previous + trimmed
-        }
-        _uiState.update { it.copy(interests = updated, isUpdating = true, errorMessage = null) }
-        viewModelScope.launch {
-            runCatching { atProtoClient.setInterests(updated) }
-                .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            interests = previous,
-                            isUpdating = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
-                    }
-                }
-        }
+    fun setImageLayoutMode(mode: ImageLayoutMode) {
+        viewModelScope.launch { appPreferencesStore.setImageLayoutMode(mode) }
     }
 
     fun updateFeedView(transform: (FeedViewPrefs) -> FeedViewPrefs) {

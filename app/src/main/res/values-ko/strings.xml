@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">제거</string>
     <string name="settings_external_media_embeds">외부 미디어 임베드</string>
     <string name="settings_external_media_embeds_desc">외부 미디어 링크의 인라인 미리보기를 표시합니다</string>
+    <string name="settings_section_image_layout">이미지 표시 형식</string>
+    <string name="settings_image_layout_grid">그리드(기본값)</string>
+    <string name="settings_image_layout_horizontal_square">정사각형 가로 스크롤</string>
     <string name="settings_section_interests">관심사</string>
     <string name="settings_clear_cache">캐시 지우기</string>
     <string name="settings_cache_cleared">캐시를 지웠습니다</string>
@@ -337,4 +340,26 @@
     <string name="sign_out_confirm_title">로그아웃하시겠습니까?</string>
     <string name="sign_out_confirm_message">현재 계정 세션에서 로그아웃합니다.</string>
     <string name="notif_and_others">%1$s님 외 %2$d명</string>
+    <string name="notif_tab_all">전체</string>
+    <string name="notif_tab_mentions">멘션</string>
+    <string name="drawer_bookmarks">북마크</string>
+    <string name="bookmarks_empty">북마크한 게시물이 아직 없습니다</string>
+    <string name="bookmark_added">북마크에 저장했습니다</string>
+    <string name="bookmark_removed">북마크에서 삭제했습니다</string>
+    <string name="post_menu_bookmark">북마크</string>
+    <string name="post_menu_remove_bookmark">북마크 해제</string>
+    <string name="post_menu_report">게시물 신고</string>
+    <string name="report_reason_spam">스팸</string>
+    <string name="report_reason_violation">규칙 위반</string>
+    <string name="report_reason_misleading">오해의 소지</string>
+    <string name="report_reason_sexual">성적인 콘텐츠</string>
+    <string name="report_reason_rude">괴롭힘</string>
+    <string name="report_reason_other">기타</string>
+    <string name="report_note_label">세부 정보 (선택)</string>
+    <string name="report_submit">신고 제출</string>
+    <string name="report_submitted">신고가 접수되었습니다</string>
+    <string name="composer_save_draft">임시 저장</string>
+    <string name="composer_draft_saved">임시 저장했습니다</string>
+    <string name="composer_drafts_count">임시 글 (%1$d)</string>
+    <string name="composer_drafts_title">임시 글 목록</string>
 </resources>

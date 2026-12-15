@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">Entfernen</string>
     <string name="settings_external_media_embeds">Externe Medien-Einbettungen</string>
     <string name="settings_external_media_embeds_desc">Inline-Vorschau für externe Medienlinks anzeigen</string>
+    <string name="settings_section_image_layout">Bildlayout</string>
+    <string name="settings_image_layout_grid">Raster (Standard)</string>
+    <string name="settings_image_layout_horizontal_square">Quadratisch horizontal scrollen</string>
     <string name="settings_section_interests">Interessen</string>
     <string name="settings_clear_cache">Cache leeren</string>
     <string name="settings_cache_cleared">Cache geleert</string>
@@ -337,4 +340,26 @@
     <string name="sign_out_confirm_title">Abmelden?</string>
     <string name="sign_out_confirm_message">Du wirst von deiner aktuellen Sitzung abgemeldet.</string>
     <string name="notif_and_others">%1$s und %2$d weitere</string>
+    <string name="notif_tab_all">Alle</string>
+    <string name="notif_tab_mentions">Erwähnungen</string>
+    <string name="drawer_bookmarks">Lesezeichen</string>
+    <string name="bookmarks_empty">Noch keine Lesezeichen</string>
+    <string name="bookmark_added">Gespeichert</string>
+    <string name="bookmark_removed">Aus Lesezeichen entfernt</string>
+    <string name="post_menu_bookmark">Lesezeichen</string>
+    <string name="post_menu_remove_bookmark">Lesezeichen entfernen</string>
+    <string name="post_menu_report">Beitrag melden</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_violation">Regelverstoß</string>
+    <string name="report_reason_misleading">Irreführend</string>
+    <string name="report_reason_sexual">Sexuelle Inhalte</string>
+    <string name="report_reason_rude">Belästigung</string>
+    <string name="report_reason_other">Sonstiges</string>
+    <string name="report_note_label">Details (optional)</string>
+    <string name="report_submit">Meldung senden</string>
+    <string name="report_submitted">Meldung gesendet</string>
+    <string name="composer_save_draft">Entwurf speichern</string>
+    <string name="composer_draft_saved">Entwurf gespeichert</string>
+    <string name="composer_drafts_count">Entwürfe (%1$d)</string>
+    <string name="composer_drafts_title">Entwürfe</string>
 </resources>

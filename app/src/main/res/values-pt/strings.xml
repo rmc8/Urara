@@ -329,6 +329,9 @@
     <string name="moderation_labeler_remove">Remover</string>
     <string name="settings_external_media_embeds">Mídias externas incorporadas</string>
     <string name="settings_external_media_embeds_desc">Mostrar pré-visualizações de links de mídia externos</string>
+    <string name="settings_section_image_layout">Layout das imagens</string>
+    <string name="settings_image_layout_grid">Grade (padrão)</string>
+    <string name="settings_image_layout_horizontal_square">Rolagem horizontal quadrada</string>
     <string name="settings_section_interests">Interesses</string>
     <string name="settings_clear_cache">Limpar cache</string>
     <string name="settings_cache_cleared">Cache limpo</string>
@@ -337,4 +340,26 @@
     <string name="sign_out_confirm_title">Sair da conta?</string>
     <string name="sign_out_confirm_message">Você será desconectado da sessão atual.</string>
     <string name="notif_and_others">%1$s e mais %2$d</string>
+    <string name="notif_tab_all">Tudo</string>
+    <string name="notif_tab_mentions">Menções</string>
+    <string name="drawer_bookmarks">Favoritos</string>
+    <string name="bookmarks_empty">Ainda não há publicações salvas</string>
+    <string name="bookmark_added">Salvo nos favoritos</string>
+    <string name="bookmark_removed">Removido dos favoritos</string>
+    <string name="post_menu_bookmark">Favoritar</string>
+    <string name="post_menu_remove_bookmark">Remover favorito</string>
+    <string name="post_menu_report">Denunciar publicação</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_violation">Violação das regras</string>
+    <string name="report_reason_misleading">Enganoso</string>
+    <string name="report_reason_sexual">Conteúdo sexual</string>
+    <string name="report_reason_rude">Assédio</string>
+    <string name="report_reason_other">Outro</string>
+    <string name="report_note_label">Detalhes (opcional)</string>
+    <string name="report_submit">Enviar denúncia</string>
+    <string name="report_submitted">Denúncia enviada</string>
+    <string name="composer_save_draft">Salvar rascunho</string>
+    <string name="composer_draft_saved">Rascunho salvo</string>
+    <string name="composer_drafts_count">Rascunhos (%1$d)</string>
+    <string name="composer_drafts_title">Rascunhos</string>
 </resources>
