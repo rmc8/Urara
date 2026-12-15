@@ -426,4 +426,10 @@
     <string name="timeline_filter_empty">Nenhuma postagem corresponde aos filtros.</string>
     <string name="timeline_filter_clear">Limpar filtros</string>
     <string name="settings_show_timeline_quick_filter_bar">Mostrar barra de filtros rápidos</string>
+    <string name="composer_auto_split_thread">Dividir em tópico</string>
+    <string name="settings_show_post_inspector">Mostrar inspetor AT-URI</string>
+    <string name="settings_zen_mode">Modo Zen (ocultar contagens)</string>
+    <string name="settings_media_gallery_mode">Modo galeria de mídia (3 colunas)</string>
+    <string name="post_menu_inspect">Inspecionar postagem</string>
+    <string name="post_inspector_copy_uri">Copiar AT-URI</string>
 </resources>

@@ -64,6 +64,18 @@ private class FakeAppPreferencesStore : AppPreferencesStore {
         state.value = state.value.copy(showTimelineQuickFilterBar = enabled)
     }
 
+    override suspend fun setShowPostInspector(enabled: Boolean) {
+        state.value = state.value.copy(showPostInspector = enabled)
+    }
+
+    override suspend fun setZenMode(enabled: Boolean) {
+        state.value = state.value.copy(zenMode = enabled)
+    }
+
+    override suspend fun setMediaGalleryMode(enabled: Boolean) {
+        state.value = state.value.copy(mediaGalleryMode = enabled)
+    }
+
     override suspend fun setContentLanguages(languageCodes: Set<String>) {
         state.value = state.value.copy(contentLanguages = languageCodes)
     }

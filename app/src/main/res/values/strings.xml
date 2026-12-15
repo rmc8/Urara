@@ -429,4 +429,10 @@
     <string name="timeline_filter_empty">No posts match the active filters.</string>
     <string name="timeline_filter_clear">Clear filters</string>
     <string name="settings_show_timeline_quick_filter_bar">Show timeline quick filter bar</string>
+    <string name="composer_auto_split_thread">Split into thread</string>
+    <string name="settings_show_post_inspector">Show post AT-URI inspector</string>
+    <string name="settings_zen_mode">Zen mode (hide counts)</string>
+    <string name="settings_media_gallery_mode">Media gallery mode (3-column grid)</string>
+    <string name="post_menu_inspect">Inspect post</string>
+    <string name="post_inspector_copy_uri">Copy AT-URI</string>
 </resources>

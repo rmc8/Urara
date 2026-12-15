@@ -35,6 +35,24 @@ class AdvancedSettingsViewModel @Inject constructor(
         }
     }
 
+    fun setShowPostInspector(enabled: Boolean) {
+        viewModelScope.launch {
+            appPreferencesStore.setShowPostInspector(enabled)
+        }
+    }
+
+    fun setZenMode(enabled: Boolean) {
+        viewModelScope.launch {
+            appPreferencesStore.setZenMode(enabled)
+        }
+    }
+
+    fun setMediaGalleryMode(enabled: Boolean) {
+        viewModelScope.launch {
+            appPreferencesStore.setMediaGalleryMode(enabled)
+        }
+    }
+
     private val _isClearingCache = MutableStateFlow(false)
     val isClearingCache: StateFlow<Boolean> = _isClearingCache.asStateFlow()
 

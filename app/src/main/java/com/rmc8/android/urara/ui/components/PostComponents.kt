@@ -168,6 +168,8 @@ fun PostItem(
     onAuthorClick: ((String) -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
     onMuteTag: ((String) -> Unit)? = null,
+    showPostInspector: Boolean = false,
+    zenMode: Boolean = false,
     onVideoClick: ((String) -> Unit)? = null,
     onQuoteClick: (() -> Unit)? = null,
     onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
@@ -595,6 +597,44 @@ fun PostItem(
                     )
                     var showMoreMenu by remember { mutableStateOf(false) }
                     var showSelectCopyDialog by remember { mutableStateOf(false) }
+                    var showInspectorDialog by remember { mutableStateOf(false) }
+                    if (showInspectorDialog) {
+                        val clipboard = LocalClipboardManager.current
+                        AlertDialog(
+                            onDismissRequest = { showInspectorDialog = false },
+                            title = { Text(stringResource(R.string.post_menu_inspect)) },
+                            text = {
+                                SelectionContainer {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("AT-URI:\n${post.uri}", style = MaterialTheme.typography.bodySmall)
+                                        Text("CID:\n${post.cid}", style = MaterialTheme.typography.bodySmall)
+                                        Text("Author DID:\n${post.authorDid}", style = MaterialTheme.typography.bodySmall)
+                                        if (!post.via.isNullOrBlank()) {
+                                            Text("Via: ${post.via}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (post.createdAtIso.isNotBlank()) {
+                                            Text("Created: ${post.createdAtIso}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(post.uri))
+                                        showInspectorDialog = false
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.post_inspector_copy_uri))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showInspectorDialog = false }) {
+                                    Text(stringResource(R.string.cd_close))
+                                }
+                            },
+                        )
+                    }
                     if (showSelectCopyDialog) {
                         AlertDialog(
                             onDismissRequest = { showSelectCopyDialog = false },
@@ -650,6 +690,15 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         showSelectCopyDialog = true
+                                    },
+                                )
+                            }
+                            if (showPostInspector) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_inspect)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showInspectorDialog = true
                                     },
                                 )
                             }

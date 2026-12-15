@@ -621,13 +621,11 @@ fun ComposePostScreen(
             OutlinedTextField(
                 value = textValue,
                 onValueChange = { updated ->
-                    if (updated.text.length <= 300) {
-                        val oldText = textValue.text
-                        if (updated.text != oldText) {
-                            customLinks = RichTextFacetBuilder.adjustCustomLinks(customLinks, oldText, updated.text)
-                        }
-                        textValue = updated
+                    val oldText = textValue.text
+                    if (updated.text != oldText) {
+                        customLinks = RichTextFacetBuilder.adjustCustomLinks(customLinks, oldText, updated.text)
                     }
+                    textValue = updated
                 },
                 placeholder = { Text(stringResource(R.string.composer_placeholder)) },
                 minLines = 6,
@@ -641,6 +639,23 @@ fun ComposePostScreen(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
             )
+            if (textValue.text.length > 300) {
+                OutlinedButton(
+                    onClick = {
+                        val chunks = splitTextForThread(textValue.text, maxLen = 300)
+                        if (chunks.isNotEmpty()) {
+                            textValue = TextFieldValue(chunks.first())
+                            val extraChunks = chunks.drop(1).map { chunk ->
+                                ThreadExtraDraft(text = TextFieldValue(chunk))
+                            }
+                            threadExtras = extraChunks + threadExtras
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.composer_auto_split_thread))
+                }
+            }
 
             if (activeMention != null && uiState.mentionSuggestions.isNotEmpty()) {
                 Surface(
@@ -1087,4 +1102,24 @@ fun ComposePostScreen(
         },
         onDeleteDraft = onDeleteDraft,
     )
+}
+
+private fun splitTextForThread(text: String, maxLen: Int = 300): List<String> {
+    val result = mutableListOf<String>()
+    var remaining = text.trim()
+    while (remaining.length > maxLen) {
+        val window = remaining.substring(0, maxLen)
+        val splitAt = listOf(
+            window.lastIndexOf('\n'),
+            window.lastIndexOf('。'),
+            window.lastIndexOf(". "),
+            window.lastIndexOf(' '),
+        ).maxOrNull()?.takeIf { it > maxLen / 2 }?.plus(1) ?: maxLen
+        result += remaining.substring(0, splitAt).trimEnd()
+        remaining = remaining.substring(splitAt).trimStart()
+    }
+    if (remaining.isNotEmpty()) {
+        result += remaining
+    }
+    return result
 }
