@@ -14,6 +14,8 @@
     <string name="cd_show_password">Mostrar senha</string>
     <string name="cd_hide_password">Ocultar senha</string>
     <string name="login_sign_in">Entrar</string>
+    <string name="login_or_divider">ou</string>
+    <string name="login_oauth_button">Entrar com OAuth (Navegador)</string>
     <string name="error_missing_credentials">Digite seu handle e senha de app.</string>
     <string name="error_2fa_required">A autenticação em duas etapas está ativada nesta conta. Entre usando uma senha de app.</string>
     <string name="error_invalid_credentials">Handle ou senha de app incorretos.</string>

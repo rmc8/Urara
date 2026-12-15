@@ -1,7 +1,10 @@
 package com.rmc8.android.urara.data.remote
 
+import com.rmc8.android.urara.data.local.AuthType
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.UserSession
+import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthClient
+import com.rmc8.android.urara.data.remote.oauth.AtProtoOAuthCrypto
 import com.rmc8.android.urara.data.remote.model.AtProtoErrorResponse
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.BlockRecord
@@ -57,6 +60,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -74,6 +78,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -95,8 +100,43 @@ class AtProtoClient @Inject constructor(
     private val httpClient: HttpClient,
     private val sessionStore: SessionStore,
     private val json: Json,
+    private val oAuthClient: AtProtoOAuthClient,
 ) {
+    constructor(
+        httpClient: HttpClient,
+        sessionStore: SessionStore,
+        json: Json,
+    ) : this(httpClient, sessionStore, json, AtProtoOAuthClient(httpClient, json))
+
     private val refreshMutex = Mutex()
+
+    private fun getDPoPNonce(url: String): String? = oAuthClient.getNonceForUrl(url)
+
+    private fun updateDPoPNonce(url: String, response: HttpResponse): String? =
+        oAuthClient.updateNonceForUrl(url, response)
+
+    private fun HttpRequestBuilder.applyAuth(session: UserSession) {
+        if (session.authType == AuthType.OAUTH) {
+            val key = session.oauthDpopKey
+                ?: throw AtProtoException(
+                    message = "Your session has expired. Please sign in again.",
+                    reason = AtProtoErrorReason.SESSION_EXPIRED,
+                )
+            val requestUrl = url.buildString()
+            val nonce = getDPoPNonce(requestUrl)
+            val proof = AtProtoOAuthCrypto.createDPoPProof(
+                key = key,
+                httpMethod = method.value,
+                url = requestUrl,
+                nonce = nonce,
+                accessToken = session.accessJwt,
+            )
+            header(HttpHeaders.Authorization, "DPoP ${session.accessJwt}")
+            header("DPoP", proof)
+        } else {
+            bearerAuth(session.accessJwt)
+        }
+    }
     suspend fun createSession(
         serviceUrl: String,
         identifier: String,
@@ -113,7 +153,7 @@ class AtProtoClient @Inject constructor(
     suspend fun getProfile(actor: String): AuthorProfile {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getProfile") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
             }
         }
@@ -127,7 +167,7 @@ class AtProtoClient @Inject constructor(
     ): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getAuthorFeed") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (filter != null) {
@@ -147,7 +187,7 @@ class AtProtoClient @Inject constructor(
     ): GetListsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getLists") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -164,7 +204,7 @@ class AtProtoClient @Inject constructor(
     ): GetActorFeedsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getActorFeeds") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -181,7 +221,7 @@ class AtProtoClient @Inject constructor(
     ): GetActorStarterPacksResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getActorStarterPacks") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -201,7 +241,7 @@ class AtProtoClient @Inject constructor(
 
         return executeAuthorized { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -221,7 +261,7 @@ class AtProtoClient @Inject constructor(
     suspend fun muteActor(actor: String) {
         executeAuthorized<Unit> { session ->
             httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.muteActor") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(MuteActorRequest(actor = actor))
             }
@@ -231,7 +271,7 @@ class AtProtoClient @Inject constructor(
     suspend fun unmuteActor(actor: String) {
         executeAuthorized<Unit> { session ->
             httpClient.post("${session.serviceUrl}/xrpc/app.bsky.graph.unmuteActor") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(MuteActorRequest(actor = actor))
             }
@@ -248,7 +288,7 @@ class AtProtoClient @Inject constructor(
 
         return executeAuthorized { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -271,7 +311,7 @@ class AtProtoClient @Inject constructor(
     ): NotificationsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.listNotifications") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("limit", limit)
                 if (cursor != null) {
                     parameter("cursor", cursor)
@@ -283,7 +323,7 @@ class AtProtoClient @Inject constructor(
     suspend fun getUnreadNotificationCount(): Int {
         val response: UnreadCountResponse = executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getUnreadCount") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
             }
         }
         return response.count
@@ -292,7 +332,7 @@ class AtProtoClient @Inject constructor(
     suspend fun updateNotificationsSeen(seenAt: String = Instant.now().toString()) {
         executeAuthorized<Unit> { session ->
             httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.updateSeen") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(UpdateSeenRequest(seenAt = seenAt))
             }
@@ -305,7 +345,7 @@ class AtProtoClient @Inject constructor(
     ): ListConvosResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.listConvos") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -322,7 +362,7 @@ class AtProtoClient @Inject constructor(
     ): SearchPostsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.searchPosts") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("q", query)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -339,7 +379,7 @@ class AtProtoClient @Inject constructor(
     ): SearchActorsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActors") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("q", query)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -356,7 +396,7 @@ class AtProtoClient @Inject constructor(
     ): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getListFeed") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("list", listUri)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -373,7 +413,7 @@ class AtProtoClient @Inject constructor(
     ): GetFollowersResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollowers") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -390,7 +430,7 @@ class AtProtoClient @Inject constructor(
     ): GetFollowsResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollows") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("actor", actor)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -407,7 +447,7 @@ class AtProtoClient @Inject constructor(
     ): GetLikesResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getLikes") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("uri", uri)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -424,7 +464,7 @@ class AtProtoClient @Inject constructor(
     ): GetRepostedByResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getRepostedBy") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("uri", uri)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -437,7 +477,7 @@ class AtProtoClient @Inject constructor(
     suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getTimeline") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("limit", limit)
                 if (cursor != null) {
                     parameter("cursor", cursor)
@@ -453,7 +493,7 @@ class AtProtoClient @Inject constructor(
     ): TimelineResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeed") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("feed", feedUri)
                 parameter("limit", limit)
                 if (cursor != null) {
@@ -466,7 +506,7 @@ class AtProtoClient @Inject constructor(
     suspend fun getSavedFeedUris(): List<String> {
         val response: GetPreferencesResponse = executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
             }
         }
         val pinned = mutableListOf<String>()
@@ -508,7 +548,7 @@ class AtProtoClient @Inject constructor(
         feedUris.chunked(25).forEach { chunk ->
             val response: GetFeedGeneratorsResponse = executeAuthorized { session ->
                 httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeedGenerators") {
-                    bearerAuth(session.accessJwt)
+                    applyAuth(session)
                     chunk.forEach { uri ->
                         parameter("feeds", uri)
                     }
@@ -528,7 +568,7 @@ class AtProtoClient @Inject constructor(
     ): PostThreadResponse {
         return executeAuthorized { session ->
             httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getPostThread") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 parameter("uri", uri)
                 parameter("depth", depth)
                 parameter("parentHeight", parentHeight)
@@ -540,7 +580,7 @@ class AtProtoClient @Inject constructor(
         return runCatching {
             val response: ResolveHandleResponse = executeAuthorized(accountDid = accountDid) { session ->
                 httpClient.get("${session.serviceUrl}/xrpc/com.atproto.identity.resolveHandle") {
-                    bearerAuth(session.accessJwt)
+                    applyAuth(session)
                     parameter("handle", handle)
                 }
             }
@@ -555,7 +595,7 @@ class AtProtoClient @Inject constructor(
     ): JsonObject {
         val response: UploadBlobResponse = executeAuthorized(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.uploadBlob") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.parse(mimeType))
                 setBody(bytes)
             }
@@ -605,7 +645,7 @@ class AtProtoClient @Inject constructor(
 
         return executeAuthorized(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -647,7 +687,7 @@ class AtProtoClient @Inject constructor(
         val rkey = postUri.substringAfterLast('/')
         executeAuthorized<CreateRecordResponse>(accountDid = accountDid) { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -675,7 +715,7 @@ class AtProtoClient @Inject constructor(
 
         return executeAuthorized { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -702,7 +742,7 @@ class AtProtoClient @Inject constructor(
 
         return executeAuthorized { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateRecordRequest(
@@ -805,7 +845,7 @@ class AtProtoClient @Inject constructor(
                 }
                 val created = executeAuthorized<CreateRecordResponse> { session ->
                     httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                        bearerAuth(session.accessJwt)
+                        applyAuth(session)
                         contentType(ContentType.Application.Json)
                         setBody(
                             CreateRecordRequest(
@@ -875,7 +915,7 @@ class AtProtoClient @Inject constructor(
         return try {
             executeAuthorized<GetRecordResponse> { session ->
                 httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
-                    bearerAuth(session.accessJwt)
+                    applyAuth(session)
                     parameter("repo", session.did)
                     parameter("collection", collection)
                     parameter("rkey", rkey)
@@ -898,7 +938,7 @@ class AtProtoClient @Inject constructor(
     ): CreateRecordResponse {
         return executeAuthorized { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.putRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     PutRecordRequest(
@@ -917,7 +957,7 @@ class AtProtoClient @Inject constructor(
         val rkey = recordUri.substringAfterLast('/')
         executeAuthorized<Unit> { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.deleteRecord") {
-                bearerAuth(session.accessJwt)
+                applyAuth(session)
                 contentType(ContentType.Application.Json)
                 setBody(
                     DeleteRecordRequest(
@@ -949,7 +989,18 @@ class AtProtoClient @Inject constructor(
             )
         }
 
-        val response = block(current)
+        var response = block(current)
+        if (current.authType == AuthType.OAUTH) {
+            val requestUrl = runCatching { response.call.request.url.toString() }.getOrDefault(current.serviceUrl)
+            val returnedNonce = updateDPoPNonce(requestUrl, response)
+            if (!response.status.isSuccess() && returnedNonce != null) {
+                val nonceCheckBody = runCatching { response.bodyAsText() }.getOrNull().orEmpty()
+                if (nonceCheckBody.contains("use_dpop_nonce", ignoreCase = true)) {
+                    response = block(current)
+                    updateDPoPNonce(requestUrl, response)
+                }
+            }
+        }
         if (response.status.isSuccess()) {
             return decodeSuccess(response)
         }
@@ -957,6 +1008,10 @@ class AtProtoClient @Inject constructor(
         if (shouldRefreshToken(response.status, errorBody)) {
             val refreshed = refreshSession(current.did, current.accessJwt)
             val retried = block(refreshed)
+            if (refreshed.authType == AuthType.OAUTH) {
+                val retryUrl = runCatching { retried.call.request.url.toString() }.getOrDefault(refreshed.serviceUrl)
+                updateDPoPNonce(retryUrl, retried)
+            }
             return decodeOrThrow(retried)
         }
         throw buildAtProtoException(response.status.value, errorBody)
@@ -994,6 +1049,26 @@ class AtProtoClient @Inject constructor(
                     message = "Your session has expired. Please sign in again.",
                     reason = AtProtoErrorReason.SESSION_EXPIRED,
                 )
+            }
+
+            if (latest.authType == AuthType.OAUTH) {
+                val client = oAuthClient ?: run {
+                    sessionStore.markSessionExpired(accountDid)
+                    throw AtProtoException(
+                        message = "Your session has expired. Please sign in again.",
+                        reason = AtProtoErrorReason.SESSION_EXPIRED,
+                    )
+                }
+                val updated = runCatching { client.refreshOAuthSession(latest) }
+                    .getOrElse { error ->
+                        sessionStore.markSessionExpired(accountDid)
+                        throw (error as? AtProtoException) ?: AtProtoException(
+                            message = "Your session has expired. Please sign in again.",
+                            reason = AtProtoErrorReason.SESSION_EXPIRED,
+                        )
+                    }
+                sessionStore.updateAccount(updated)
+                return@withLock updated
             }
 
             val response = httpClient.post("${latest.serviceUrl}/xrpc/com.atproto.server.refreshSession") {

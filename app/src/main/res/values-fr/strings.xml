@@ -14,6 +14,8 @@
     <string name="cd_show_password">Afficher le mot de passe</string>
     <string name="cd_hide_password">Masquer le mot de passe</string>
     <string name="login_sign_in">Se connecter</string>
+    <string name="login_or_divider">ou</string>
+    <string name="login_oauth_button">Se connecter avec OAuth (Navigateur)</string>
     <string name="error_missing_credentials">Veuillez saisir votre identifiant et votre mot de passe d\'application.</string>
     <string name="error_2fa_required">L\'authentification à deux facteurs est activée sur ce compte. Veuillez vous connecter avec un mot de passe d\'application.</string>
     <string name="error_invalid_credentials">Identifiant ou mot de passe d\'application incorrect.</string>
