@@ -67,6 +67,9 @@ data class ExternalLinkUiModel(
     val thumbUrl: String?,
     val domain: String,
     val standardSiteKind: StandardSiteKind? = null,
+    val standardSiteSubjectUri: String? = null,
+    val standardSiteLikeUri: String? = null,
+    val standardSiteLikeCount: Int = 0,
 )
 
 data class QuotedPostUiModel(

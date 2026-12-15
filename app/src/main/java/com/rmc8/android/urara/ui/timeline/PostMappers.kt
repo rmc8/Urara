@@ -157,7 +157,20 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
     val description = externalObj["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
     val thumbUrl = externalObj["thumb"]?.jsonPrimitive?.contentOrNull
     val domain = runCatching { URI(uri).host?.removePrefix("www.") }.getOrNull().orEmpty().ifBlank { uri }
-    val standardSiteKind = extractStandardSiteKind(externalObj["associatedRefs"]?.jsonArray)
+    val associatedRefs = externalObj["associatedRefs"]?.jsonArray
+    val standardSiteKind = extractStandardSiteKind(associatedRefs)
+    val standardSiteSubjectUri = extractStandardSiteSubjectUri(associatedRefs, standardSiteKind)
+    val viewerObj = externalObj["viewer"]?.jsonObject
+    val standardSiteLikeUri = when (standardSiteKind) {
+        StandardSiteKind.PUBLICATION -> viewerObj?.get("subscription")?.jsonPrimitive?.contentOrNull
+        StandardSiteKind.DOCUMENT -> viewerObj?.get("like")?.jsonPrimitive?.contentOrNull
+        null -> null
+    }
+    val standardSiteLikeCount = when (standardSiteKind) {
+        StandardSiteKind.PUBLICATION -> externalObj["subscriptionCount"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+        StandardSiteKind.DOCUMENT -> externalObj["likeCount"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+        null -> 0
+    }
 
     return ExternalLinkUiModel(
         uri = uri,
@@ -166,6 +179,9 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
         thumbUrl = thumbUrl,
         domain = domain,
         standardSiteKind = standardSiteKind,
+        standardSiteSubjectUri = standardSiteSubjectUri,
+        standardSiteLikeUri = standardSiteLikeUri,
+        standardSiteLikeCount = standardSiteLikeCount,
     )
 }
 
@@ -181,6 +197,27 @@ internal fun extractStandardSiteKind(associatedRefs: kotlinx.serialization.json.
     val isPublicationOnly = collections.any { it == "site.standard.publication" } &&
             collections.none { it == "site.standard.document" }
     return if (isPublicationOnly) StandardSiteKind.PUBLICATION else StandardSiteKind.DOCUMENT
+}
+
+internal fun extractStandardSiteSubjectUri(
+    associatedRefs: kotlinx.serialization.json.JsonArray?,
+    kind: StandardSiteKind?,
+): String? {
+    if (associatedRefs == null || kind == null) return null
+    val targetCollection = if (kind == StandardSiteKind.PUBLICATION) {
+        "site.standard.publication"
+    } else {
+        "site.standard.document"
+    }
+    return associatedRefs.firstNotNullOfOrNull { element ->
+        val refUri = runCatching { element.jsonObject["uri"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+            ?: return@firstNotNullOfOrNull null
+        if (refUri.startsWith("at://") && refUri.removePrefix("at://").split('/').getOrNull(1) == targetCollection) {
+            refUri
+        } else {
+            null
+        }
+    }
 }
 
 private data class QuotedEmbedResult(

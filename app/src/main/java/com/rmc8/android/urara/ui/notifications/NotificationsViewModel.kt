@@ -51,11 +51,16 @@ data class GroupedNotificationUiModel(
 data class NotificationsUiState(
     val notifications: List<NotificationUiModel> = emptyList(),
     val groupedNotifications: List<GroupedNotificationUiModel> = emptyList(),
+    val mentions: List<NotificationUiModel> = emptyList(),
     val unreadCount: Int = 0,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val cursor: String? = null,
+    val isMentionsLoading: Boolean = false,
+    val isMentionsLoadingMore: Boolean = false,
+    val mentionsCursor: String? = null,
+    val hasLoadedMentions: Boolean = false,
     val errorMessage: UiText? = null,
 )
 
@@ -97,6 +102,29 @@ class NotificationsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
             fetchNotifications(cursor = null, append = false, markSeen = true)
+            if (_uiState.value.hasLoadedMentions) {
+                fetchMentions(cursor = null, append = false)
+            }
+        }
+    }
+
+    fun loadMentionsIfNeeded() {
+        val state = _uiState.value
+        if (state.hasLoadedMentions || state.isMentionsLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMentionsLoading = true, errorMessage = null) }
+            fetchMentions(cursor = null, append = false)
+        }
+    }
+
+    fun loadMoreMentions() {
+        val state = _uiState.value
+        val nextCursor = state.mentionsCursor ?: return
+        if (state.isMentionsLoadingMore || state.isMentionsLoading || state.isRefreshing) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMentionsLoadingMore = true) }
+            fetchMentions(cursor = nextCursor, append = true)
         }
     }
 
@@ -149,6 +177,44 @@ class NotificationsViewModel @Inject constructor(
                     isInitialLoading = false,
                     isRefreshing = false,
                     isLoadingMore = false,
+                    errorMessage = error.toUiText(R.string.error_notifications_load),
+                )
+            }
+        }
+    }
+
+    private suspend fun fetchMentions(
+        cursor: String?,
+        append: Boolean,
+    ) {
+        runCatching {
+            atProtoClient.listNotifications(
+                cursor = cursor,
+                reasons = listOf("mention", "reply", "quote"),
+            )
+        }.onSuccess { response ->
+            val mapped = response.notifications.map { it.toUiModel() }
+            _uiState.update { current ->
+                val existing = current.mentions.asSequence().map { it.uri }.toHashSet()
+                val combined = if (append) {
+                    current.mentions + mapped.filter { it.uri !in existing }
+                } else {
+                    mapped
+                }
+                current.copy(
+                    mentions = combined,
+                    mentionsCursor = response.cursor,
+                    isMentionsLoading = false,
+                    isMentionsLoadingMore = false,
+                    hasLoadedMentions = true,
+                    errorMessage = null,
+                )
+            }
+        }.onFailure { error ->
+            _uiState.update {
+                it.copy(
+                    isMentionsLoading = false,
+                    isMentionsLoadingMore = false,
                     errorMessage = error.toUiText(R.string.error_notifications_load),
                 )
             }

@@ -19,6 +19,7 @@ internal class AtProtoNotificationApi(private val t: AtProtoTransport) {
     suspend fun listNotifications(
         cursor: String? = null,
         limit: Int = 30,
+        reasons: List<String> = emptyList(),
     ): NotificationsResponse {
         return t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.listNotifications") {
@@ -26,6 +27,9 @@ internal class AtProtoNotificationApi(private val t: AtProtoTransport) {
                 parameter("limit", limit)
                 if (cursor != null) {
                     parameter("cursor", cursor)
+                }
+                reasons.forEach { reason ->
+                    parameter("reasons", reason)
                 }
             }
         }

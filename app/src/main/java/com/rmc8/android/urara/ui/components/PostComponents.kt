@@ -374,7 +374,7 @@ fun PostItem(
                     )
                     val activeTag = longPressedTag
                     if (activeTag != null) {
-                        val clipboard = LocalClipboardManager.current
+                        val context = LocalContext.current
                         AlertDialog(
                             onDismissRequest = { longPressedTag = null },
                             title = { Text("#$activeTag") },
@@ -404,7 +404,8 @@ fun PostItem(
                                     }
                                     TextButton(
                                         onClick = {
-                                            clipboard.setText(AnnotatedString("#$activeTag"))
+                                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                                ?.setPrimaryClip(android.content.ClipData.newPlainText("tag", "#$activeTag"))
                                             longPressedTag = null
                                         },
                                         modifier = Modifier.fillMaxWidth(),
@@ -599,7 +600,7 @@ fun PostItem(
                     var showSelectCopyDialog by remember { mutableStateOf(false) }
                     var showInspectorDialog by remember { mutableStateOf(false) }
                     if (showInspectorDialog) {
-                        val clipboard = LocalClipboardManager.current
+                        val context = LocalContext.current
                         AlertDialog(
                             onDismissRequest = { showInspectorDialog = false },
                             title = { Text(stringResource(R.string.post_menu_inspect)) },
@@ -621,7 +622,8 @@ fun PostItem(
                             confirmButton = {
                                 TextButton(
                                     onClick = {
-                                        clipboard.setText(AnnotatedString(post.uri))
+                                        context.getSystemService(android.content.ClipboardManager::class.java)
+                                            ?.setPrimaryClip(android.content.ClipData.newPlainText("uri", post.uri))
                                         showInspectorDialog = false
                                     },
                                 ) {
