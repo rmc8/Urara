@@ -112,6 +112,10 @@
     <string name="theme_font_size_reset">Reset (100%)</string>
     <string name="theme_preview_title">Preview</string>
     <string name="theme_preview_sample">This is how posts look with your selected theme and font size.</string>
+    <string name="actor_list_followers">Followers</string>
+    <string name="actor_list_following">Following</string>
+    <string name="actor_list_likes">Liked by</string>
+    <string name="actor_list_reposts">Reposted by</string>
     <string name="tab_coming_soon">Coming in a future update</string>
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>

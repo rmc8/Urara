@@ -109,6 +109,10 @@
     <string name="theme_font_size_reset">リセット (100%)</string>
     <string name="theme_preview_title">プレビュー</string>
     <string name="theme_preview_sample">選択したテーマと文字サイズで投稿がこのように表示されます。</string>
+    <string name="actor_list_followers">フォロワー</string>
+    <string name="actor_list_following">フォロー中</string>
+    <string name="actor_list_likes">いいねしたユーザー</string>
+    <string name="actor_list_reposts">リポストしたユーザー</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

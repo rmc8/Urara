@@ -91,6 +91,8 @@ import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
+import com.rmc8.android.urara.ui.profile.ActorListMode
+import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
@@ -98,8 +100,12 @@ import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
+import com.rmc8.android.urara.ui.timeline.CollectionFeedMode
+import com.rmc8.android.urara.ui.timeline.CollectionFeedScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import com.rmc8.android.urara.ui.util.CountFormatter
@@ -251,6 +257,20 @@ data object ChatRoute
 @Serializable
 data class PostThreadRoute(val postUri: String)
 
+@Serializable
+data class ActorListRoute(
+    val mode: String,
+    val target: String,
+    val title: String,
+)
+
+@Serializable
+data class CollectionFeedRoute(
+    val mode: String,
+    val uri: String,
+    val title: String,
+)
+
 private data class TopLevelTab(
     val route: Any,
     val labelResId: Int,
@@ -303,6 +323,10 @@ fun UraraApp(
             val appSnackbarHostState = remember { SnackbarHostState() }
             val context = LocalContext.current
             val comingSoonText = stringResource(R.string.tab_coming_soon)
+            val followersTitle = stringResource(R.string.actor_list_followers)
+            val followingTitle = stringResource(R.string.actor_list_following)
+            val likesTitle = stringResource(R.string.actor_list_likes)
+            val repostsTitle = stringResource(R.string.actor_list_reposts)
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentDest = backStackEntry?.destination
 
@@ -591,6 +615,22 @@ fun UraraApp(
                     PaddingValues(0.dp)
                 }
 
+                val openCollection: (QuotedCollectionUiModel) -> Unit = { collection ->
+                    val mode = when (collection.type) {
+                        QuotedCollectionType.FEED -> CollectionFeedMode.FEED
+                        QuotedCollectionType.LIST -> CollectionFeedMode.LIST
+                        QuotedCollectionType.STARTER_PACK -> null
+                    }
+                    if (mode != null && collection.uri.isNotBlank()) {
+                        navController.navigate(
+                            CollectionFeedRoute(
+                                mode = mode.name,
+                                uri = collection.uri,
+                                title = collection.title,
+                            ),
+                        )
+                    }
+                }
                 NavHost(
                     navController = navController,
                     startDestination = TimelineRoute,
@@ -609,6 +649,7 @@ fun UraraApp(
                                 timelineViewModel.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onCollectionClick = openCollection,
                             onAuthorClick = { actor ->
                                 navController.navigate(ProfileRoute(actor))
                             },
@@ -649,6 +690,7 @@ fun UraraApp(
                                 timelineViewModel?.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onCollectionClick = openCollection,
                             bottomBarPadding = bottomPadding,
                         )
                     }
@@ -673,6 +715,7 @@ fun UraraApp(
                                 timelineViewModel?.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onCollectionClick = openCollection,
                         )
                     }
                     composable<NotificationsRoute> {
@@ -718,6 +761,27 @@ fun UraraApp(
                                 timelineViewModel?.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onCollectionClick = openCollection,
+                            onFollowersClick = { did ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.FOLLOWERS.name, did, followersTitle),
+                                )
+                            },
+                            onFollowingClick = { did ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.FOLLOWS.name, did, followingTitle),
+                                )
+                            },
+                            onFeedClick = { uri, title ->
+                                navController.navigate(
+                                    CollectionFeedRoute(CollectionFeedMode.FEED.name, uri, title),
+                                )
+                            },
+                            onListClick = { uri, title ->
+                                navController.navigate(
+                                    CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
+                                )
+                            },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
                             },
@@ -754,6 +818,27 @@ fun UraraApp(
                             onQuoteClick = { post ->
                                 timelineViewModel?.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
+                            },
+                            onCollectionClick = openCollection,
+                            onFollowersClick = { did ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.FOLLOWERS.name, did, followersTitle),
+                                )
+                            },
+                            onFollowingClick = { did ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.FOLLOWS.name, did, followingTitle),
+                                )
+                            },
+                            onFeedClick = { uri, title ->
+                                navController.navigate(
+                                    CollectionFeedRoute(CollectionFeedMode.FEED.name, uri, title),
+                                )
+                            },
+                            onListClick = { uri, title ->
+                                navController.navigate(
+                                    CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
+                                )
                             },
                             onEditProfileClick = {
                                 navController.navigate(EditProfileRoute)
@@ -825,6 +910,48 @@ fun UraraApp(
                                 timelineViewModel?.setQuoteTarget(post)
                                 navController.navigate(ComposePostRoute)
                             },
+                            onCollectionClick = openCollection,
+                            onLikesClick = { uri ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.LIKES.name, uri, likesTitle),
+                                )
+                            },
+                            onRepostsClick = { uri ->
+                                navController.navigate(
+                                    ActorListRoute(ActorListMode.REPOSTED_BY.name, uri, repostsTitle),
+                                )
+                            },
+                        )
+                    }
+                    composable<ActorListRoute> {
+                        ActorListScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                        )
+                    }
+                    composable<CollectionFeedRoute> { backStack ->
+                        val timelineEntry = remember(backStack) {
+                            runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                        }
+                        val timelineViewModel: TimelineViewModel? = timelineEntry?.let { hiltViewModel(it) }
+                        CollectionFeedScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onPostClick = { postUri ->
+                                navController.navigate(PostThreadRoute(postUri))
+                            },
+                            onAuthorClick = { actor ->
+                                navController.navigate(ProfileRoute(actor))
+                            },
+                            onTagClick = { tag ->
+                                navController.navigate(TagSearchRoute("#$tag"))
+                            },
+                            onQuoteClick = { post ->
+                                timelineViewModel?.setQuoteTarget(post)
+                                navController.navigate(ComposePostRoute)
+                            },
+                            onCollectionClick = openCollection,
                         )
                     }
                 }

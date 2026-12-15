@@ -94,6 +94,7 @@ import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
@@ -108,6 +109,11 @@ fun ProfileScreen(
     onAuthorClick: (String) -> Unit,
     onTagClick: (String) -> Unit = {},
     onQuoteClick: (PostUiModel) -> Unit = {},
+    onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
+    onFollowersClick: (String) -> Unit = {},
+    onFollowingClick: (String) -> Unit = {},
+    onFeedClick: (String, String) -> Unit = { _, _ -> },
+    onListClick: (String, String) -> Unit = { _, _ -> },
     onEditProfileClick: () -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -180,7 +186,8 @@ fun ProfileScreen(
                                 isUpdatingFollow = uiState.isUpdatingFollow,
                                 onToggleFollow = viewModel::toggleFollow,
                                 onEditProfileClick = onEditProfileClick,
-                                onStatClick = viewModel::notifyComingSoon,
+                                onFollowersClick = { onFollowersClick(profile.did) },
+                                onFollowingClick = { onFollowingClick(profile.did) },
                                 onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
                                 onMentionClick = onAuthorClick,
                                 onTagClick = onTagClick,
@@ -250,6 +257,7 @@ fun ProfileScreen(
                                             avatarUrl = feed.avatar,
                                             fallbackIcon = Icons.Default.RssFeed,
                                             count = feed.likeCount,
+                                            onClick = { onFeedClick(feed.uri, feed.displayName) },
                                         )
                                     }
                                 }
@@ -265,6 +273,7 @@ fun ProfileScreen(
                                             avatarUrl = list.avatar,
                                             fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
                                             count = list.listItemCount,
+                                            onClick = { onListClick(list.uri, list.name) },
                                         )
                                     }
                                 }
@@ -306,6 +315,7 @@ fun ProfileScreen(
                                                 videoViewerUrl = playlistUrl
                                             },
                                             onQuoteClick = { onQuoteClick(post) },
+                                            onCollectionClick = onCollectionClick,
                                             onExternalLinkClick = { url -> uriHandler.openUri(url) },
                                             onAuthorClick = onAuthorClick,
                                             onTagClick = onTagClick,
@@ -511,7 +521,8 @@ private fun ProfileHeader(
     isUpdatingFollow: Boolean,
     onToggleFollow: () -> Unit,
     onEditProfileClick: () -> Unit,
-    onStatClick: () -> Unit,
+    onFollowersClick: () -> Unit,
+    onFollowingClick: () -> Unit,
     onLinkClick: (String) -> Unit,
     onMentionClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
@@ -766,10 +777,10 @@ private fun ProfileHeader(
 
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(modifier = Modifier.clickable(onClick = onStatClick)) {
+                Box(modifier = Modifier.clickable(onClick = onFollowersClick)) {
                     StatText(count = profile.followersCount, label = stringResource(R.string.profile_followers_label))
                 }
-                Box(modifier = Modifier.clickable(onClick = onStatClick)) {
+                Box(modifier = Modifier.clickable(onClick = onFollowingClick)) {
                     StatText(count = profile.followsCount, label = stringResource(R.string.profile_following_label))
                 }
                 StatText(count = profile.postsCount, label = stringResource(R.string.profile_posts_label))
@@ -940,11 +951,19 @@ private fun ProfileCollectionRow(
     avatarUrl: String?,
     fallbackIcon: ImageVector,
     count: Int?,
+    onClick: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

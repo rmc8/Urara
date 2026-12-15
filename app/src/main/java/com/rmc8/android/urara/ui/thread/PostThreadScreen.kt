@@ -56,6 +56,7 @@ import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +67,9 @@ fun PostThreadScreen(
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     onQuoteClick: (PostUiModel) -> Unit = {},
+    onCollectionClick: (QuotedCollectionUiModel) -> Unit = {},
+    onLikesClick: (String) -> Unit = {},
+    onRepostsClick: (String) -> Unit = {},
     viewModel: PostThreadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -159,6 +163,7 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
                         onQuoteClick = { onQuoteClick(parent) },
+                        onCollectionClick = onCollectionClick,
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
                         onTagClick = onTagClick,
@@ -181,6 +186,9 @@ fun PostThreadScreen(
                                 onImageClick = { images, index -> imageViewerState = images to index },
                                 onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
                                 onQuoteClick = { onQuoteClick(focus) },
+                                onCollectionClick = onCollectionClick,
+                                onRepostCountClick = { onRepostsClick(focus.uri) },
+                                onLikeCountClick = { onLikesClick(focus.uri) },
                                 onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                                 onAuthorClick = onAuthorClick,
                                 onTagClick = onTagClick,
@@ -210,6 +218,7 @@ fun PostThreadScreen(
                         onImageClick = { images, index -> imageViewerState = images to index },
                         onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
                         onQuoteClick = { onQuoteClick(reply) },
+                        onCollectionClick = onCollectionClick,
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
                         onTagClick = onTagClick,

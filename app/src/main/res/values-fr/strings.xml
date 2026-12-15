@@ -109,6 +109,10 @@
     <string name="theme_font_size_reset">Réinitialiser (100%)</string>
     <string name="theme_preview_title">Aperçu</string>
     <string name="theme_preview_sample">Voici comment les publications apparaissent avec ce thème et cette taille de police.</string>
+    <string name="actor_list_followers">Abonnés</string>
+    <string name="actor_list_following">Abonnements</string>
+    <string name="actor_list_likes">Aimé par</string>
+    <string name="actor_list_reposts">Republié par</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>

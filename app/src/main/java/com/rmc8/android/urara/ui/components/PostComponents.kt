@@ -88,6 +88,7 @@ import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedUnavailableReason
 import com.rmc8.android.urara.ui.timeline.StandardSiteKind
+import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 
@@ -105,6 +106,9 @@ fun PostItem(
     onTagClick: ((String) -> Unit)? = null,
     onVideoClick: ((String) -> Unit)? = null,
     onQuoteClick: (() -> Unit)? = null,
+    onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
+    onRepostCountClick: (() -> Unit)? = null,
+    onLikeCountClick: (() -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
@@ -298,10 +302,47 @@ fun PostItem(
                     )
                 } else if (post.quotedCollection != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    QuotedCollectionCard(collection = post.quotedCollection)
+                    QuotedCollectionCard(
+                        collection = post.quotedCollection,
+                        onClick = if (onCollectionClick != null &&
+                            post.quotedCollection.uri.isNotBlank() &&
+                            post.quotedCollection.type != QuotedCollectionType.STARTER_PACK
+                        ) {
+                            { onCollectionClick(post.quotedCollection) }
+                        } else {
+                            null
+                        },
+                    )
                 } else if (post.quotedUnavailableReason != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     QuotedUnavailableCard(reason = post.quotedUnavailableReason)
+                }
+
+                if (isFocused && (post.repostCount > 0 || post.likeCount > 0) &&
+                    (onRepostCountClick != null || onLikeCountClick != null)
+                ) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (post.repostCount > 0 && onRepostCountClick != null) {
+                            Text(
+                                text = "${CountFormatter.formatCompact(post.repostCount)} ${stringResource(R.string.quote_repost)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.clickable(onClick = onRepostCountClick),
+                            )
+                        }
+                        if (post.likeCount > 0 && onLikeCountClick != null) {
+                            Text(
+                                text = "${CountFormatter.formatCompact(post.likeCount)} ${stringResource(R.string.actor_list_likes)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.clickable(onClick = onLikeCountClick),
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -941,14 +982,25 @@ private fun VideoThumbnailCard(
 }
 
 @Composable
-private fun QuotedCollectionCard(collection: QuotedCollectionUiModel) {
+private fun QuotedCollectionCard(
+    collection: QuotedCollectionUiModel,
+    onClick: (() -> Unit)? = null,
+) {
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Row(
             modifier = Modifier

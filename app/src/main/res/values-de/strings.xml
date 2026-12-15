@@ -109,6 +109,10 @@
     <string name="theme_font_size_reset">Zurücksetzen (100%)</string>
     <string name="theme_preview_title">Vorschau</string>
     <string name="theme_preview_sample">So sehen Beiträge mit dem gewählten Design und der Schriftgröße aus.</string>
+    <string name="actor_list_followers">Follower</string>
+    <string name="actor_list_following">Folgt</string>
+    <string name="actor_list_likes">Gefällt</string>
+    <string name="actor_list_reposts">Repostet von</string>
     <string name="tab_coming_soon">Kommt in einem zukünftigen Update</string>
     <string name="profile_follow">Folgen</string>
     <string name="profile_following">Gefolgt</string>

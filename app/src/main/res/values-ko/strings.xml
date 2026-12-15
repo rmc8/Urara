@@ -109,6 +109,10 @@
     <string name="theme_font_size_reset">초기화 (100%)</string>
     <string name="theme_preview_title">미리보기</string>
     <string name="theme_preview_sample">선택한 테마와 글꼴 크기로 게시물이 이렇게 표시됩니다.</string>
+    <string name="actor_list_followers">팔로워</string>
+    <string name="actor_list_following">팔로잉</string>
+    <string name="actor_list_likes">좋아요한 사용자</string>
+    <string name="actor_list_reposts">재게시한 사용자</string>
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>

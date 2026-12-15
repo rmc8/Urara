@@ -74,6 +74,7 @@ enum class QuotedCollectionType {
 }
 
 data class QuotedCollectionUiModel(
+    val uri: String = "",
     val title: String,
     val subtitle: String? = null,
     val description: String? = null,
@@ -802,12 +803,14 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
             unavailableReason = QuotedUnavailableReason.DETACHED,
         )
         "app.bsky.feed.defs#generatorView" -> {
+            val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val title = viewRecord["displayName"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val creatorHandle = viewRecord["creator"]?.jsonObject?.get("handle")?.jsonPrimitive?.contentOrNull
             val description = viewRecord["description"]?.jsonPrimitive?.contentOrNull
             val avatar = viewRecord["avatar"]?.jsonPrimitive?.contentOrNull
             QuotedEmbedResult(
                 collection = QuotedCollectionUiModel(
+                    uri = uri,
                     title = title,
                     subtitle = creatorHandle?.let { "@$it" },
                     description = description,
@@ -817,12 +820,14 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
             )
         }
         "app.bsky.graph.defs#listView" -> {
+            val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val title = viewRecord["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val creatorHandle = viewRecord["creator"]?.jsonObject?.get("handle")?.jsonPrimitive?.contentOrNull
             val description = viewRecord["description"]?.jsonPrimitive?.contentOrNull
             val avatar = viewRecord["avatar"]?.jsonPrimitive?.contentOrNull
             QuotedEmbedResult(
                 collection = QuotedCollectionUiModel(
+                    uri = uri,
                     title = title,
                     subtitle = creatorHandle?.let { "@$it" },
                     description = description,
