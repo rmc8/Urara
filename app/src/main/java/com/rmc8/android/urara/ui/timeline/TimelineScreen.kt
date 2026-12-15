@@ -13,8 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -114,10 +113,17 @@ fun TimelineScreen(
                     expandedHeight = 48.dp,
                     navigationIcon = {
                         IconButton(onClick = onMenuClick) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = stringResource(R.string.cd_menu),
-                            )
+                            if (!currentAvatarUrl.isNullOrBlank()) {
+                                UserAvatar(
+                                    avatarUrl = currentAvatarUrl,
+                                    size = 28.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.cd_menu),
+                                )
+                            }
                         }
                     },
                     title = {
@@ -130,17 +136,10 @@ fun TimelineScreen(
                     },
                     actions = {
                         IconButton(onClick = onOwnProfileClick) {
-                            if (!currentAvatarUrl.isNullOrBlank()) {
-                                UserAvatar(
-                                    avatarUrl = currentAvatarUrl,
-                                    size = 28.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.AccountCircle,
-                                    contentDescription = stringResource(R.string.nav_profile),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = stringResource(R.string.nav_profile),
+                            )
                         }
                     },
                     scrollBehavior = scrollBehavior,
