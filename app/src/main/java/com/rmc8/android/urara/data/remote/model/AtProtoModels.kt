@@ -16,6 +16,27 @@ data class SessionResponse(
     val handle: String,
     val accessJwt: String,
     val refreshJwt: String,
+    val didDoc: DidDoc? = null,
+)
+
+@Serializable
+data class DidDoc(
+    val service: List<DidService> = emptyList(),
+) {
+    fun extractPdsUrl(): String? {
+        val pds = service.firstOrNull {
+            it.id == "#atproto_pds" || it.type == "AtprotoPersonalDataServer"
+        }
+        return pds?.serviceEndpoint?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+            ?.removeSuffix("/")
+    }
+}
+
+@Serializable
+data class DidService(
+    val id: String = "",
+    val type: String = "",
+    val serviceEndpoint: String = "",
 )
 
 @Serializable

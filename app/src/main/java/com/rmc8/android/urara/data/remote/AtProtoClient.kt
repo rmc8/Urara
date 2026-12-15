@@ -27,6 +27,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -34,7 +36,11 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
-class AtProtoException(message: String) : Exception(message)
+class AtProtoException(
+    message: String,
+    val errorCode: String? = null,
+    val statusCode: Int? = null,
+) : Exception(message)
 
 @Singleton
 class AtProtoClient @Inject constructor(
@@ -42,6 +48,7 @@ class AtProtoClient @Inject constructor(
     private val sessionStore: SessionStore,
     private val json: Json,
 ) {
+    private val refreshMutex = Mutex()
     suspend fun createSession(
         serviceUrl: String,
         identifier: String,
@@ -169,29 +176,43 @@ class AtProtoClient @Inject constructor(
 
         var response = block(current)
         if (response.status == HttpStatusCode.Unauthorized) {
-            val refreshed = refreshSession(current)
+            val refreshed = refreshSession(current.accessJwt)
             response = block(refreshed)
         }
         return decodeOrThrow(response)
     }
 
-    private suspend fun refreshSession(session: UserSession): UserSession {
-        val response = httpClient.post("${session.serviceUrl}/xrpc/com.atproto.server.refreshSession") {
-            bearerAuth(session.refreshJwt)
+    private suspend fun refreshSession(expiredAccessJwt: String): UserSession {
+        return refreshMutex.withLock {
+            val latest = sessionStore.getSession()
+                ?: throw AtProtoException("ログインセッションが見つかりません")
+
+            // 別コルーチンがすでにリフレッシュ済みなら再発行しない
+            if (latest.accessJwt != expiredAccessJwt) {
+                return@withLock latest
+            }
+
+            val response = httpClient.post("${latest.serviceUrl}/xrpc/com.atproto.server.refreshSession") {
+                bearerAuth(latest.refreshJwt)
+            }
+            if (!response.status.isSuccess()) {
+                sessionStore.clear()
+                throw AtProtoException(
+                    message = "セッションの有効期限が切れました。再ログインしてください。",
+                    statusCode = response.status.value,
+                )
+            }
+            val refreshed: SessionResponse = response.body()
+            val updated = latest.copy(
+                did = refreshed.did,
+                handle = refreshed.handle,
+                accessJwt = refreshed.accessJwt,
+                refreshJwt = refreshed.refreshJwt,
+                serviceUrl = refreshed.didDoc?.extractPdsUrl() ?: latest.serviceUrl,
+            )
+            sessionStore.saveSession(updated)
+            updated
         }
-        if (!response.status.isSuccess()) {
-            sessionStore.clear()
-            throw AtProtoException("セッションの有効期限が切れました。再ログインしてください。")
-        }
-        val refreshed: SessionResponse = response.body()
-        val updated = session.copy(
-            did = refreshed.did,
-            handle = refreshed.handle,
-            accessJwt = refreshed.accessJwt,
-            refreshJwt = refreshed.refreshJwt,
-        )
-        sessionStore.saveSession(updated)
-        return updated
     }
 
     private suspend inline fun <reified T> decodeOrThrow(response: HttpResponse): T {
@@ -207,7 +228,11 @@ class AtProtoClient @Inject constructor(
             json.decodeFromString<AtProtoErrorResponse>(rawBody)
         }.getOrNull()
         val msg = apiError?.message ?: apiError?.error ?: "通信エラー (${response.status.value})"
-        throw AtProtoException(msg)
+        throw AtProtoException(
+            message = msg,
+            errorCode = apiError?.error,
+            statusCode = response.status.value,
+        )
     }
 
     companion object {
