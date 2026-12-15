@@ -54,6 +54,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
+import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
@@ -65,6 +66,7 @@ import kotlinx.coroutines.launch
 fun TimelineScreen(
     onPostClick: (String) -> Unit,
     onComposeClick: () -> Unit,
+    onQuoteClick: (PostUiModel) -> Unit = {},
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
     onMenuClick: () -> Unit = {},
@@ -80,6 +82,7 @@ fun TimelineScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
+    var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -252,6 +255,12 @@ fun TimelineScreen(
                             onImageClick = { images, index ->
                                 imageViewerState = images to index
                             },
+                            onVideoClick = { playlistUrl ->
+                                videoViewerUrl = playlistUrl
+                            },
+                            onQuoteClick = {
+                                onQuoteClick(post)
+                            },
                             onExternalLinkClick = { uri ->
                                 runCatching { uriHandler.openUri(uri) }
                             },
@@ -289,6 +298,14 @@ fun TimelineScreen(
             images = viewer.first,
             initialIndex = viewer.second,
             onDismiss = { imageViewerState = null },
+        )
+    }
+
+    val videoUrl = videoViewerUrl
+    if (videoUrl != null) {
+        FullscreenVideoDialog(
+            playlistUrl = videoUrl,
+            onDismiss = { videoViewerUrl = null },
         )
     }
 

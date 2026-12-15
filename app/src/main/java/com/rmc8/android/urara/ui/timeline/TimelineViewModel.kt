@@ -61,6 +61,19 @@ data class QuotedPostUiModel(
     val images: List<PostImageUiModel> = emptyList(),
 )
 
+data class QuotedCollectionUiModel(
+    val title: String,
+    val subtitle: String? = null,
+    val description: String? = null,
+    val avatarUrl: String? = null,
+    val isFeed: Boolean = true,
+)
+
+enum class QuotedUnavailableReason {
+    NOT_FOUND,
+    BLOCKED,
+}
+
 data class PostUiModel(
     val uri: String,
     val cid: String,
@@ -73,8 +86,12 @@ data class PostUiModel(
     val images: List<PostImageUiModel>,
     val hasVideo: Boolean = false,
     val videoThumbUrl: String? = null,
+    val videoPlaylistUrl: String? = null,
+    val videoAspectRatio: Float? = null,
     val externalLink: ExternalLinkUiModel? = null,
     val quotedPost: QuotedPostUiModel? = null,
+    val quotedUnavailableReason: QuotedUnavailableReason? = null,
+    val quotedCollection: QuotedCollectionUiModel? = null,
     val relativeTime: UiText,
     val repostedBy: String?,
     val replyRootRef: StrongRef? = null,
@@ -119,6 +136,7 @@ data class TimelineUiState(
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isPosting: Boolean = false,
+    val quotingPost: PostUiModel? = null,
     val cursor: String? = null,
     val errorMessage: UiText? = null,
 )
@@ -371,6 +389,10 @@ class TimelineViewModel @Inject constructor(
         return atProtoClient.fetchLinkPreview(url)
     }
 
+    fun setQuoteTarget(post: PostUiModel?) {
+        _uiState.update { it.copy(quotingPost = post) }
+    }
+
     fun createPost(
         text: String,
         customLinks: List<CustomLinkSpan> = emptyList(),
@@ -391,7 +413,8 @@ class TimelineViewModel @Inject constructor(
         val normalizedLinkUri = linkCard?.uri?.trim()?.takeIf {
             it.startsWith("http://") || it.startsWith("https://")
         }
-        if (trimmed.isEmpty() && images.isEmpty() && normalizedLinkUri == null) return
+        val quoteTarget = _uiState.value.quotingPost
+        if (trimmed.isEmpty() && images.isEmpty() && normalizedLinkUri == null && quoteTarget == null) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isPosting = true, errorMessage = null) }
@@ -399,7 +422,7 @@ class TimelineViewModel @Inject constructor(
                 val facets = RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
                     atProtoClient.resolveHandle(handle)
                 }
-                val embed = when {
+                val mediaEmbed = when {
                     images.isNotEmpty() && context != null -> buildImagesEmbed(context, images)
                     normalizedLinkUri != null -> buildExternalEmbed(
                         uri = normalizedLinkUri,
@@ -408,6 +431,15 @@ class TimelineViewModel @Inject constructor(
                         thumbUrl = linkCard.thumbUrl,
                     )
                     else -> null
+                }
+                val embed = when {
+                    quoteTarget != null && mediaEmbed != null -> buildJsonObject {
+                        put($$"$type", JsonPrimitive("app.bsky.embed.recordWithMedia"))
+                        put("record", buildQuoteRecordRef(quoteTarget))
+                        put("media", mediaEmbed)
+                    }
+                    quoteTarget != null -> buildQuoteRecordRef(quoteTarget)
+                    else -> mediaEmbed
                 }
                 val created = atProtoClient.createPost(
                     text = trimmed,
@@ -422,7 +454,7 @@ class TimelineViewModel @Inject constructor(
                     )
                 }
             }.onSuccess {
-                _uiState.update { it.copy(isPosting = false) }
+                _uiState.update { it.copy(isPosting = false, quotingPost = null) }
                 onSuccess()
                 refresh()
             }.onFailure { error ->
@@ -519,6 +551,17 @@ class TimelineViewModel @Inject constructor(
         }
     }
 
+    private fun buildQuoteRecordRef(target: PostUiModel): JsonObject = buildJsonObject {
+        put($$"$type", JsonPrimitive("app.bsky.embed.record"))
+        put(
+            "record",
+            buildJsonObject {
+                put("uri", JsonPrimitive(target.uri))
+                put("cid", JsonPrimitive(target.cid))
+            },
+        )
+    }
+
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         feedCache.keys.toList().forEach { key ->
             val entry = feedCache[key] ?: return@forEach
@@ -553,7 +596,8 @@ internal fun FeedViewPost.toUiModel(): PostUiModel {
 }
 
 internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
-    val (hasVideo, videoThumbUrl) = extractVideoInfo(embed)
+    val videoInfo = extractVideoInfo(embed)
+    val quoteInfo = extractQuotedEmbed(embed)
     return PostUiModel(
         uri = uri,
         cid = cid,
@@ -564,10 +608,14 @@ internal fun PostView.toUiModel(repostedBy: String? = null): PostUiModel {
         text = record.text,
         facets = record.facets,
         images = extractImages(embed),
-        hasVideo = hasVideo,
-        videoThumbUrl = videoThumbUrl,
+        hasVideo = videoInfo.hasVideo,
+        videoThumbUrl = videoInfo.thumbUrl,
+        videoPlaylistUrl = videoInfo.playlistUrl,
+        videoAspectRatio = videoInfo.aspectRatio,
         externalLink = extractExternalLink(embed),
-        quotedPost = extractQuotedPost(embed),
+        quotedPost = quoteInfo.post,
+        quotedUnavailableReason = quoteInfo.unavailableReason,
+        quotedCollection = quoteInfo.collection,
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
         repostedBy = repostedBy,
         replyRootRef = record.reply?.root,
@@ -604,9 +652,16 @@ private fun extractImages(embed: JsonObject?): List<PostImageUiModel> {
     }
 }
 
-private fun extractVideoInfo(embed: JsonObject?): Pair<Boolean, String?> {
-    if (embed == null) return false to null
-    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return false to null
+private data class VideoEmbedInfo(
+    val hasVideo: Boolean = false,
+    val thumbUrl: String? = null,
+    val playlistUrl: String? = null,
+    val aspectRatio: Float? = null,
+)
+
+private fun extractVideoInfo(embed: JsonObject?): VideoEmbedInfo {
+    if (embed == null) return VideoEmbedInfo()
+    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return VideoEmbedInfo()
     val videoObj = when (type) {
         "app.bsky.embed.video#view" -> embed
         "app.bsky.embed.recordWithMedia#view" -> {
@@ -618,9 +673,23 @@ private fun extractVideoInfo(embed: JsonObject?): Pair<Boolean, String?> {
             }
         }
         else -> null
-    } ?: return false to null
+    } ?: return VideoEmbedInfo()
     val thumb = videoObj["thumbnail"]?.jsonPrimitive?.contentOrNull
-    return true to thumb
+    val playlist = videoObj["playlist"]?.jsonPrimitive?.contentOrNull
+    val ratioObj = videoObj["aspectRatio"]?.jsonObject
+    val w = ratioObj?.get("width")?.jsonPrimitive?.contentOrNull?.toFloatOrNull()
+    val h = ratioObj?.get("height")?.jsonPrimitive?.contentOrNull?.toFloatOrNull()
+    val aspectRatio = if (w != null && h != null && w > 0f && h > 0f) {
+        (w / h).coerceIn(0.6f, 2.2f)
+    } else {
+        null
+    }
+    return VideoEmbedInfo(
+        hasVideo = true,
+        thumbUrl = thumb,
+        playlistUrl = playlist,
+        aspectRatio = aspectRatio,
+    )
 }
 
 private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
@@ -656,37 +725,82 @@ private fun extractExternalLink(embed: JsonObject?): ExternalLinkUiModel? {
     )
 }
 
-private fun extractQuotedPost(embed: JsonObject?): QuotedPostUiModel? {
-    if (embed == null) return null
-    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return null
+private data class QuotedEmbedResult(
+    val post: QuotedPostUiModel? = null,
+    val unavailableReason: QuotedUnavailableReason? = null,
+    val collection: QuotedCollectionUiModel? = null,
+)
+
+private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
+    if (embed == null) return QuotedEmbedResult()
+    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return QuotedEmbedResult()
     val viewRecord = when (type) {
         "app.bsky.embed.record#view" -> embed["record"]?.jsonObject
         "app.bsky.embed.recordWithMedia#view" -> embed["record"]?.jsonObject?.get("record")?.jsonObject
         else -> null
-    } ?: return null
+    } ?: return QuotedEmbedResult()
 
-    if (viewRecord["\$type"]?.jsonPrimitive?.contentOrNull != "app.bsky.embed.record#viewRecord") {
-        return null
+    val recordType = viewRecord["\$type"]?.jsonPrimitive?.contentOrNull
+    return when (recordType) {
+        "app.bsky.embed.record#viewRecord" -> {
+            val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull ?: return QuotedEmbedResult()
+            val author = viewRecord["author"]?.jsonObject ?: return QuotedEmbedResult()
+            val handle = author["handle"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val displayName = author["displayName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: handle
+            val avatarUrl = author["avatar"]?.jsonPrimitive?.contentOrNull
+            val valueText = viewRecord["value"]?.jsonObject?.get("text")?.jsonPrimitive?.contentOrNull.orEmpty()
+            val quotedImages = viewRecord["embeds"]?.jsonArray
+                ?.flatMap { extractImages(it.jsonObject) }
+                .orEmpty()
+            QuotedEmbedResult(
+                post = QuotedPostUiModel(
+                    uri = uri,
+                    authorDisplayName = displayName,
+                    authorHandle = handle,
+                    authorAvatarUrl = avatarUrl,
+                    text = valueText,
+                    images = quotedImages,
+                ),
+            )
+        }
+        "app.bsky.embed.record#viewNotFound" -> QuotedEmbedResult(
+            unavailableReason = QuotedUnavailableReason.NOT_FOUND,
+        )
+        "app.bsky.embed.record#viewBlocked" -> QuotedEmbedResult(
+            unavailableReason = QuotedUnavailableReason.BLOCKED,
+        )
+        "app.bsky.feed.defs#generatorView" -> {
+            val title = viewRecord["displayName"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val creatorHandle = viewRecord["creator"]?.jsonObject?.get("handle")?.jsonPrimitive?.contentOrNull
+            val description = viewRecord["description"]?.jsonPrimitive?.contentOrNull
+            val avatar = viewRecord["avatar"]?.jsonPrimitive?.contentOrNull
+            QuotedEmbedResult(
+                collection = QuotedCollectionUiModel(
+                    title = title,
+                    subtitle = creatorHandle?.let { "@$it" },
+                    description = description,
+                    avatarUrl = avatar,
+                    isFeed = true,
+                ),
+            )
+        }
+        "app.bsky.graph.defs#listView" -> {
+            val title = viewRecord["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val creatorHandle = viewRecord["creator"]?.jsonObject?.get("handle")?.jsonPrimitive?.contentOrNull
+            val description = viewRecord["description"]?.jsonPrimitive?.contentOrNull
+            val avatar = viewRecord["avatar"]?.jsonPrimitive?.contentOrNull
+            QuotedEmbedResult(
+                collection = QuotedCollectionUiModel(
+                    title = title,
+                    subtitle = creatorHandle?.let { "@$it" },
+                    description = description,
+                    avatarUrl = avatar,
+                    isFeed = false,
+                ),
+            )
+        }
+        else -> QuotedEmbedResult()
     }
-
-    val uri = viewRecord["uri"]?.jsonPrimitive?.contentOrNull ?: return null
-    val author = viewRecord["author"]?.jsonObject ?: return null
-    val handle = author["handle"]?.jsonPrimitive?.contentOrNull.orEmpty()
-    val displayName = author["displayName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: handle
-    val avatarUrl = author["avatar"]?.jsonPrimitive?.contentOrNull
-    val valueText = viewRecord["value"]?.jsonObject?.get("text")?.jsonPrimitive?.contentOrNull.orEmpty()
-    val quotedImages = viewRecord["embeds"]?.jsonArray
-        ?.flatMap { extractImages(it.jsonObject) }
-        .orEmpty()
-
-    return QuotedPostUiModel(
-        uri = uri,
-        authorDisplayName = displayName,
-        authorHandle = handle,
-        authorAvatarUrl = avatarUrl,
-        text = valueText,
-        images = quotedImages,
-    )
 }
 
 internal fun formatRelativeTime(isoTimestamp: String): UiText {

@@ -26,16 +26,22 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,18 +63,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
+import com.rmc8.android.urara.ui.timeline.QuotedUnavailableReason
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 
@@ -83,6 +97,8 @@ fun PostItem(
     onReplyClick: () -> Unit = onPostClick,
     onAuthorClick: ((String) -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
+    onVideoClick: ((String) -> Unit)? = null,
+    onQuoteClick: (() -> Unit)? = null,
     isOwnPost: Boolean = false,
     onDeleteClick: (() -> Unit)? = null,
     isFocused: Boolean = false,
@@ -244,6 +260,22 @@ fun PostItem(
                     )
                 }
 
+                if (post.hasVideo) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    VideoThumbnailCard(
+                        thumbUrl = post.videoThumbUrl,
+                        aspectRatio = post.videoAspectRatio ?: (16f / 9f),
+                        onClick = {
+                            val playlist = post.videoPlaylistUrl
+                            if (!playlist.isNullOrBlank() && onVideoClick != null) {
+                                onVideoClick(playlist)
+                            } else {
+                                onPostClick()
+                            }
+                        },
+                    )
+                }
+
                 if (post.externalLink != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     ExternalLinkCard(
@@ -258,6 +290,12 @@ fun PostItem(
                         quoted = post.quotedPost,
                         onImageClick = { index -> onImageClick(post.quotedPost.images, index) },
                     )
+                } else if (post.quotedCollection != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    QuotedCollectionCard(collection = post.quotedCollection)
+                } else if (post.quotedUnavailableReason != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    QuotedUnavailableCard(reason = post.quotedUnavailableReason)
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -274,17 +312,63 @@ fun PostItem(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = onReplyClick,
                     )
-                    ActionCount(
-                        icon = Icons.Default.Repeat,
-                        contentDescription = stringResource(R.string.cd_repost),
-                        count = post.repostCount,
-                        tint = if (post.viewerRepostUri != null) {
-                            Color(0xFF00BA7C)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        onClick = onRepostClick,
-                    )
+                    Box {
+                        var showRepostMenu by remember { mutableStateOf(false) }
+                        ActionCount(
+                            icon = Icons.Default.Repeat,
+                            contentDescription = stringResource(R.string.cd_repost),
+                            count = post.repostCount,
+                            tint = if (post.viewerRepostUri != null) {
+                                Color(0xFF00BA7C)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            onClick = {
+                                if (onQuoteClick != null) {
+                                    showRepostMenu = true
+                                } else {
+                                    onRepostClick()
+                                }
+                            },
+                        )
+                        if (onQuoteClick != null) {
+                            DropdownMenu(
+                                expanded = showRepostMenu,
+                                onDismissRequest = { showRepostMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(
+                                                if (post.viewerRepostUri != null) {
+                                                    R.string.quote_unrepost
+                                                } else {
+                                                    R.string.quote_repost
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(imageVector = Icons.Default.Repeat, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        showRepostMenu = false
+                                        onRepostClick()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.quote_post)) },
+                                    leadingIcon = {
+                                        Icon(imageVector = Icons.Default.FormatQuote, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        showRepostMenu = false
+                                        onQuoteClick()
+                                    },
+                                )
+                            }
+                        }
+                    }
                     ActionCount(
                         icon = if (post.viewerLikeUri != null) {
                             Icons.Default.Favorite
@@ -761,6 +845,194 @@ fun EmptyWithRetryState(
         )
         OutlinedButton(onClick = onRetry) {
             Text(stringResource(R.string.action_retry))
+        }
+    }
+}
+
+@Composable
+private fun VideoThumbnailCard(
+    thumbUrl: String?,
+    aspectRatio: Float,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(aspectRatio)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!thumbUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = thumbUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Icon(
+            imageVector = Icons.Filled.PlayCircleFilled,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.92f),
+            modifier = Modifier.size(52.dp),
+        )
+    }
+}
+
+@Composable
+private fun QuotedCollectionCard(collection: QuotedCollectionUiModel) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!collection.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = collection.avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (collection.isFeed) {
+                            Icons.Default.RssFeed
+                        } else {
+                            Icons.AutoMirrored.Outlined.ListAlt
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = collection.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!collection.subtitle.isNullOrBlank()) {
+                    Text(
+                        text = collection.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!collection.description.isNullOrBlank()) {
+                    Text(
+                        text = collection.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuotedUnavailableCard(reason: QuotedUnavailableReason) {
+    val textRes = when (reason) {
+        QuotedUnavailableReason.NOT_FOUND -> R.string.embed_post_not_found
+        QuotedUnavailableReason.BLOCKED -> R.string.embed_post_blocked
+    }
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(textRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+@Composable
+fun FullscreenVideoDialog(
+    playlistUrl: String,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val player = remember(playlistUrl) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(playlistUrl))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(player) {
+        onDispose {
+            player.release()
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .systemBarsPadding(),
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        this.player = player
+                        useController = true
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cd_close),
+                    tint = Color.White,
+                )
+            }
         }
     }
 }

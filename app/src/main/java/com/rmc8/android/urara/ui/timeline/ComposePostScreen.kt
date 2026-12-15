@@ -181,7 +181,8 @@ fun ComposePostScreen(
     val canSubmit = !uiState.isPosting && (
         textValue.text.isNotBlank() ||
             attachedImages.isNotEmpty() ||
-            linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true
+            linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
+            uiState.quotingPost != null
         )
 
     Scaffold(
@@ -191,7 +192,10 @@ fun ComposePostScreen(
                     expandedHeight = 48.dp,
                     navigationIcon = {
                         TextButton(
-                            onClick = onBackClick,
+                            onClick = {
+                                viewModel.setQuoteTarget(null)
+                                onBackClick()
+                            },
                             enabled = !uiState.isPosting,
                         ) {
                             Text(stringResource(R.string.action_cancel))
@@ -516,6 +520,73 @@ fun ComposePostScreen(
                         linkCard = null
                     },
                 )
+            }
+
+            val quoting = uiState.quotingPost
+            if (quoting != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedCard(
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                UserAvatar(
+                                    avatarUrl = quoting.authorAvatarUrl,
+                                    size = 22.dp,
+                                )
+                                Text(
+                                    text = quoting.authorDisplayName,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "@${quoting.authorHandle}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.setQuoteTarget(null) },
+                                enabled = !uiState.isPosting,
+                                modifier = Modifier.size(24.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.cd_close),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                        if (quoting.text.isNotBlank()) {
+                            Text(
+                                text = quoting.text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

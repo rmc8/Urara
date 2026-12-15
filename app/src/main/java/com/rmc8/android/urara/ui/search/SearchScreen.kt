@@ -61,9 +61,11 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
+import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
+import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.util.asString
 
 @Composable
@@ -73,6 +75,7 @@ fun SearchScreen(
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
+    onQuoteClick: (PostUiModel) -> Unit = {},
     bottomBarPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -83,6 +86,7 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
+    var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
 
     val shouldLoadMore by remember {
@@ -270,6 +274,12 @@ fun SearchScreen(
                                         onImageClick = { images, index ->
                                             imageViewerState = images to index
                                         },
+                                        onVideoClick = { playlistUrl ->
+                                            videoViewerUrl = playlistUrl
+                                        },
+                                        onQuoteClick = {
+                                            onQuoteClick(post)
+                                        },
                                         onExternalLinkClick = { uri ->
                                             runCatching { uriHandler.openUri(uri) }
                                         },
@@ -325,6 +335,14 @@ fun SearchScreen(
             images = viewer.first,
             initialIndex = viewer.second,
             onDismiss = { imageViewerState = null },
+        )
+    }
+
+    val videoUrl = videoViewerUrl
+    if (videoUrl != null) {
+        FullscreenVideoDialog(
+            playlistUrl = videoUrl,
+            onDismiss = { videoViewerUrl = null },
         )
     }
 

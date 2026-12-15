@@ -64,6 +64,12 @@
     <string name="drawer_language">言語</string>
     <string name="drawer_moderation">モデレーション</string>
     <string name="drawer_advanced_settings">詳細設定</string>
+    <string name="quote_repost">リポスト</string>
+    <string name="quote_unrepost">リポストを取り消す</string>
+    <string name="quote_post">引用する</string>
+    <string name="embed_post_not_found">投稿が見つからないか削除されました。</string>
+    <string name="embed_post_blocked">ブロック中のアカウントの投稿です。</string>
+    <string name="composer_quoting">引用中</string>
     <string name="tab_coming_soon">今後のアップデートで対応予定です</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>

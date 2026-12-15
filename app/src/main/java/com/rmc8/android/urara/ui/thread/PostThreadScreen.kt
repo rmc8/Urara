@@ -52,8 +52,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.DeletePostConfirmDialog
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
+import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
+import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,6 +65,7 @@ fun PostThreadScreen(
     onPostClick: (String) -> Unit,
     onAuthorClick: (String) -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    onQuoteClick: (PostUiModel) -> Unit = {},
     viewModel: PostThreadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,6 +74,7 @@ fun PostThreadScreen(
     val context = LocalContext.current
     var replyText by remember { mutableStateOf("") }
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
+    var videoViewerUrl by remember { mutableStateOf<String?>(null) }
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.errorMessage) {
@@ -153,6 +157,8 @@ fun PostThreadScreen(
                         onLikeClick = { viewModel.toggleLike(parent) },
                         onRepostClick = { viewModel.toggleRepost(parent) },
                         onImageClick = { images, index -> imageViewerState = images to index },
+                        onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
+                        onQuoteClick = { onQuoteClick(parent) },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
                         onTagClick = onTagClick,
@@ -173,6 +179,8 @@ fun PostThreadScreen(
                                 onLikeClick = { viewModel.toggleLike(focus) },
                                 onRepostClick = { viewModel.toggleRepost(focus) },
                                 onImageClick = { images, index -> imageViewerState = images to index },
+                                onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
+                                onQuoteClick = { onQuoteClick(focus) },
                                 onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                                 onAuthorClick = onAuthorClick,
                                 onTagClick = onTagClick,
@@ -200,6 +208,8 @@ fun PostThreadScreen(
                         onLikeClick = { viewModel.toggleLike(reply) },
                         onRepostClick = { viewModel.toggleRepost(reply) },
                         onImageClick = { images, index -> imageViewerState = images to index },
+                        onVideoClick = { playlistUrl -> videoViewerUrl = playlistUrl },
+                        onQuoteClick = { onQuoteClick(reply) },
                         onExternalLinkClick = { uri -> runCatching { uriHandler.openUri(uri) } },
                         onAuthorClick = onAuthorClick,
                         onTagClick = onTagClick,
@@ -221,6 +231,14 @@ fun PostThreadScreen(
             images = viewer.first,
             initialIndex = viewer.second,
             onDismiss = { imageViewerState = null },
+        )
+    }
+
+    val videoUrl = videoViewerUrl
+    if (videoUrl != null) {
+        FullscreenVideoDialog(
+            playlistUrl = videoUrl,
+            onDismiss = { videoViewerUrl = null },
         )
     }
 

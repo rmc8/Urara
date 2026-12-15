@@ -64,6 +64,12 @@
     <string name="drawer_language">Langue</string>
     <string name="drawer_moderation">Modération</string>
     <string name="drawer_advanced_settings">Paramètres avancés</string>
+    <string name="quote_repost">Republier</string>
+    <string name="quote_unrepost">Annuler la republication</string>
+    <string name="quote_post">Citer la publication</string>
+    <string name="embed_post_not_found">Publication introuvable ou supprimée.</string>
+    <string name="embed_post_blocked">Publication d\'un compte bloqué.</string>
+    <string name="composer_quoting">En citation</string>
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>
