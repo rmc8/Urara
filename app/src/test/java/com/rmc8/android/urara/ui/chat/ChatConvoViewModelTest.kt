@@ -15,6 +15,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -254,10 +255,9 @@ class ChatConvoViewModelTest {
             val accepted = viewModel.uiState.first { it.convoStatus == "accepted" }
             assertEquals("accepted", accepted.convoStatus)
 
-            var left = false
-            viewModel.leaveConvo { left = true }
-            viewModel.uiState.first { left }
-            assertTrue(left)
+            val left = CompletableDeferred<Unit>()
+            viewModel.leaveConvo { left.complete(Unit) }
+            left.await()
 
             viewModel.deleteMessageForSelf(unreacted.messages.single())
             val deleted = viewModel.uiState.first { it.messages.isEmpty() }
