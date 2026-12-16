@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.FullscreenImageDialog
 import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
+import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
@@ -74,6 +76,23 @@ fun BookmarksScreen(
     }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val extraActions = LocalPostExtraActions.current
+    val localExtraActions = remember(extraActions) {
+        extraActions.copy(
+            onToggleBookmark = { post ->
+                val wasBookmarked = post.uri in extraActions.bookmarkedUris
+                val toggle = extraActions.onToggleBookmark
+                if (toggle != null) {
+                    toggle(post)
+                } else {
+                    viewModel.removeBookmark(post.uri)
+                }
+                if (wasBookmarked) {
+                    viewModel.onBookmarkRemoved(post.uri)
+                }
+            },
+        )
+    }
     var imageViewerState by remember { mutableStateOf<Pair<List<PostImageUiModel>, Int>?>(null) }
     var videoViewerUrl by remember { mutableStateOf<String?>(null) }
 
@@ -135,6 +154,7 @@ fun BookmarksScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.posts.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -146,6 +166,7 @@ fun BookmarksScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -157,28 +178,30 @@ fun BookmarksScreen(
                             key = { "bm_${it.uri}" },
                             contentType = { it.contentType },
                         ) { post ->
-                            PostItem(
-                                post = post,
-                                onPostClick = { onPostClick(post.uri) },
-                                onReplyClick = { onPostClick(post.uri) },
-                                onLikeClick = { viewModel.toggleLike(post) },
-                                onRepostClick = { viewModel.toggleRepost(post) },
-                                onImageClick = { images, index ->
-                                    imageViewerState = images to index
-                                },
-                                onVideoClick = { playlistUrl ->
-                                    videoViewerUrl = playlistUrl
-                                },
-                                onQuoteClick = { onQuoteClick(post) },
-                                onCollectionClick = onCollectionClick,
-                                onExternalLinkClick = { uri ->
-                                    runCatching { uriHandler.openUri(uri) }
-                                },
-                                onAuthorClick = onAuthorClick,
-                                onTagClick = onTagClick,
-                                isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
-                                onDeleteClick = { viewModel.removeBookmark(post.uri) },
-                            )
+                            CompositionLocalProvider(LocalPostExtraActions provides localExtraActions) {
+                                PostItem(
+                                    post = post,
+                                    onPostClick = { onPostClick(post.uri) },
+                                    onReplyClick = { onPostClick(post.uri) },
+                                    onLikeClick = { viewModel.toggleLike(post) },
+                                    onRepostClick = { viewModel.toggleRepost(post) },
+                                    onImageClick = { images, index ->
+                                        imageViewerState = images to index
+                                    },
+                                    onVideoClick = { playlistUrl ->
+                                        videoViewerUrl = playlistUrl
+                                    },
+                                    onQuoteClick = { onQuoteClick(post) },
+                                    onCollectionClick = onCollectionClick,
+                                    onExternalLinkClick = { uri ->
+                                        runCatching { uriHandler.openUri(uri) }
+                                    },
+                                    onAuthorClick = onAuthorClick,
+                                    onTagClick = onTagClick,
+                                    isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
+                                    onDeleteClick = { viewModel.removeBookmark(post.uri) },
+                                )
+                            }
                             HorizontalDivider(
                                 thickness = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,

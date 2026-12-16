@@ -117,6 +117,10 @@ class BookmarksViewModel @Inject constructor(
         }
     }
 
+    fun onBookmarkRemoved(postUri: String) {
+        _uiState.update { it.copy(posts = it.posts.filterNot { p -> p.uri == postUri }) }
+    }
+
     fun toggleLike(post: PostUiModel) {
         PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
     }
