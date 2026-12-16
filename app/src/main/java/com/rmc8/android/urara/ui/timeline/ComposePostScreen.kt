@@ -607,13 +607,21 @@ fun ComposePostScreen(
             // Value-based text fields and VisualTransformation are deprecated; migrate this field to
             // the state-based OutlinedTextField with OutputTransformation.
             @Suppress("DEPRECATION")
-            val linkHighlightTransformation = remember(customLinks, accentColor) {
+            val linkHighlightTransformation = remember(customLinks, accentColor, primaryColor) {
                 VisualTransformation { annotated ->
+                    val raw = annotated.text
                     TransformedText(
                         buildAnnotatedString {
-                            append(annotated.text)
+                            append(raw)
+                            COMPOSER_HIGHLIGHT_REGEX.findAll(raw).forEach { match ->
+                                addStyle(
+                                    SpanStyle(color = primaryColor),
+                                    match.range.first,
+                                    match.range.last + 1,
+                                )
+                            }
                             customLinks.forEach { span ->
-                                if (span.startChar in 0 until span.endChar && span.endChar <= annotated.text.length) {
+                                if (span.startChar in 0 until span.endChar && span.endChar <= raw.length) {
                                     addStyle(
                                         SpanStyle(
                                             color = accentColor,
