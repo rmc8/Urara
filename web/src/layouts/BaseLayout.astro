@@ -198,7 +198,7 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
         </a>
         <nav class="site-nav" aria-label="メインナビゲーション">
           <a href={homeHref}>{navCopy.home}</a>
-          <a href="/blog/">Blog</a>
+          <a href={lang === 'en' ? '/blog/' : `/${lang}/blog/`}>Blog</a>
           <a href={privacyHref}>{navCopy.privacy}</a>
           <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub</a>
           <ThemeToggle class="h-9 w-9 border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800" />
