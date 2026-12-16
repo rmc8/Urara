@@ -1,6 +1,7 @@
 package com.rmc8.android.urara.ui.timeline
 
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.remote.AtUri
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.ui.util.UiText
@@ -235,8 +236,7 @@ internal fun extractStandardSiteKind(associatedRefs: kotlinx.serialization.json.
             val refUri =
                 runCatching { element.jsonObject["uri"]?.jsonPrimitive?.contentOrNull }.getOrNull()
                     ?: return@mapNotNull null
-            if (!refUri.startsWith("at://")) return@mapNotNull null
-            refUri.removePrefix("at://").split('/').getOrNull(1)
+            AtUri.parse(refUri)?.collection
         }
     if (collections.none { it.startsWith("site.standard.") }) return null
     val isPublicationOnly =
@@ -260,7 +260,7 @@ internal fun extractStandardSiteSubjectUri(
         val refUri =
             runCatching { element.jsonObject["uri"]?.jsonPrimitive?.contentOrNull }.getOrNull()
                 ?: return@firstNotNullOfOrNull null
-        if (refUri.startsWith("at://") && refUri.removePrefix("at://").split('/').getOrNull(1) == targetCollection) {
+        if (AtUri.parse(refUri)?.collection == targetCollection) {
             refUri
         } else {
             null

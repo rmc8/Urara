@@ -331,10 +331,9 @@ internal class AtProtoFeedApi(
         }
 
     suspend fun getThreadgateRecord(postUri: String): JsonObject? {
-        val parts = postUri.removePrefix("at://").split("/")
-        if (parts.size < 3) return null
-        val repo = parts[0]
-        val rkey = parts.last()
+        val atUri = AtUri.parse(postUri) ?: return null
+        val repo = atUri.authority
+        val rkey = atUri.rkey ?: return null
         return runCatching {
             t
                 .executeAuthorized<GetRecordResponse> { session ->

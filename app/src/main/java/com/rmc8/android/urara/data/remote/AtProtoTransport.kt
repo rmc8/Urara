@@ -260,7 +260,7 @@ internal class AtProtoTransport(
         collection: String,
         recordUri: String,
     ) {
-        val rkey = recordUri.substringAfterLast('/')
+        val rkey = AtUri.rkeyOf(recordUri) ?: return
         executeAuthorized<Unit> { session ->
             httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.deleteRecord") {
                 applyAuth(this@AtProtoTransport, session)

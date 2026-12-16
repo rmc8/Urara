@@ -383,7 +383,7 @@ internal class AtProtoPostApi(
                 put("allow", allowRules)
                 put("createdAt", JsonPrimitive(Instant.now().toString()))
             }
-        val rkey = postUri.substringAfterLast('/')
+        val rkey = AtUri.rkeyOf(postUri) ?: return
         t.executeAuthorized<CreateRecordResponse>(accountDid = accountDid) { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 applyAuth(t, session)
@@ -420,7 +420,7 @@ internal class AtProtoPostApi(
                 )
                 put("createdAt", JsonPrimitive(Instant.now().toString()))
             }
-        val rkey = postUri.substringAfterLast('/')
+        val rkey = AtUri.rkeyOf(postUri) ?: return
         t.executeAuthorized<CreateRecordResponse>(accountDid = accountDid) { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 applyAuth(t, session)

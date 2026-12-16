@@ -259,7 +259,7 @@ internal class AtProtoProfileApi(
         purpose: String,
         description: String? = null,
     ): CreateRecordResponse {
-        val rkey = listUri.substringAfterLast('/')
+        val rkey = AtUri.rkeyOf(listUri) ?: error("Invalid list URI: $listUri")
         val existing = t.getSelfRecordOrNull(collection = "app.bsky.graph.list", rkey = rkey)
         val recordMap = existing?.value?.toMutableMap() ?: mutableMapOf()
         recordMap[$$"$type"] = JsonPrimitive("app.bsky.graph.list")
@@ -558,7 +558,7 @@ internal class AtProtoProfileApi(
                     return@forEach
                 }
 
-                val rkey = existingUri.substringAfterLast('/')
+                val rkey = AtUri.rkeyOf(existingUri) ?: return@forEach
                 val existingRecord = t.getSelfRecordOrNull("app.bsky.actor.link", rkey)
                 if (!changed && existingRecord?.cid != null) {
                     refs += StrongRef(uri = existingUri, cid = existingRecord.cid)
