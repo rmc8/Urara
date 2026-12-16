@@ -1,4 +1,5 @@
 package com.rmc8.android.urara.ui.components
+
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -45,9 +46,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
@@ -100,6 +99,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -164,6 +164,7 @@ fun PostImageGrid(
                     .aspectRatio(16f / 9f),
             )
         }
+
         2 -> {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -180,6 +181,7 @@ fun PostImageGrid(
                 }
             }
         }
+
         3 -> {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -217,6 +219,7 @@ fun PostImageGrid(
                 }
             }
         }
+
         else -> {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 images.chunked(2).forEachIndexed { rowIndex, rowImages ->
@@ -371,11 +374,7 @@ fun ExternalLinkCard(
                         modifier = Modifier.padding(bottom = 6.dp),
                     ) {
                         Icon(
-                            imageVector = if (link.standardSiteKind == StandardSiteKind.PUBLICATION) {
-                                Icons.AutoMirrored.Outlined.MenuBook
-                            } else {
-                                Icons.AutoMirrored.Outlined.Article
-                            },
+                            painter = painterResource(R.drawable.ic_standard_site),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(15.dp),
@@ -552,4 +551,3 @@ fun QuotedPostCard(
         }
     }
 }
-

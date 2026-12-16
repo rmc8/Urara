@@ -99,11 +99,18 @@ data class UploadBlobResponse(
     val blob: JsonObject,
 )
 
+data class LinkAssociatedRef(
+    val uri: String,
+    val cid: String,
+)
+
 data class LinkPreview(
     val uri: String,
     val title: String,
     val description: String,
     val thumbUrl: String? = null,
+    val standardSiteUris: List<String> = emptyList(),
+    val associatedRefs: List<LinkAssociatedRef> = emptyList(),
 )
 
 @Serializable

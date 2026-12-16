@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.data.remote
 
+import com.rmc8.android.urara.BuildConfig
 import com.rmc8.android.urara.data.remote.model.CreateRecordRequest
 import com.rmc8.android.urara.data.remote.model.CreateBookmarkRequest
 import com.rmc8.android.urara.data.remote.model.CreateRecordResponse
@@ -8,6 +9,7 @@ import com.rmc8.android.urara.data.remote.model.DeleteBookmarkRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.GetBookmarksResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
+import com.rmc8.android.urara.data.remote.model.LinkAssociatedRef
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostView
@@ -19,12 +21,14 @@ import com.rmc8.android.urara.data.remote.model.UploadBlobResponse
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -36,9 +40,12 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
+
+private val URARA_USER_AGENT = "Urara/${BuildConfig.VERSION_NAME} (Android; +https://urara.rmc-8.com)"
 
 internal class AtProtoPostApi(private val t: AtProtoTransport) {
     suspend fun getBookmarks(
@@ -216,11 +223,42 @@ internal class AtProtoPostApi(private val t: AtProtoTransport) {
 
     suspend fun fetchLinkPreview(url: String): LinkPreview? {
         return runCatching {
-            val response = t.httpClient.get(url)
+            val response = t.httpClient.get(url) {
+                header(HttpHeaders.UserAgent, URARA_USER_AGENT)
+            }
             if (!response.status.isSuccess()) return@runCatching null
             val html = response.bodyAsText().take(200_000)
-            LinkMetadataParser.parse(url, html)
+            val parsed = LinkMetadataParser.parse(url, html)
+            val refs = if (parsed.standardSiteUris.isEmpty()) {
+                emptyList()
+            } else {
+                resolveStandardSiteRefs(url)
+            }
+            parsed.copy(associatedRefs = refs)
         }.getOrNull()
+    }
+
+    // Standard.site enhanced embeds need strongRefs (uri + cid) in the embed's
+    // associatedRefs. The HTML only carries the AT-URI, so ask cardyb (the same
+    // resolver the Bluesky app uses for link cards) for the CIDs.
+    private suspend fun resolveStandardSiteRefs(url: String): List<LinkAssociatedRef> {
+        return runCatching {
+            val response = t.httpClient.get("https://cardyb.bsky.app/v1/extract") {
+                header(HttpHeaders.UserAgent, URARA_USER_AGENT)
+                parameter("url", url)
+            }
+            if (!response.status.isSuccess()) return@runCatching emptyList()
+            val root = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+            val refs = root["view"]?.jsonObject?.get("external")?.jsonObject?.get("associatedRefs")?.jsonArray
+                ?: root["associated_refs"]?.jsonArray
+                ?: return@runCatching emptyList()
+            refs.mapNotNull { element ->
+                val obj = runCatching { element.jsonObject }.getOrNull() ?: return@mapNotNull null
+                val uri = obj["uri"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val cid = obj["cid"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                if (uri.startsWith("at://")) LinkAssociatedRef(uri, cid) else null
+            }
+        }.getOrDefault(emptyList())
     }
 
     suspend fun downloadBytes(url: String, maxBytes: Int = 950_000): Pair<ByteArray, String>? {

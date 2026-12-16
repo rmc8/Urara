@@ -119,6 +119,7 @@ import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostExtraActions
+import com.rmc8.android.urara.ui.components.StandardSiteReactionState
 import com.rmc8.android.urara.ui.components.ReportReasonDialog
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.feeds.FeedsScreen
@@ -145,6 +146,8 @@ import com.rmc8.android.urara.ui.thread.PostQuotesScreen
 import com.rmc8.android.urara.ui.thread.PostReactionsScreen
 import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.CollectionFeedMode
+import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
+import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.timeline.CollectionFeedScreen
 import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -162,6 +165,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -250,6 +254,8 @@ class AppViewModel @Inject constructor(
     val hiddenPostUris: StateFlow<Set<String>> = _hiddenPostUris.asStateFlow()
     private val _mutedThreadRoots = MutableStateFlow<Set<String>>(emptySet())
     val mutedThreadRoots: StateFlow<Set<String>> = _mutedThreadRoots.asStateFlow()
+    private val _standardSiteReactions = MutableStateFlow<Map<String, StandardSiteReactionState>>(emptyMap())
+    val standardSiteReactions: StateFlow<Map<String, StandardSiteReactionState>> = _standardSiteReactions.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -434,6 +440,38 @@ class AppViewModel @Inject constructor(
                 }
             }
             onResult(!wasBookmarked, result.isSuccess)
+        }
+    }
+
+    fun toggleStandardSiteReaction(link: ExternalLinkUiModel) {
+        val subjectUri = link.standardSiteSubjectUri ?: return
+        val kind = link.standardSiteKind ?: return
+        if (_standardSiteReactions.value[subjectUri]?.reactionUri == "pending") return
+        val isPublication = kind == StandardSiteKind.PUBLICATION
+        val existing = _standardSiteReactions.value[subjectUri]
+        val currentUri = if (existing != null) existing.reactionUri else link.standardSiteLikeUri
+        val baseCount = existing?.likeCount ?: link.standardSiteLikeCount
+        val optimisticUri = if (currentUri != null) null else "pending"
+        val optimisticCount = if (currentUri != null) {
+            (baseCount - 1).coerceAtLeast(0)
+        } else {
+            baseCount + 1
+        }
+        _standardSiteReactions.update {
+            it + (subjectUri to StandardSiteReactionState(optimisticUri, optimisticCount))
+        }
+        viewModelScope.launch {
+            runCatching {
+                atProtoClient.toggleStandardSiteReaction(subjectUri, isPublication, currentUri)
+            }.onSuccess { newUri ->
+                _standardSiteReactions.update {
+                    it + (subjectUri to StandardSiteReactionState(newUri, optimisticCount))
+                }
+            }.onFailure {
+                _standardSiteReactions.update {
+                    it + (subjectUri to StandardSiteReactionState(currentUri, baseCount))
+                }
+            }
         }
     }
 

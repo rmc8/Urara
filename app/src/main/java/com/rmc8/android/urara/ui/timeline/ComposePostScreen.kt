@@ -274,6 +274,7 @@ fun ComposePostScreen(
                     description = preview.description,
                     thumbUrl = preview.thumbUrl,
                     isLoading = false,
+                    associatedRefs = preview.associatedRefs,
                 )
             } else {
                 LinkCardDraft(uri = detectedUrl, isLoading = false)
@@ -814,6 +815,7 @@ fun ComposePostScreen(
                                     description = preview.description,
                                     thumbUrl = preview.thumbUrl,
                                     isLoading = false,
+                                    associatedRefs = preview.associatedRefs,
                                 )
                             } else {
                                 currentLink.copy(isLoading = false)

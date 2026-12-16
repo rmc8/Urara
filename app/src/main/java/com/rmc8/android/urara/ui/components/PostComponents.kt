@@ -139,6 +139,11 @@ import java.time.format.FormatStyle
 val LocalHideReactionCounts = compositionLocalOf { false }
 val LocalImageLayoutMode = compositionLocalOf { ImageLayoutMode.GRID }
 
+data class StandardSiteReactionState(
+    val reactionUri: String?,
+    val likeCount: Int,
+)
+
 data class PostExtraActions(
     val bookmarkedUris: Set<String> = emptySet(),
     val onToggleBookmark: ((PostUiModel) -> Unit)? = null,
@@ -150,6 +155,8 @@ data class PostExtraActions(
     val onToggleMuteThread: ((PostUiModel) -> Unit)? = null,
     val pinnedPostUri: String? = null,
     val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
+    val standardSiteReactions: Map<String, StandardSiteReactionState> = emptyMap(),
+    val onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
 )
 
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
@@ -405,7 +412,12 @@ fun PostItem(
                                     TextButton(
                                         onClick = {
                                             context.getSystemService(android.content.ClipboardManager::class.java)
-                                                ?.setPrimaryClip(android.content.ClipData.newPlainText("tag", "#$activeTag"))
+                                                ?.setPrimaryClip(
+                                                    android.content.ClipData.newPlainText(
+                                                        "tag",
+                                                        "#$activeTag"
+                                                    )
+                                                )
                                             longPressedTag = null
                                         },
                                         modifier = Modifier.fillMaxWidth(),
@@ -449,9 +461,19 @@ fun PostItem(
 
                 if (post.externalLink != null) {
                     Spacer(modifier = Modifier.height(8.dp))
+                    val reaction = post.externalLink.standardSiteSubjectUri
+                        ?.let { extraActions.standardSiteReactions[it] }
                     ExternalLinkCard(
-                        link = post.externalLink,
+                        link = if (reaction != null) {
+                            post.externalLink.copy(
+                                standardSiteLikeUri = reaction.reactionUri,
+                                standardSiteLikeCount = reaction.likeCount,
+                            )
+                        } else {
+                            post.externalLink
+                        },
                         onClick = { onExternalLinkClick(post.externalLink.uri) },
+                        onStandardSiteReact = extraActions.onStandardSiteReact,
                     )
                 }
 
@@ -609,12 +631,18 @@ fun PostItem(
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("AT-URI:\n${post.uri}", style = MaterialTheme.typography.bodySmall)
                                         Text("CID:\n${post.cid}", style = MaterialTheme.typography.bodySmall)
-                                        Text("Author DID:\n${post.authorDid}", style = MaterialTheme.typography.bodySmall)
+                                        Text(
+                                            "Author DID:\n${post.authorDid}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                         if (!post.via.isNullOrBlank()) {
                                             Text("Via: ${post.via}", style = MaterialTheme.typography.bodySmall)
                                         }
                                         if (post.createdAtIso.isNotBlank()) {
-                                            Text("Created: ${post.createdAtIso}", style = MaterialTheme.typography.bodySmall)
+                                            Text(
+                                                "Created: ${post.createdAtIso}",
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
                                         }
                                     }
                                 }
@@ -683,7 +711,8 @@ fun PostItem(
                                     text = { Text(stringResource(R.string.post_menu_copy_text)) },
                                     onClick = {
                                         showMoreMenu = false
-                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        val clipboard =
+                                            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         clipboard?.setPrimaryClip(ClipData.newPlainText("post", post.text))
                                     },
                                 )
@@ -817,7 +846,7 @@ fun PostItem(
                             }
                             if (isOwnPost && extraActions.onTogglePinPost != null) {
                                 val isPinnedPost = post.isPinned ||
-                                    (extraActions.pinnedPostUri != null && extraActions.pinnedPostUri == post.uri)
+                                        (extraActions.pinnedPostUri != null && extraActions.pinnedPostUri == post.uri)
                                 DropdownMenuItem(
                                     text = {
                                         Text(

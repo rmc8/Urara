@@ -6,7 +6,10 @@ import java.net.URI
 object LinkMetadataParser {
     private val metaTagRegex = Regex("""<meta\b[^>]*>""", RegexOption.IGNORE_CASE)
     private val attrRegex = Regex("""([a-zA-Z_:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
-    private val titleTagRegex = Regex("""<title[^>]*>(.*?)</title>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val titleTagRegex =
+        Regex("""<title[^>]*>(.*?)</title>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val linkTagRegex = Regex("""<link\b[^>]*>""", RegexOption.IGNORE_CASE)
+    private val standardSiteRelRegex = Regex("""^site\.standard\.(document|publication)$""", RegexOption.IGNORE_CASE)
 
     fun parse(url: String, html: String): LinkPreview {
         val metas = mutableMapOf<String, String>()
@@ -40,11 +43,27 @@ object LinkMetadataParser {
         val rawImage = metas["og:image"] ?: metas["twitter:image"]
         val resolvedThumb = rawImage?.let { resolveUrl(url, it) }
 
+        val standardSiteUris = mutableListOf<String>()
+        for (tag in linkTagRegex.findAll(html)) {
+            val attrs = mutableMapOf<String, String>()
+            for (attr in attrRegex.findAll(tag.value)) {
+                val key = attr.groupValues[1].lowercase()
+                attrs[key] = attr.groupValues[2].ifEmpty { attr.groupValues[3] }
+            }
+            val rel = attrs["rel"]?.trim()?.lowercase() ?: continue
+            if (!standardSiteRelRegex.matches(rel)) continue
+            val href = attrs["href"]?.trim().orEmpty()
+            if (href.startsWith("at://") && href !in standardSiteUris) {
+                standardSiteUris += href
+            }
+        }
+
         return LinkPreview(
             uri = url,
             title = title,
             description = description,
             thumbUrl = resolvedThumb,
+            standardSiteUris = standardSiteUris,
         )
     }
 

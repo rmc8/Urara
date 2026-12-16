@@ -15,6 +15,7 @@ import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.FeedViewPost
 import com.rmc8.android.urara.data.remote.model.GeneratorView
+import com.rmc8.android.urara.data.remote.model.LinkAssociatedRef
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRef
@@ -159,6 +160,7 @@ data class LinkCardDraft(
     val description: String = "",
     val thumbUrl: String? = null,
     val isLoading: Boolean = false,
+    val associatedRefs: List<LinkAssociatedRef> = emptyList(),
 )
 
 enum class TimelineQuickFilter {
@@ -203,13 +205,13 @@ data class TimelineUiState(
             } else {
                 base.filter { post ->
                     (!activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
-                        post.images.isNotEmpty() || post.hasVideo) &&
-                        (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
-                            post.repostedBy == null) &&
-                        (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
-                            post.replyRootRef == null) &&
-                        (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
-                            JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
+                            post.images.isNotEmpty() || post.hasVideo) &&
+                            (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
+                                    post.repostedBy == null) &&
+                            (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
+                                    post.replyRootRef == null) &&
+                            (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
+                                    JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
                 }
             }
         }
@@ -539,6 +541,7 @@ class TimelineViewModel @Inject constructor(
                         title = linkCard.title.trim().ifEmpty { normalizedLinkUri },
                         description = linkCard.description.trim(),
                         thumbUrl = linkCard.thumbUrl,
+                        associatedRefs = linkCard.associatedRefs,
                         accountDid = accountDid,
                     )
 
@@ -669,6 +672,7 @@ class TimelineViewModel @Inject constructor(
         title: String,
         description: String,
         thumbUrl: String?,
+        associatedRefs: List<LinkAssociatedRef> = emptyList(),
         accountDid: String? = null,
     ): JsonObject {
         val thumbBlob = thumbUrl?.let { url ->
@@ -686,6 +690,22 @@ class TimelineViewModel @Inject constructor(
                     put("description", JsonPrimitive(description))
                     if (thumbBlob != null) {
                         put("thumb", thumbBlob)
+                    }
+                    if (associatedRefs.isNotEmpty()) {
+                        put(
+                            "associatedRefs",
+                            buildJsonArray {
+                                associatedRefs.forEach { ref ->
+                                    add(
+                                        buildJsonObject {
+                                            put($$"$type", JsonPrimitive("com.atproto.repo.strongRef"))
+                                            put("uri", JsonPrimitive(ref.uri))
+                                            put("cid", JsonPrimitive(ref.cid))
+                                        },
+                                    )
+                                }
+                            },
+                        )
                     }
                 },
             )
@@ -801,4 +821,3 @@ class TimelineViewModel @Inject constructor(
         }
     }
 }
-
