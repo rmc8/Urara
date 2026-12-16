@@ -400,6 +400,7 @@
     <string name="composer_draft_saved">Borrador guardado</string>
     <string name="composer_drafts_count">Borradores (%1$d)</string>
     <string name="composer_drafts_title">Borradores</string>
+    <string name="composer_drafts_empty">Aún no hay borradores.</string>
     <string name="action_save">Guardar</string>
     <string name="list_create">Crear lista</string>
     <string name="list_create_title">Nueva lista</string>

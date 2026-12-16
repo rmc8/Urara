@@ -400,6 +400,7 @@
     <string name="composer_draft_saved">임시 저장했습니다</string>
     <string name="composer_drafts_count">임시 글 (%1$d)</string>
     <string name="composer_drafts_title">임시 글 목록</string>
+    <string name="composer_drafts_empty">아직 초안이 없습니다.</string>
     <string name="action_save">저장</string>
     <string name="list_create">목록 만들기</string>
     <string name="list_create_title">새 목록</string>

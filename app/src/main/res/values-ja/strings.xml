@@ -400,6 +400,7 @@
     <string name="composer_draft_saved">下書きを保存しました</string>
     <string name="composer_drafts_count">下書き (%1$d)</string>
     <string name="composer_drafts_title">下書き一覧</string>
+    <string name="composer_drafts_empty">下書きはありません</string>
     <string name="action_save">保存</string>
     <string name="list_create">リストを作成</string>
     <string name="list_create_title">新規リスト</string>

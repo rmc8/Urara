@@ -400,6 +400,7 @@
     <string name="composer_draft_saved">Rascunho salvo</string>
     <string name="composer_drafts_count">Rascunhos (%1$d)</string>
     <string name="composer_drafts_title">Rascunhos</string>
+    <string name="composer_drafts_empty">Ainda não há rascunhos.</string>
     <string name="action_save">Salvar</string>
     <string name="list_create">Criar lista</string>
     <string name="list_create_title">Nova lista</string>

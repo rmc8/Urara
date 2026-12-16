@@ -403,6 +403,7 @@
     <string name="composer_draft_saved">Draft saved</string>
     <string name="composer_drafts_count">Drafts (%1$d)</string>
     <string name="composer_drafts_title">Drafts</string>
+    <string name="composer_drafts_empty">No drafts yet.</string>
     <string name="action_save">Save</string>
     <string name="list_create">Create list</string>
     <string name="list_create_title">New list</string>

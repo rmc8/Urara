@@ -400,6 +400,7 @@
     <string name="composer_draft_saved">Entwurf gespeichert</string>
     <string name="composer_drafts_count">Entwürfe (%1$d)</string>
     <string name="composer_drafts_title">Entwürfe</string>
+    <string name="composer_drafts_empty">Noch keine Entwürfe.</string>
     <string name="action_save">Speichern</string>
     <string name="list_create">Liste erstellen</string>
     <string name="list_create_title">Neue Liste</string>
