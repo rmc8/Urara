@@ -28,21 +28,22 @@ class TipJarBillingManager(
     private val onThankYou: () -> Unit,
     private val onError: (String) -> Unit,
 ) : PurchasesUpdatedListener {
-
     private val _tiers = MutableStateFlow<List<TipTierUiModel>>(emptyList())
     val tiers: StateFlow<List<TipTierUiModel>> = _tiers.asStateFlow()
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    private val billingClient: BillingClient = BillingClient.newBuilder(context)
-        .setListener(this)
-        .enablePendingPurchases(
-            PendingPurchasesParams.newBuilder()
-                .enableOneTimeProducts()
-                .build(),
-        )
-        .build()
+    private val billingClient: BillingClient =
+        BillingClient
+            .newBuilder(context)
+            .setListener(this)
+            .enablePendingPurchases(
+                PendingPurchasesParams
+                    .newBuilder()
+                    .enableOneTimeProducts()
+                    .build(),
+            ).build()
 
     fun startConnection() {
         _isLoading.value = true
@@ -64,48 +65,65 @@ class TipJarBillingManager(
     }
 
     private fun queryProducts() {
-        val productList = PRODUCT_IDS.map { id ->
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(id)
-                .setProductType(BillingClient.ProductType.INAPP)
+        val productList =
+            PRODUCT_IDS.map { id ->
+                QueryProductDetailsParams.Product
+                    .newBuilder()
+                    .setProductId(id)
+                    .setProductType(BillingClient.ProductType.INAPP)
+                    .build()
+            }
+        val params =
+            QueryProductDetailsParams
+                .newBuilder()
+                .setProductList(productList)
                 .build()
-        }
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
-            .build()
         billingClient.queryProductDetailsAsync(params) { result, queryResult ->
             _isLoading.value = false
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                _tiers.value = queryResult.productDetailsList.orEmpty().mapNotNull { details ->
-                    val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: return@mapNotNull null
-                    TipTierUiModel(
-                        productId = details.productId,
-                        title = details.name,
-                        formattedPrice = price,
-                        productDetails = details,
-                    )
-                }
+                _tiers.value =
+                    queryResult.productDetailsList.orEmpty().mapNotNull { details ->
+                        val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: return@mapNotNull null
+                        TipTierUiModel(
+                            productId = details.productId,
+                            title = details.name,
+                            formattedPrice = price,
+                            productDetails = details,
+                        )
+                    }
             }
         }
     }
 
-    fun launchPurchase(activity: Activity, tier: TipTierUiModel) {
-        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-            .setProductDetails(tier.productDetails)
-            .build()
-        val flowParams = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(productParams))
-            .build()
+    fun launchPurchase(
+        activity: Activity,
+        tier: TipTierUiModel,
+    ) {
+        val productParams =
+            BillingFlowParams.ProductDetailsParams
+                .newBuilder()
+                .setProductDetails(tier.productDetails)
+                .build()
+        val flowParams =
+            BillingFlowParams
+                .newBuilder()
+                .setProductDetailsParamsList(listOf(productParams))
+                .build()
         billingClient.launchBillingFlow(activity, flowParams)
     }
 
-    override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+    override fun onPurchasesUpdated(
+        result: BillingResult,
+        purchases: MutableList<Purchase>?,
+    ) {
         if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
             purchases.forEach { purchase ->
                 if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-                    val consumeParams = ConsumeParams.newBuilder()
-                        .setPurchaseToken(purchase.purchaseToken)
-                        .build()
+                    val consumeParams =
+                        ConsumeParams
+                            .newBuilder()
+                            .setPurchaseToken(purchase.purchaseToken)
+                            .build()
                     billingClient.consumeAsync(consumeParams) { consumeResult, _ ->
                         if (consumeResult.responseCode == BillingClient.BillingResponseCode.OK) {
                             onThankYou()
@@ -123,10 +141,11 @@ class TipJarBillingManager(
     }
 
     companion object {
-        val PRODUCT_IDS = listOf(
-            "urara_tip_small",
-            "urara_tip_medium",
-            "urara_tip_large",
-        )
+        val PRODUCT_IDS =
+            listOf(
+                "urara_tip_small",
+                "urara_tip_medium",
+                "urara_tip_large",
+            )
     }
 }

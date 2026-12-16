@@ -7,9 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -142,14 +142,16 @@ fun ComposePostScreen(
     var showDraftsDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     val primaryColor = MaterialTheme.colorScheme.primary
-    val richTextVisualTransformation = remember(primaryColor) {
-        composeRichTextVisualTransformation(primaryColor)
-    }
+    val richTextVisualTransformation =
+        remember(primaryColor) {
+            composeRichTextVisualTransformation(primaryColor)
+        }
     var loadedDraftId by remember { mutableStateOf<String?>(null) }
     var selectedAccountDid by remember(uiState.currentUserDid) { mutableStateOf(uiState.currentUserDid) }
-    val selectedAccount = remember(uiState.savedAccounts, selectedAccountDid) {
-        uiState.savedAccounts.firstOrNull { it.did == selectedAccountDid }
-    }
+    val selectedAccount =
+        remember(uiState.savedAccounts, selectedAccountDid) {
+            uiState.savedAccounts.firstOrNull { it.did == selectedAccountDid }
+        }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var selectedLang by remember(defaultPostLanguage) {
         mutableStateOf(
@@ -164,9 +166,10 @@ fun ComposePostScreen(
     var activeExtraImageIndex by remember { mutableStateOf<Int?>(null) }
     val remaining = 300 - textValue.text.length
     val accentColor = MaterialTheme.colorScheme.primary
-    val activeMention = remember(textValue.text, textValue.selection) {
-        extractActiveMentionToken(textValue.text, textValue.selection.end)
-    }
+    val activeMention =
+        remember(textValue.text, textValue.selection) {
+            extractActiveMentionToken(textValue.text, textValue.selection.end)
+        }
 
     LaunchedEffect(pendingSharePayload) {
         val payload = pendingSharePayload ?: return@LaunchedEffect
@@ -198,52 +201,57 @@ fun ComposePostScreen(
         onDispose { viewModel.clearMentionSuggestions() }
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
-    ) { uris ->
-        if (uris.isNotEmpty()) {
-            attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
-            attachedVideoUri = null
-            linkCard = null
-        }
-    }
-
-    val videoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            attachedVideoUri = uri
-            attachedImages = emptyList()
-            linkCard = null
-        }
-    }
-
-    val extraImagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
-    ) { uris ->
-        val idx = activeExtraImageIndex
-        activeExtraImageIndex = null
-        if (idx != null && uris.isNotEmpty() && idx in threadExtras.indices) {
-            threadExtras = threadExtras.mapIndexed { i, item ->
-                if (i == idx) {
-                    item.copy(images = (item.images + uris.map { AttachedImageDraft(it) }).take(4))
-                } else {
-                    item
-                }
+    val imagePickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
+        ) { uris ->
+            if (uris.isNotEmpty()) {
+                attachedImages = (attachedImages + uris.map { AttachedImageDraft(it) }).take(4)
+                attachedVideoUri = null
+                linkCard = null
             }
         }
-    }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-    ) { success ->
-        val capturedUri = pendingCameraUri
-        pendingCameraUri = null
-        if (success && capturedUri != null) {
-            attachedImages = (attachedImages + AttachedImageDraft(capturedUri)).take(4)
-            linkCard = null
+    val videoPickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri != null) {
+                attachedVideoUri = uri
+                attachedImages = emptyList()
+                linkCard = null
+            }
         }
-    }
+
+    val extraImagePickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4),
+        ) { uris ->
+            val idx = activeExtraImageIndex
+            activeExtraImageIndex = null
+            if (idx != null && uris.isNotEmpty() && idx in threadExtras.indices) {
+                threadExtras =
+                    threadExtras.mapIndexed { i, item ->
+                        if (i == idx) {
+                            item.copy(images = (item.images + uris.map { AttachedImageDraft(it) }).take(4))
+                        } else {
+                            item
+                        }
+                    }
+            }
+        }
+
+    val cameraLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.TakePicture(),
+        ) { success ->
+            val capturedUri = pendingCameraUri
+            pendingCameraUri = null
+            if (success && capturedUri != null) {
+                attachedImages = (attachedImages + AttachedImageDraft(capturedUri)).take(4)
+                linkCard = null
+            }
+        }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -266,29 +274,31 @@ fun ComposePostScreen(
         ) {
             linkCard = LinkCardDraft(uri = detectedUrl, isLoading = true)
             val preview = viewModel.fetchLinkPreview(detectedUrl)
-            linkCard = if (preview != null) {
-                LinkCardDraft(
-                    uri = preview.uri,
-                    title = preview.title,
-                    description = preview.description,
-                    thumbUrl = preview.thumbUrl,
-                    isLoading = false,
-                    associatedRefs = preview.associatedRefs,
-                )
-            } else {
-                LinkCardDraft(uri = detectedUrl, isLoading = false)
-            }
+            linkCard =
+                if (preview != null) {
+                    LinkCardDraft(
+                        uri = preview.uri,
+                        title = preview.title,
+                        description = preview.description,
+                        thumbUrl = preview.thumbUrl,
+                        isLoading = false,
+                        associatedRefs = preview.associatedRefs,
+                    )
+                } else {
+                    LinkCardDraft(uri = detectedUrl, isLoading = false)
+                }
         }
     }
 
     val extrasValid = threadExtras.all { it.text.text.isNotBlank() || it.images.isNotEmpty() }
-    val canSubmit = !uiState.isPosting && extrasValid && (
+    val canSubmit =
+        !uiState.isPosting && extrasValid && (
             textValue.text.isNotBlank() ||
-                    attachedImages.isNotEmpty() ||
-                    attachedVideoUri != null ||
-                    linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
-                    uiState.quotingPost != null
-            )
+                attachedImages.isNotEmpty() ||
+                attachedVideoUri != null ||
+                linkCard?.uri?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true ||
+                uiState.quotingPost != null
+        )
 
     Scaffold(
         topBar = {
@@ -368,9 +378,10 @@ fun ComposePostScreen(
                                     langs = listOf(selectedLang),
                                     replyRestriction = replyRestriction,
                                     disableQuotes = disableQuotes,
-                                    extraPosts = threadExtras.map {
-                                        ThreadPostSubmitItem(text = it.text.text, images = it.images)
-                                    },
+                                    extraPosts =
+                                        threadExtras.map {
+                                            ThreadPostSubmitItem(text = it.text.text, images = it.images)
+                                        },
                                     accountDid = selectedAccountDid,
                                     context = context,
                                     onSuccess = {
@@ -405,19 +416,21 @@ fun ComposePostScreen(
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding(),
                 ) {
                     HorizontalDivider(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -453,9 +466,10 @@ fun ComposePostScreen(
                         )
                     }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -527,24 +541,27 @@ fun ComposePostScreen(
                         Text(
                             text = "$remaining",
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (remaining <= 20) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color =
+                                if (remaining <= 20) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                         )
                         CircularProgressIndicator(
                             progress = { (textValue.text.length / 300f).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .size(22.dp),
+                            modifier =
+                                Modifier
+                                    .padding(end = 8.dp)
+                                    .size(22.dp),
                             strokeWidth = 2.5.dp,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            color = if (remaining <= 20) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                            color =
+                                if (remaining <= 20) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                         )
                     }
                 }
@@ -552,34 +569,36 @@ fun ComposePostScreen(
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             val handle = selectedAccount?.handle ?: uiState.currentUserHandle
             if (!handle.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = !uiState.isPosting) {
-                            showAccountPickerDialog = true
-                        }
-                        .padding(vertical = 4.dp)
-                        .padding(bottom = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(enabled = !uiState.isPosting) {
+                                showAccountPickerDialog = true
+                            }.padding(vertical = 4.dp)
+                            .padding(bottom = 4.dp),
                 ) {
                     UserAvatar(
                         avatarUrl = selectedAccount?.avatarUrl ?: uiState.currentUserAvatarUrl,
                         size = 36.dp,
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        val displayName = selectedAccount?.displayName?.takeIf { it.isNotBlank() }
-                            ?: uiState.currentUserDisplayName
-                            ?: handle
+                        val displayName =
+                            selectedAccount?.displayName?.takeIf { it.isNotBlank() }
+                                ?: uiState.currentUserDisplayName
+                                ?: handle
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.titleSmall,
@@ -606,36 +625,37 @@ fun ComposePostScreen(
             // Value-based text fields and VisualTransformation are deprecated; migrate this field to
             // the state-based OutlinedTextField with OutputTransformation.
             @Suppress("DEPRECATION")
-            val linkHighlightTransformation = remember(customLinks, accentColor, primaryColor) {
-                VisualTransformation { annotated ->
-                    val raw = annotated.text
-                    TransformedText(
-                        buildAnnotatedString {
-                            append(raw)
-                            COMPOSER_HIGHLIGHT_REGEX.findAll(raw).forEach { match ->
-                                addStyle(
-                                    SpanStyle(color = primaryColor),
-                                    match.range.first,
-                                    match.range.last + 1,
-                                )
-                            }
-                            customLinks.forEach { span ->
-                                if (span.startChar in 0 until span.endChar && span.endChar <= raw.length) {
+            val linkHighlightTransformation =
+                remember(customLinks, accentColor, primaryColor) {
+                    VisualTransformation { annotated ->
+                        val raw = annotated.text
+                        TransformedText(
+                            buildAnnotatedString {
+                                append(raw)
+                                COMPOSER_HIGHLIGHT_REGEX.findAll(raw).forEach { match ->
                                     addStyle(
-                                        SpanStyle(
-                                            color = accentColor,
-                                            textDecoration = TextDecoration.Underline,
-                                        ),
-                                        span.startChar,
-                                        span.endChar,
+                                        SpanStyle(color = primaryColor),
+                                        match.range.first,
+                                        match.range.last + 1,
                                     )
                                 }
-                            }
-                        },
-                        OffsetMapping.Identity,
-                    )
+                                customLinks.forEach { span ->
+                                    if (span.startChar in 0 until span.endChar && span.endChar <= raw.length) {
+                                        addStyle(
+                                            SpanStyle(
+                                                color = accentColor,
+                                                textDecoration = TextDecoration.Underline,
+                                            ),
+                                            span.startChar,
+                                            span.endChar,
+                                        )
+                                    }
+                                }
+                            },
+                            OffsetMapping.Identity,
+                        )
+                    }
                 }
-            }
 
             OutlinedTextField(
                 value = textValue,
@@ -650,13 +670,15 @@ fun ComposePostScreen(
                 minLines = 6,
                 enabled = !uiState.isPosting,
                 visualTransformation = linkHighlightTransformation,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
+                colors =
+                    OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedBorderColor = Color.Transparent,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
             )
             if (textValue.text.length > 300) {
                 OutlinedButton(
@@ -664,9 +686,10 @@ fun ComposePostScreen(
                         val chunks = splitTextForThread(textValue.text, maxLen = 300)
                         if (chunks.isNotEmpty()) {
                             textValue = TextFieldValue(chunks.first())
-                            val extraChunks = chunks.drop(1).map { chunk ->
-                                ThreadExtraDraft(text = TextFieldValue(chunk))
-                            }
+                            val extraChunks =
+                                chunks.drop(1).map { chunk ->
+                                    ThreadExtraDraft(text = TextFieldValue(chunk))
+                                }
                             threadExtras = extraChunks + threadExtras
                         }
                     },
@@ -694,28 +717,30 @@ fun ComposePostScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        val (atIndex, _) = activeMention
-                                        val cursor = textValue.selection.end.coerceIn(atIndex, textValue.text.length)
-                                        val insertion = "@${actor.handle} "
-                                        val updatedText = textValue.text.replaceRange(atIndex, cursor, insertion)
-                                        if (updatedText.length <= 300) {
-                                            customLinks = RichTextFacetBuilder.adjustCustomLinks(
-                                                customLinks,
-                                                textValue.text,
-                                                updatedText,
-                                            )
-                                            val newCursor = atIndex + insertion.length
-                                            textValue = TextFieldValue(
-                                                text = updatedText,
-                                                selection = TextRange(newCursor),
-                                            )
-                                            viewModel.clearMentionSuggestions()
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            val (atIndex, _) = activeMention
+                                            val cursor = textValue.selection.end.coerceIn(atIndex, textValue.text.length)
+                                            val insertion = "@${actor.handle} "
+                                            val updatedText = textValue.text.replaceRange(atIndex, cursor, insertion)
+                                            if (updatedText.length <= 300) {
+                                                customLinks =
+                                                    RichTextFacetBuilder.adjustCustomLinks(
+                                                        customLinks,
+                                                        textValue.text,
+                                                        updatedText,
+                                                    )
+                                                val newCursor = atIndex + insertion.length
+                                                textValue =
+                                                    TextFieldValue(
+                                                        text = updatedText,
+                                                        selection = TextRange(newCursor),
+                                                    )
+                                                viewModel.clearMentionSuggestions()
+                                            }
+                                        }.padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 UserAvatar(avatarUrl = actor.avatar, size = 32.dp)
                                 Column(modifier = Modifier.weight(1f)) {
@@ -815,18 +840,19 @@ fun ComposePostScreen(
                         coroutineScope.launch {
                             linkCard = currentLink.copy(isLoading = true)
                             val preview = viewModel.fetchLinkPreview(url)
-                            linkCard = if (preview != null) {
-                                LinkCardDraft(
-                                    uri = preview.uri,
-                                    title = preview.title,
-                                    description = preview.description,
-                                    thumbUrl = preview.thumbUrl,
-                                    isLoading = false,
-                                    associatedRefs = preview.associatedRefs,
-                                )
-                            } else {
-                                currentLink.copy(isLoading = false)
-                            }
+                            linkCard =
+                                if (preview != null) {
+                                    LinkCardDraft(
+                                        uri = preview.uri,
+                                        title = preview.title,
+                                        description = preview.description,
+                                        thumbUrl = preview.thumbUrl,
+                                        isLoading = false,
+                                        associatedRefs = preview.associatedRefs,
+                                    )
+                                } else {
+                                    currentLink.copy(isLoading = false)
+                                }
                         }
                     },
                     onDismiss = {
@@ -844,9 +870,10 @@ fun ComposePostScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Row(
@@ -911,9 +938,10 @@ fun ComposePostScreen(
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -938,9 +966,10 @@ fun ComposePostScreen(
                         }
                     }
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp, top = 4.dp, bottom = 8.dp),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp, top = 4.dp, bottom = 8.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -960,7 +989,14 @@ fun ComposePostScreen(
                                 Text(
                                     text = extraRemaining.toString(),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (extraRemaining <= 20) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color =
+                                        if (extraRemaining <=
+                                            20
+                                        ) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                 )
                                 IconButton(
                                     onClick = {
@@ -998,18 +1034,20 @@ fun ComposePostScreen(
                             visualTransformation = richTextVisualTransformation,
                             onValueChange = { updated ->
                                 if (updated.text.length <= 300) {
-                                    threadExtras = threadExtras.mapIndexed { i, item ->
-                                        if (i == idx) item.copy(text = updated) else item
-                                    }
+                                    threadExtras =
+                                        threadExtras.mapIndexed { i, item ->
+                                            if (i == idx) item.copy(text = updated) else item
+                                        }
                                 }
                             },
                             placeholder = { Text(stringResource(R.string.composer_thread_placeholder)) },
                             minLines = 2,
                             enabled = !uiState.isPosting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = Color.Transparent,
-                            ),
+                            colors =
+                                OutlinedTextFieldDefaults.colors(
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedBorderColor = Color.Transparent,
+                                ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (extra.images.isNotEmpty()) {
@@ -1027,24 +1065,27 @@ fun ComposePostScreen(
                                             model = draft.uri,
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(RoundedCornerShape(8.dp)),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .clip(RoundedCornerShape(8.dp)),
                                         )
                                         IconButton(
                                             onClick = {
-                                                threadExtras = threadExtras.mapIndexed { i, item ->
-                                                    if (i == idx) {
-                                                        item.copy(images = item.images.filterIndexed { j, _ -> j != imgIdx })
-                                                    } else {
-                                                        item
+                                                threadExtras =
+                                                    threadExtras.mapIndexed { i, item ->
+                                                        if (i == idx) {
+                                                            item.copy(images = item.images.filterIndexed { j, _ -> j != imgIdx })
+                                                        } else {
+                                                            item
+                                                        }
                                                     }
-                                                }
                                             },
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .size(22.dp)
-                                                .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                                            modifier =
+                                                Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .size(22.dp)
+                                                    .background(Color.Black.copy(alpha = 0.6f), CircleShape),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Close,
@@ -1115,9 +1156,10 @@ fun ComposePostScreen(
         attachedImages = attachedImages,
         onDismissAltDialog = { altEditIndex = null },
         onSaveAlt = { index, newAlt ->
-            attachedImages = attachedImages.mapIndexed { i, item ->
-                if (i == index) item.copy(alt = newAlt) else item
-            }
+            attachedImages =
+                attachedImages.mapIndexed { i, item ->
+                    if (i == index) item.copy(alt = newAlt) else item
+                }
         },
         showDraftsDialog = showDraftsDialog,
         drafts = drafts,
@@ -1125,12 +1167,13 @@ fun ComposePostScreen(
         onLoadDraft = { draft ->
             textValue = TextFieldValue(draft.text)
             selectedLang = draft.lang
-            attachedImages = draft.imageUris.mapIndexed { idx, uriStr ->
-                AttachedImageDraft(
-                    uri = Uri.parse(uriStr),
-                    alt = draft.imageAlts.getOrElse(idx) { "" },
-                )
-            }
+            attachedImages =
+                draft.imageUris.mapIndexed { idx, uriStr ->
+                    AttachedImageDraft(
+                        uri = Uri.parse(uriStr),
+                        alt = draft.imageAlts.getOrElse(idx) { "" },
+                    )
+                }
             loadedDraftId = draft.id
         },
         onDeleteDraft = onDeleteDraft,
@@ -1183,17 +1226,21 @@ fun ComposePostScreen(
     }
 }
 
-private fun splitTextForThread(text: String, maxLen: Int = 300): List<String> {
+private fun splitTextForThread(
+    text: String,
+    maxLen: Int = 300,
+): List<String> {
     val result = mutableListOf<String>()
     var remaining = text.trim()
     while (remaining.length > maxLen) {
         val window = remaining.substring(0, maxLen)
-        val splitAt = listOf(
-            window.lastIndexOf('\n'),
-            window.lastIndexOf('。'),
-            window.lastIndexOf(". "),
-            window.lastIndexOf(' '),
-        ).maxOrNull()?.takeIf { it > maxLen / 2 }?.plus(1) ?: maxLen
+        val splitAt =
+            listOf(
+                window.lastIndexOf('\n'),
+                window.lastIndexOf('。'),
+                window.lastIndexOf(". "),
+                window.lastIndexOf(' '),
+            ).maxOrNull()?.takeIf { it > maxLen / 2 }?.plus(1) ?: maxLen
         result += remaining.substring(0, splitAt).trimEnd()
         remaining = remaining.substring(splitAt).trimStart()
     }
@@ -1205,23 +1252,23 @@ private fun splitTextForThread(text: String, maxLen: Int = 300): List<String> {
 
 private val COMPOSER_HIGHLIGHT_REGEX = Regex("""(https?://\S+|@[A-Za-z0-9._-]+|#[^\s#]+)""")
 
-private fun composeRichTextVisualTransformation(
-    highlightColor: androidx.compose.ui.graphics.Color,
-): androidx.compose.ui.text.input.VisualTransformation {
-    return androidx.compose.ui.text.input.VisualTransformation { text ->
-        val annotated = androidx.compose.ui.text.buildAnnotatedString {
-            append(text.text)
-            COMPOSER_HIGHLIGHT_REGEX.findAll(text.text).forEach { match ->
-                addStyle(
-                    style = androidx.compose.ui.text.SpanStyle(color = highlightColor),
-                    start = match.range.first,
-                    end = match.range.last + 1,
-                )
+private fun composeRichTextVisualTransformation(highlightColor: androidx.compose.ui.graphics.Color): androidx.compose.ui.text.input.VisualTransformation =
+    androidx.compose.ui.text.input.VisualTransformation { text ->
+        val annotated =
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(text.text)
+                COMPOSER_HIGHLIGHT_REGEX.findAll(text.text).forEach { match ->
+                    addStyle(
+                        style =
+                            androidx.compose.ui.text
+                                .SpanStyle(color = highlightColor),
+                        start = match.range.first,
+                        end = match.range.last + 1,
+                    )
+                }
             }
-        }
         androidx.compose.ui.text.input.TransformedText(
             annotated,
             androidx.compose.ui.text.input.OffsetMapping.Identity,
         )
     }
-}

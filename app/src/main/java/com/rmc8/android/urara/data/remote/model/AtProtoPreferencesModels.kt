@@ -36,12 +36,13 @@ data class GetBlocksResponse(
 
 data class ContentModerationPrefs(
     val adultContentEnabled: Boolean = false,
-    val labelVisibilities: Map<String, String> = mapOf(
-        "porn" to "hide",
-        "sexual" to "warn",
-        "graphic-media" to "warn",
-        "nudity" to "warn",
-    ),
+    val labelVisibilities: Map<String, String> =
+        mapOf(
+            "porn" to "hide",
+            "sexual" to "warn",
+            "graphic-media" to "warn",
+            "nudity" to "warn",
+        ),
 )
 
 data class FeedViewPrefs(

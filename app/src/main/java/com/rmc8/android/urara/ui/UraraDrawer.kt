@@ -1,6 +1,5 @@
 package com.rmc8.android.urara.ui
 
-import com.rmc8.android.urara.ui.util.CountFormatter
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -62,14 +61,14 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -102,11 +101,11 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.AccentColorOption
-import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.PostDraft
+import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -132,8 +131,8 @@ import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
-import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
+import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
@@ -154,6 +153,7 @@ import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
+import com.rmc8.android.urara.ui.util.CountFormatter
 
 @Composable
 internal fun UraraDrawerSheet(
@@ -163,186 +163,193 @@ internal fun UraraDrawerSheet(
     onSwitchAccountClick: () -> Unit,
     onSignOutClick: () -> Unit,
 ) {
-                    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onNavigate(MyProfileRoute)
-                                }
-                                .padding(horizontal = 20.dp, vertical = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            UserAvatar(
-                                avatarUrl = currentProfile?.avatar,
-                                size = 56.dp,
-                            )
-                            val resolvedHandle = currentProfile?.handle?.takeIf { it.isNotBlank() }
-                                ?: currentUserHandle.orEmpty()
-                            Text(
-                                text = currentProfile?.displayName?.takeIf { it.isNotBlank() }
-                                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (resolvedHandle.isNotBlank()) {
-                                Text(
-                                    text = "@$resolvedHandle",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            val profile = currentProfile
-                            if (profile != null) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(
-                                        text = "${CountFormatter.formatCompact(profile.followersCount)} ${stringResource(R.string.profile_followers_label)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = "${CountFormatter.formatCompact(profile.followsCount)} ${stringResource(R.string.profile_following_label)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_switch_account)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ManageAccounts,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onSwitchAccountClick()
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.profile_edit)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(EditProfileRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                                modifier = Modifier.padding(vertical = 8.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_feeds)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Tag,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(FeedsRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_bookmarks)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.BookmarkBorder,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(BookmarksRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_theme)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Palette,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(ThemeSettingsRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_language)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Language,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(LanguageSettingsRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                            NavigationDrawerItem(
-                                label = { Text(stringResource(R.string.drawer_advanced_settings)) },
-                                selected = false,
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Tune,
-                                        contentDescription = null,
-                                    )
-                                },
-                                onClick = {
-                                    onNavigate(AdvancedSettingsRoute)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                        }
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(R.string.cd_sign_out)) },
-                            selected = false,
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                onSignOutClick()
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                    }
+    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onNavigate(MyProfileRoute)
+                    }.padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            UserAvatar(
+                avatarUrl = currentProfile?.avatar,
+                size = 56.dp,
+            )
+            val resolvedHandle =
+                currentProfile?.handle?.takeIf { it.isNotBlank() }
+                    ?: currentUserHandle.orEmpty()
+            Text(
+                text =
+                    currentProfile?.displayName?.takeIf { it.isNotBlank() }
+                        ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (resolvedHandle.isNotBlank()) {
+                Text(
+                    text = "@$resolvedHandle",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val profile = currentProfile
+            if (profile != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "${CountFormatter.formatCompact(
+                            profile.followersCount,
+                        )} ${stringResource(R.string.profile_followers_label)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${CountFormatter.formatCompact(
+                            profile.followsCount,
+                        )} ${stringResource(R.string.profile_following_label)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_switch_account)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.ManageAccounts,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onSwitchAccountClick()
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.profile_edit)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(EditProfileRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_feeds)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Tag,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(FeedsRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_bookmarks)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.BookmarkBorder,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(BookmarksRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_theme)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Palette,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(ThemeSettingsRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_language)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Language,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(LanguageSettingsRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.drawer_advanced_settings)) },
+                selected = false,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Tune,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onNavigate(AdvancedSettingsRoute)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        NavigationDrawerItem(
+            label = { Text(stringResource(R.string.cd_sign_out)) },
+            selected = false,
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = null,
+                )
+            },
+            onClick = {
+                onSignOutClick()
+            },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
 }

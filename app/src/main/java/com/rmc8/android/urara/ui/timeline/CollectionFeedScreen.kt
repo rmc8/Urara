@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +50,7 @@ import com.rmc8.android.urara.ui.components.FullscreenVideoDialog
 import com.rmc8.android.urara.ui.components.PostItem
 import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +80,10 @@ fun CollectionFeedScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -133,9 +136,10 @@ fun CollectionFeedScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             when {
                 uiState.isInitialLoading && uiState.posts.isEmpty() -> {
@@ -146,6 +150,7 @@ fun CollectionFeedScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.posts.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -157,6 +162,7 @@ fun CollectionFeedScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -191,9 +197,10 @@ fun CollectionFeedScreen(
                         if (uiState.isLoadingMore) {
                             item(key = "collection_loading_more") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -210,9 +217,10 @@ fun CollectionFeedScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = innerPadding.calculateBottomPadding() + 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = innerPadding.calculateBottomPadding() + 16.dp),
             )
         }
     }

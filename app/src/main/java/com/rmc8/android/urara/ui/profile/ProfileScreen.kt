@@ -73,6 +73,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -81,7 +82,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -186,7 +186,10 @@ fun ProfileScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -211,10 +214,11 @@ fun ProfileScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
@@ -288,9 +292,10 @@ fun ProfileScreen(
                             if (uiState.isTabLoading) {
                                 item(key = "profile_tab_loading") {
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(32.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(32.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -366,40 +371,41 @@ fun ProfileScreen(
                                                     fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
                                                     count = list.listItemCount,
                                                     onClick = { onListClick(list.uri, list.name) },
-                                                    trailing = if (uiState.isOwnProfile) {
-                                                        {
-                                                            var menuOpen by remember { mutableStateOf(false) }
-                                                            Box {
-                                                                IconButton(onClick = { menuOpen = true }) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.MoreVert,
-                                                                        contentDescription = stringResource(R.string.cd_more_options),
-                                                                    )
-                                                                }
-                                                                DropdownMenu(
-                                                                    expanded = menuOpen,
-                                                                    onDismissRequest = { menuOpen = false },
-                                                                ) {
-                                                                    DropdownMenuItem(
-                                                                        text = { Text(stringResource(R.string.list_edit)) },
-                                                                        onClick = {
-                                                                            menuOpen = false
-                                                                            editingList = list
-                                                                        },
-                                                                    )
-                                                                    DropdownMenuItem(
-                                                                        text = { Text(stringResource(R.string.list_delete)) },
-                                                                        onClick = {
-                                                                            menuOpen = false
-                                                                            deletingList = list
-                                                                        },
-                                                                    )
+                                                    trailing =
+                                                        if (uiState.isOwnProfile) {
+                                                            {
+                                                                var menuOpen by remember { mutableStateOf(false) }
+                                                                Box {
+                                                                    IconButton(onClick = { menuOpen = true }) {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.MoreVert,
+                                                                            contentDescription = stringResource(R.string.cd_more_options),
+                                                                        )
+                                                                    }
+                                                                    DropdownMenu(
+                                                                        expanded = menuOpen,
+                                                                        onDismissRequest = { menuOpen = false },
+                                                                    ) {
+                                                                        DropdownMenuItem(
+                                                                            text = { Text(stringResource(R.string.list_edit)) },
+                                                                            onClick = {
+                                                                                menuOpen = false
+                                                                                editingList = list
+                                                                            },
+                                                                        )
+                                                                        DropdownMenuItem(
+                                                                            text = { Text(stringResource(R.string.list_delete)) },
+                                                                            onClick = {
+                                                                                menuOpen = false
+                                                                                deletingList = list
+                                                                            },
+                                                                        )
+                                                                    }
                                                                 }
                                                             }
-                                                        }
-                                                    } else {
-                                                        null
-                                                    },
+                                                        } else {
+                                                            null
+                                                        },
                                                 )
                                             }
                                         }
@@ -410,9 +416,10 @@ fun ProfileScreen(
                                             item(key = "create_starter_pack") {
                                                 OutlinedButton(
                                                     onClick = { showCreateStarterPackDialog = true },
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
                                                 ) {
                                                     Text(stringResource(R.string.profile_create_starter_pack))
                                                 }
@@ -476,9 +483,10 @@ fun ProfileScreen(
                             if (uiState.isLoadingMore) {
                                 item(key = "profile_loading_more") {
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -491,27 +499,30 @@ fun ProfileScreen(
             }
 
             val topBarBackground by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                } else {
-                    Color.Transparent
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                    } else {
+                        Color.Transparent
+                    },
                 label = "profile_top_bar_bg",
             )
             val buttonContainerColor by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    Color.Transparent
-                } else {
-                    Color.Black.copy(alpha = 0.45f)
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        Color.Transparent
+                    } else {
+                        Color.Black.copy(alpha = 0.45f)
+                    },
                 label = "profile_top_bar_btn_bg",
             )
             val buttonTint by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    Color.White
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        Color.White
+                    },
                 label = "profile_top_bar_btn_tint",
             )
 
@@ -521,10 +532,11 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -536,9 +548,10 @@ fun ProfileScreen(
                         if (showBackButton) {
                             IconButton(
                                 onClick = onBackClick,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(buttonContainerColor, CircleShape),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(buttonContainerColor, CircleShape),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -560,8 +573,9 @@ fun ProfileScreen(
                             if (headerProfile != null) {
                                 Column {
                                     Text(
-                                        text = headerProfile.displayName?.takeIf { it.isNotBlank() }
-                                            ?: headerProfile.handle,
+                                        text =
+                                            headerProfile.displayName?.takeIf { it.isNotBlank() }
+                                                ?: headerProfile.handle,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -587,9 +601,10 @@ fun ProfileScreen(
                         if (activeProfile != null) {
                             IconButton(
                                 onClick = { onSearchPostsClick(activeProfile.did, activeProfile.handle) },
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(buttonContainerColor, CircleShape),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(buttonContainerColor, CircleShape),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
@@ -601,9 +616,10 @@ fun ProfileScreen(
                             Box {
                                 IconButton(
                                     onClick = { showOverflowMenu = true },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .background(buttonContainerColor, CircleShape),
+                                    modifier =
+                                        Modifier
+                                            .size(36.dp)
+                                            .background(buttonContainerColor, CircleShape),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MoreVert,
@@ -621,10 +637,11 @@ fun ProfileScreen(
                                         onClick = {
                                             showOverflowMenu = false
                                             val shareUrl = "https://bsky.app/profile/${activeProfile.handle}"
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, shareUrl)
-                                            }
+                                            val intent =
+                                                Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                                }
                                             context.startActivity(Intent.createChooser(intent, null))
                                         },
                                     )
@@ -710,10 +727,11 @@ fun ProfileScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
             )
 
             val composeProfile = uiState.profile
@@ -727,10 +745,11 @@ fun ProfileScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(end = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -955,15 +974,16 @@ fun ProfileScreen(
             emptyMessage = stringResource(R.string.profile_no_lists),
             isLoading = uiState.isLoadingMemberships,
             isUpdating = uiState.isUpdatingMembership,
-            entries = uiState.listsWithMembership.map { item ->
-                MembershipDialogEntry(
-                    key = item.list.uri,
-                    title = item.list.name,
-                    subtitle = item.list.description,
-                    checked = item.listItem != null,
-                    onToggle = { viewModel.toggleListMembership(item) },
-                )
-            },
+            entries =
+                uiState.listsWithMembership.map { item ->
+                    MembershipDialogEntry(
+                        key = item.list.uri,
+                        title = item.list.name,
+                        subtitle = item.list.description,
+                        checked = item.listItem != null,
+                        onToggle = { viewModel.toggleListMembership(item) },
+                    )
+                },
             onDismiss = { showAddToListDialog = false },
         )
     }
@@ -974,15 +994,16 @@ fun ProfileScreen(
             emptyMessage = stringResource(R.string.profile_no_starter_packs),
             isLoading = uiState.isLoadingMemberships,
             isUpdating = uiState.isUpdatingMembership,
-            entries = uiState.starterPackTargets.map { target ->
-                MembershipDialogEntry(
-                    key = target.pack.uri,
-                    title = target.pack.record.name,
-                    subtitle = target.pack.record.description,
-                    checked = target.membershipUri != null,
-                    onToggle = { viewModel.toggleStarterPackMembership(target) },
-                )
-            },
+            entries =
+                uiState.starterPackTargets.map { target ->
+                    MembershipDialogEntry(
+                        key = target.pack.uri,
+                        title = target.pack.record.name,
+                        subtitle = target.pack.record.description,
+                        checked = target.membershipUri != null,
+                        onToggle = { viewModel.toggleStarterPackMembership(target) },
+                    )
+                },
             onDismiss = { showAddToStarterPackDialog = false },
         )
     }

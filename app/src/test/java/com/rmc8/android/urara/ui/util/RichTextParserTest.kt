@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RichTextParserTest {
-
     @Test
     fun `buildRichText maps UTF-8 byte offsets accurately with Japanese and emoji`() {
         val text = "こんにちは🌸 #urara です"
@@ -18,11 +17,12 @@ class RichTextParserTest {
         val prefixBytes = "こんにちは🌸 ".toByteArray(Charsets.UTF_8).size
         val tagBytes = tag.toByteArray(Charsets.UTF_8).size
 
-        val result = buildRichText(
-            text = text,
-            facets = listOf(Facet(index = ByteSlice(byteStart = prefixBytes, byteEnd = prefixBytes + tagBytes))),
-            accentColor = Color.Blue,
-        )
+        val result =
+            buildRichText(
+                text = text,
+                facets = listOf(Facet(index = ByteSlice(byteStart = prefixBytes, byteEnd = prefixBytes + tagBytes))),
+                accentColor = Color.Blue,
+            )
 
         assertEquals(1, result.spanStyles.size)
         val span = result.spanStyles.first()
@@ -33,11 +33,12 @@ class RichTextParserTest {
     @Test
     fun `buildRichText clamps out of range byte offsets safely`() {
         val text = "hello"
-        val result = buildRichText(
-            text = text,
-            facets = listOf(Facet(index = ByteSlice(byteStart = 0, byteEnd = 999))),
-            accentColor = Color.Red,
-        )
+        val result =
+            buildRichText(
+                text = text,
+                facets = listOf(Facet(index = ByteSlice(byteStart = 0, byteEnd = 999))),
+                accentColor = Color.Red,
+            )
 
         assertEquals(1, result.spanStyles.size)
         val span = result.spanStyles.first()
@@ -50,21 +51,24 @@ class RichTextParserTest {
         val url = "https://bsky.app"
         val prefixBytes = "サイト ".toByteArray(Charsets.UTF_8).size
         val urlBytes = url.toByteArray(Charsets.UTF_8).size
-        val linkFeature = buildJsonObject {
-            put("\$type", "app.bsky.richtext.facet#link")
-            put("uri", url)
-        }
+        val linkFeature =
+            buildJsonObject {
+                put("\$type", "app.bsky.richtext.facet#link")
+                put("uri", url)
+            }
 
-        val result = buildRichText(
-            text = text,
-            facets = listOf(
-                Facet(
-                    index = ByteSlice(byteStart = prefixBytes, byteEnd = prefixBytes + urlBytes),
-                    features = listOf(linkFeature),
-                ),
-            ),
-            accentColor = Color.Blue,
-        )
+        val result =
+            buildRichText(
+                text = text,
+                facets =
+                    listOf(
+                        Facet(
+                            index = ByteSlice(byteStart = prefixBytes, byteEnd = prefixBytes + urlBytes),
+                            features = listOf(linkFeature),
+                        ),
+                    ),
+                accentColor = Color.Blue,
+            )
 
         val annotations = result.getLinkAnnotations(0, text.length)
         assertEquals(1, annotations.size)

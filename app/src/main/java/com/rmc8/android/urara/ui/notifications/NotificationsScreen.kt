@@ -53,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +68,7 @@ import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,14 +88,16 @@ fun NotificationsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf(
-        stringResource(R.string.notif_tab_all),
-        stringResource(R.string.notif_tab_mentions),
-    )
-    val pagerState = rememberPagerState(
-        initialPage = selectedTab,
-        pageCount = { tabs.size },
-    )
+    val tabs =
+        listOf(
+            stringResource(R.string.notif_tab_all),
+            stringResource(R.string.notif_tab_mentions),
+        )
+    val pagerState =
+        rememberPagerState(
+            initialPage = selectedTab,
+            pageCount = { tabs.size },
+        )
     LaunchedEffect(selectedTab) {
         if (pagerState.currentPage != selectedTab) {
             pagerState.animateScrollToPage(selectedTab)
@@ -120,7 +122,10 @@ fun NotificationsScreen(
     val shouldLoadMore by remember {
         derivedStateOf {
             val activeState = if (selectedTab == 0) allListState else mentionsListState
-            val lastVisible = activeState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                activeState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -195,10 +200,11 @@ fun NotificationsScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             when {
                 uiState.isInitialLoading && uiState.groupedNotifications.isEmpty() -> {
@@ -209,6 +215,7 @@ fun NotificationsScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.groupedNotifications.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -220,33 +227,36 @@ fun NotificationsScreen(
                         )
                     }
                 }
+
                 else -> {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
                     ) { page ->
-                        val itemsForPage = if (page == 0) {
-                            uiState.groupedNotifications
-                        } else {
-                            uiState.mentions.map { n ->
-                                GroupedNotificationUiModel(
-                                    id = n.uri,
-                                    reason = n.reason,
-                                    actors = listOf(
-                                        NotificationActorUi(
-                                            did = n.authorDid,
-                                            displayName = n.authorDisplayName,
-                                            handle = n.authorHandle,
-                                            avatarUrl = n.authorAvatarUrl,
-                                        ),
-                                    ),
-                                    targetPostUri = n.targetPostUri,
-                                    previewText = n.previewText,
-                                    relativeTime = n.relativeTime,
-                                    isRead = n.isRead,
-                                )
+                        val itemsForPage =
+                            if (page == 0) {
+                                uiState.groupedNotifications
+                            } else {
+                                uiState.mentions.map { n ->
+                                    GroupedNotificationUiModel(
+                                        id = n.uri,
+                                        reason = n.reason,
+                                        actors =
+                                            listOf(
+                                                NotificationActorUi(
+                                                    did = n.authorDid,
+                                                    displayName = n.authorDisplayName,
+                                                    handle = n.authorHandle,
+                                                    avatarUrl = n.authorAvatarUrl,
+                                                ),
+                                            ),
+                                        targetPostUri = n.targetPostUri,
+                                        previewText = n.previewText,
+                                        relativeTime = n.relativeTime,
+                                        isRead = n.isRead,
+                                    )
+                                }
                             }
-                        }
                         if (page == 1 && uiState.isMentionsLoading && itemsForPage.isEmpty()) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -274,7 +284,11 @@ fun NotificationsScreen(
                                     items = itemsForPage,
                                     key = { "${page}_${it.id}" },
                                 ) { item ->
-                                    val primaryDid = item.actors.firstOrNull()?.did.orEmpty()
+                                    val primaryDid =
+                                        item.actors
+                                            .firstOrNull()
+                                            ?.did
+                                            .orEmpty()
                                     NotificationRow(
                                         item = item,
                                         onClick = {
@@ -296,9 +310,10 @@ fun NotificationsScreen(
                                 if (isPageLoadingMore) {
                                     item(key = "notif_loading_more_$page") {
                                         Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -323,9 +338,10 @@ fun NotificationsScreen(
                         activeNotifListState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
             )
         }
     }
@@ -337,34 +353,38 @@ private fun NotificationRow(
     onClick: () -> Unit,
     onAuthorClick: (String) -> Unit,
 ) {
-    val (icon, tint, textRes) = when (item.reason) {
-        "like" -> Triple(Icons.Default.Favorite, Color(0xFFF91880), R.string.notif_liked)
-        "repost" -> Triple(Icons.Default.Repeat, Color(0xFF00BA7C), R.string.notif_reposted)
-        "follow" -> Triple(Icons.Default.PersonAdd, MaterialTheme.colorScheme.primary, R.string.notif_followed)
-        "reply" -> Triple(Icons.Outlined.ChatBubbleOutline, MaterialTheme.colorScheme.primary, R.string.notif_replied)
-        "mention" -> Triple(Icons.Outlined.AlternateEmail, MaterialTheme.colorScheme.primary, R.string.notif_mentioned)
-        "quote" -> Triple(Icons.Default.FormatQuote, MaterialTheme.colorScheme.primary, R.string.notif_quoted)
-        else -> Triple(Icons.Default.Notifications, MaterialTheme.colorScheme.onSurfaceVariant, R.string.notif_interacted)
-    }
+    val (icon, tint, textRes) =
+        when (item.reason) {
+            "like" -> Triple(Icons.Default.Favorite, Color(0xFFF91880), R.string.notif_liked)
+            "repost" -> Triple(Icons.Default.Repeat, Color(0xFF00BA7C), R.string.notif_reposted)
+            "follow" -> Triple(Icons.Default.PersonAdd, MaterialTheme.colorScheme.primary, R.string.notif_followed)
+            "reply" -> Triple(Icons.Outlined.ChatBubbleOutline, MaterialTheme.colorScheme.primary, R.string.notif_replied)
+            "mention" -> Triple(Icons.Outlined.AlternateEmail, MaterialTheme.colorScheme.primary, R.string.notif_mentioned)
+            "quote" -> Triple(Icons.Default.FormatQuote, MaterialTheme.colorScheme.primary, R.string.notif_quoted)
+            else -> Triple(Icons.Default.Notifications, MaterialTheme.colorScheme.onSurfaceVariant, R.string.notif_interacted)
+        }
 
-    val rowBackground = if (!item.isRead) {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
+    val rowBackground =
+        if (!item.isRead) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.surface
+        }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(rowBackground)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(rowBackground)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
-            modifier = Modifier
-                .width(32.dp)
-                .padding(top = 4.dp),
+            modifier =
+                Modifier
+                    .width(32.dp)
+                    .padding(top = 4.dp),
             contentAlignment = Alignment.TopEnd,
         ) {
             Icon(
@@ -384,9 +404,10 @@ private fun NotificationRow(
             ) {
                 item.actors.take(5).forEach { actor ->
                     Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { onAuthorClick(actor.did) },
+                        modifier =
+                            Modifier
+                                .clip(CircleShape)
+                                .clickable { onAuthorClick(actor.did) },
                     ) {
                         UserAvatar(
                             avatarUrl = actor.avatarUrl,
@@ -407,12 +428,17 @@ private fun NotificationRow(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            val firstActorName = item.actors.firstOrNull()?.displayName.orEmpty()
-            val actorText = if (item.actors.size > 1) {
-                stringResource(R.string.notif_and_others, firstActorName, item.actors.size - 1)
-            } else {
-                firstActorName
-            }
+            val firstActorName =
+                item.actors
+                    .firstOrNull()
+                    ?.displayName
+                    .orEmpty()
+            val actorText =
+                if (item.actors.size > 1) {
+                    stringResource(R.string.notif_and_others, firstActorName, item.actors.size - 1)
+                } else {
+                    firstActorName
+                }
             Text(
                 text = stringResource(textRes, actorText),
                 style = MaterialTheme.typography.bodyMedium,

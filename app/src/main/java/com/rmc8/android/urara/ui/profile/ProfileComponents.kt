@@ -73,6 +73,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -81,7 +82,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -148,25 +148,28 @@ internal fun MembershipSelectionDialog(
     entries: List<MembershipDialogEntry>,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
             ) {
                 Text(
                     text = title,
@@ -190,19 +193,22 @@ internal fun MembershipSelectionDialog(
             when {
                 isLoading -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 40.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 40.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     }
                 }
+
                 entries.isEmpty() -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 32.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -212,22 +218,25 @@ internal fun MembershipSelectionDialog(
                         )
                     }
                 }
+
                 else -> {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(bottom = 16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 420.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 16.dp),
                     ) {
                         entries.forEach { entry ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !isUpdating) { entry.onToggle() }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !isUpdating) { entry.onToggle() }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
                                 Checkbox(
                                     checked = entry.checked,
@@ -286,17 +295,18 @@ internal fun ProfileHeader(
     val bannerUrl = profile.banner
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(statusBarTop + 120.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .then(
-                    if (!bannerUrl.isNullOrBlank()) {
-                        Modifier.clickable { onBannerClick(bannerUrl) }
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(statusBarTop + 120.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .then(
+                        if (!bannerUrl.isNullOrBlank()) {
+                            Modifier.clickable { onBannerClick(bannerUrl) }
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             if (!bannerUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -309,10 +319,11 @@ internal fun ProfileHeader(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -321,19 +332,20 @@ internal fun ProfileHeader(
             ) {
                 val avatarUrl = profile.avatar
                 Box(
-                    modifier = Modifier
-                        .offset(y = (-24).dp)
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                        .then(
-                            if (!avatarUrl.isNullOrBlank()) {
-                                Modifier.clickable { onAvatarClick(avatarUrl) }
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    modifier =
+                        Modifier
+                            .offset(y = (-24).dp)
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                            .then(
+                                if (!avatarUrl.isNullOrBlank()) {
+                                    Modifier.clickable { onAvatarClick(avatarUrl) }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 ) {
                     UserAvatar(
                         avatarUrl = avatarUrl,
@@ -498,19 +510,21 @@ internal fun ProfileHeader(
             if (!bio.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val accentColor = MaterialTheme.colorScheme.primary
-                val annotatedBio = remember(bio, accentColor) {
-                    val facets = RichTextFacetBuilder.buildSyncFacets(bio)
-                    buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick, onTagClick = onTagClick)
-                }
+                val annotatedBio =
+                    remember(bio, accentColor) {
+                        val facets = RichTextFacetBuilder.buildSyncFacets(bio)
+                        buildRichText(bio, facets, accentColor, onMentionClick = onMentionClick, onTagClick = onTagClick)
+                    }
                 Text(
                     text = annotatedBio,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
-            val validLinks = profile.links.filter {
-                it.url.startsWith("http://") || it.url.startsWith("https://")
-            }
+            val validLinks =
+                profile.links.filter {
+                    it.url.startsWith("http://") || it.url.startsWith("https://")
+                }
             if (validLinks.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -523,9 +537,10 @@ internal fun ProfileHeader(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { onLinkClick(link.url) },
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable { onLinkClick(link.url) },
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -537,9 +552,10 @@ internal fun ProfileHeader(
                                         model = link.icon,
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape),
+                                        modifier =
+                                            Modifier
+                                                .size(16.dp)
+                                                .clip(CircleShape),
                                     )
                                 } else {
                                     Icon(
@@ -550,9 +566,13 @@ internal fun ProfileHeader(
                                     )
                                 }
                                 Text(
-                                    text = link.title.ifBlank {
-                                        link.url.removePrefix("https://").removePrefix("http://").substringBefore("/")
-                                    },
+                                    text =
+                                        link.title.ifBlank {
+                                            link.url
+                                                .removePrefix("https://")
+                                                .removePrefix("http://")
+                                                .substringBefore("/")
+                                        },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -579,7 +599,10 @@ internal fun ProfileHeader(
 }
 
 @Composable
-internal fun StatText(count: Int, label: String) {
+internal fun StatText(
+    count: Int,
+    label: String,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -607,15 +630,16 @@ internal fun ProfileTabsBar(
         edgePadding = 12.dp,
     ) {
         ProfileTab.entries.forEach { tab ->
-            val labelRes = when (tab) {
-                ProfileTab.POSTS -> R.string.profile_tab_posts
-                ProfileTab.REPLIES -> R.string.profile_tab_replies
-                ProfileTab.MEDIA -> R.string.profile_tab_media
-                ProfileTab.VIDEOS -> R.string.profile_tab_videos
-                ProfileTab.FEEDS -> R.string.profile_tab_feeds
-                ProfileTab.LISTS -> R.string.profile_tab_lists
-                ProfileTab.STARTER_PACKS -> R.string.profile_tab_starter_packs
-            }
+            val labelRes =
+                when (tab) {
+                    ProfileTab.POSTS -> R.string.profile_tab_posts
+                    ProfileTab.REPLIES -> R.string.profile_tab_replies
+                    ProfileTab.MEDIA -> R.string.profile_tab_media
+                    ProfileTab.VIDEOS -> R.string.profile_tab_videos
+                    ProfileTab.FEEDS -> R.string.profile_tab_feeds
+                    ProfileTab.LISTS -> R.string.profile_tab_lists
+                    ProfileTab.STARTER_PACKS -> R.string.profile_tab_starter_packs
+                }
             Tab(
                 selected = tab == selectedTab,
                 onClick = { onSelectTab(tab) },
@@ -628,9 +652,10 @@ internal fun ProfileTabsBar(
 @Composable
 internal fun ProfileEmptyTabState() {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(32.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -647,9 +672,10 @@ internal fun ProfileMediaGridRow(
     onImageClick: (List<PostImageUiModel>) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 1.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 1.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for (col in 0 until 3) {
@@ -657,11 +683,12 @@ internal fun ProfileMediaGridRow(
             if (post != null && post.images.isNotEmpty()) {
                 val firstImage = post.images.first()
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .aspectRatio(1f)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onImageClick(post.images) },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onImageClick(post.images) },
                 ) {
                     AsyncImage(
                         model = firstImage.thumbUrl,
@@ -674,10 +701,11 @@ internal fun ProfileMediaGridRow(
                             imageVector = Icons.Outlined.Collections,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(6.dp)
-                                .size(18.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(18.dp),
                         )
                     }
                 }
@@ -694,20 +722,22 @@ internal fun ProfileVideoGridRow(
     onPostClick: (String) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 1.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 1.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for (col in 0 until 3) {
             val post = posts.getOrNull(col)
             if (post != null) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .aspectRatio(1f)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onPostClick(post.uri) },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onPostClick(post.uri) },
                 ) {
                     if (!post.videoThumbUrl.isNullOrBlank()) {
                         AsyncImage(
@@ -721,9 +751,10 @@ internal fun ProfileVideoGridRow(
                         imageVector = Icons.Filled.PlayCircleFilled,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(34.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(34.dp),
                     )
                 }
             } else {
@@ -737,18 +768,20 @@ internal fun ProfileVideoGridRow(
 internal fun CreateListRow(onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -859,24 +892,25 @@ internal fun ProfileCollectionRow(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(onClick = onClick)
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(onClick = onClick)
+                        } else {
+                            Modifier
+                        },
+                    ).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!avatarUrl.isNullOrBlank()) {

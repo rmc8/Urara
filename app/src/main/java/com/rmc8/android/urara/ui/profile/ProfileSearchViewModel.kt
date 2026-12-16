@@ -32,114 +32,118 @@ data class ProfileSearchUiState(
 )
 
 @HiltViewModel
-class ProfileSearchViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    private val atProtoClient: AtProtoClient,
-    private val sessionStore: SessionStore,
-) : ViewModel() {
+class ProfileSearchViewModel
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        private val atProtoClient: AtProtoClient,
+        private val sessionStore: SessionStore,
+    ) : ViewModel() {
+        private val actor: String = checkNotNull(savedStateHandle["actor"])
+        private val _uiState = MutableStateFlow(ProfileSearchUiState())
+        val uiState: StateFlow<ProfileSearchUiState> = _uiState.asStateFlow()
 
-    private val actor: String = checkNotNull(savedStateHandle["actor"])
-    private val _uiState = MutableStateFlow(ProfileSearchUiState())
-    val uiState: StateFlow<ProfileSearchUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val session = sessionStore.getSession()
-            _uiState.update { it.copy(currentUserDid = session?.did) }
+        init {
+            viewModelScope.launch {
+                val session = sessionStore.getSession()
+                _uiState.update { it.copy(currentUserDid = session?.did) }
+            }
         }
-    }
 
-    fun updateQuery(query: String) {
-        _uiState.update { it.copy(query = query) }
-    }
+        fun updateQuery(query: String) {
+            _uiState.update { it.copy(query = query) }
+        }
 
-    fun search() {
-        val trimmed = _uiState.value.query.trim()
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, hasSearched = true, errorMessage = null) }
-            runCatching {
-                atProtoClient.searchPosts(query = trimmed, author = actor, sort = "latest")
-            }.onSuccess { res ->
-                _uiState.update {
-                    it.copy(
-                        posts = res.posts.map { post -> post.toUiModel() },
-                        cursor = res.cursor,
-                        isLoading = false,
-                    )
-                }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = error.toUiText(R.string.error_network),
-                    )
+        fun search() {
+            val trimmed = _uiState.value.query.trim()
+            if (trimmed.isEmpty()) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoading = true, hasSearched = true, errorMessage = null) }
+                runCatching {
+                    atProtoClient.searchPosts(query = trimmed, author = actor, sort = "latest")
+                }.onSuccess { res ->
+                    _uiState.update {
+                        it.copy(
+                            posts = res.posts.map { post -> post.toUiModel() },
+                            cursor = res.cursor,
+                            isLoading = false,
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    fun loadMore() {
-        val state = _uiState.value
-        val nextCursor = state.cursor
-        val trimmed = state.query.trim()
-        if (state.isLoading || state.isLoadingMore || nextCursor.isNullOrBlank() || trimmed.isEmpty()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            runCatching {
-                atProtoClient.searchPosts(query = trimmed, author = actor, sort = "latest", cursor = nextCursor)
-            }.onSuccess { res ->
-                val more = res.posts.map { it.toUiModel() }
-                _uiState.update { current ->
-                    val existing = current.posts.map { it.uri }.toSet()
-                    current.copy(
-                        posts = current.posts + more.filterNot { it.uri in existing },
-                        cursor = res.cursor,
-                        isLoadingMore = false,
-                    )
-                }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoadingMore = false,
-                        errorMessage = error.toUiText(R.string.error_network),
-                    )
+        fun loadMore() {
+            val state = _uiState.value
+            val nextCursor = state.cursor
+            val trimmed = state.query.trim()
+            if (state.isLoading || state.isLoadingMore || nextCursor.isNullOrBlank() || trimmed.isEmpty()) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoadingMore = true) }
+                runCatching {
+                    atProtoClient.searchPosts(query = trimmed, author = actor, sort = "latest", cursor = nextCursor)
+                }.onSuccess { res ->
+                    val more = res.posts.map { it.toUiModel() }
+                    _uiState.update { current ->
+                        val existing = current.posts.map { it.uri }.toSet()
+                        current.copy(
+                            posts = current.posts + more.filterNot { it.uri in existing },
+                            cursor = res.cursor,
+                            isLoadingMore = false,
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    fun toggleLike(post: PostUiModel) {
-        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
-    }
+        fun toggleLike(post: PostUiModel) {
+            PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
+        }
 
-    fun toggleRepost(post: PostUiModel) {
-        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
-    }
+        fun toggleRepost(post: PostUiModel) {
+            PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
+        }
 
-    fun deletePost(postUri: String) {
-        PostActions.deletePost(
-            postUri = postUri,
-            client = atProtoClient,
-            scope = viewModelScope,
-            onSuccess = {
-                _uiState.update { state ->
-                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
-                }
-            },
-            onError = { error ->
-                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
-            },
-        )
-    }
+        fun deletePost(postUri: String) {
+            PostActions.deletePost(
+                postUri = postUri,
+                client = atProtoClient,
+                scope = viewModelScope,
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(posts = state.posts.filterNot { it.uri == postUri })
+                    }
+                },
+                onError = { error ->
+                    _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+                },
+            )
+        }
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
+        }
 
-    private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
-        _uiState.update { state ->
-            state.copy(posts = state.posts.replacePost(uri, transform))
+        private fun updatePost(
+            uri: String,
+            transform: (PostUiModel) -> PostUiModel,
+        ) {
+            _uiState.update { state ->
+                state.copy(posts = state.posts.replacePost(uri, transform))
+            }
         }
     }
-}

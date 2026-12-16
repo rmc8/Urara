@@ -19,19 +19,19 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    @Provides
+    @Singleton
+    fun provideJson(): Json =
+        Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+            encodeDefaults = true
+        }
 
     @Provides
     @Singleton
-    fun provideJson(): Json = Json {
-        ignoreUnknownKeys = true
-        explicitNulls = false
-        encodeDefaults = true
-    }
-
-    @Provides
-    @Singleton
-    fun provideHttpClient(json: Json): HttpClient {
-        return HttpClient(OkHttp) {
+    fun provideHttpClient(json: Json): HttpClient =
+        HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json(json)
             }
@@ -43,13 +43,13 @@ object NetworkModule {
             if (BuildConfig.DEBUG) {
                 install(Logging) {
                     level = LogLevel.HEADERS
-                    logger = object : Logger {
-                        override fun log(message: String) {
-                            android.util.Log.d("UraraHttp", message)
+                    logger =
+                        object : Logger {
+                            override fun log(message: String) {
+                                android.util.Log.d("UraraHttp", message)
+                            }
                         }
-                    }
                 }
             }
         }
-    }
 }

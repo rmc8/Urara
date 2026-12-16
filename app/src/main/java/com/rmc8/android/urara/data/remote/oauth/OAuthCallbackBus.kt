@@ -9,16 +9,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class OAuthCallbackBus @Inject constructor() {
-    private val _callbacks = MutableSharedFlow<Uri>(replay = 1, extraBufferCapacity = 4)
-    val callbacks: SharedFlow<Uri> = _callbacks.asSharedFlow()
+class OAuthCallbackBus
+    @Inject
+    constructor() {
+        private val _callbacks = MutableSharedFlow<Uri>(replay = 1, extraBufferCapacity = 4)
+        val callbacks: SharedFlow<Uri> = _callbacks.asSharedFlow()
 
-    fun emit(uri: Uri) {
-        _callbacks.tryEmit(uri)
-    }
+        fun emit(uri: Uri) {
+            _callbacks.tryEmit(uri)
+        }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun clearReplay() {
-        _callbacks.resetReplayCache()
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun clearReplay() {
+            _callbacks.resetReplayCache()
+        }
     }
-}

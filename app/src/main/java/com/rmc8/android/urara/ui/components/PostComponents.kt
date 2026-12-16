@@ -1,20 +1,12 @@
 package com.rmc8.android.urara.ui.components
 
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.TextLayoutResult
-
 import android.content.ClipData
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +15,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,6 +41,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
@@ -105,8 +97,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -198,15 +194,16 @@ fun PostItem(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onPostClick)
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = if (showTopThreadLine) 0.dp else 12.dp,
-                bottom = if (showBottomThreadLine) 0.dp else 12.dp,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onPostClick)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = if (showTopThreadLine) 0.dp else 12.dp,
+                    bottom = if (showBottomThreadLine) 0.dp else 12.dp,
+                ),
     ) {
         if (post.isPinned) {
             Row(
@@ -252,9 +249,10 @@ fun PostItem(
 
         val canOpenAuthor = onAuthorClick != null && post.authorDid.isNotBlank()
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -268,11 +266,12 @@ fun PostItem(
                     )
                 }
                 Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(enabled = canOpenAuthor) {
-                            onAuthorClick?.invoke(post.authorDid)
-                        },
+                    modifier =
+                        Modifier
+                            .clip(CircleShape)
+                            .clickable(enabled = canOpenAuthor) {
+                                onAuthorClick?.invoke(post.authorDid)
+                            },
                 ) {
                     UserAvatar(
                         avatarUrl = post.authorAvatarUrl,
@@ -292,12 +291,13 @@ fun PostItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(
-                        top = if (showTopThreadLine) 12.dp else 0.dp,
-                        bottom = if (showBottomThreadLine) 12.dp else 0.dp,
-                    ),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(
+                            top = if (showTopThreadLine) 12.dp else 0.dp,
+                            bottom = if (showBottomThreadLine) 12.dp else 0.dp,
+                        ),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -305,11 +305,12 @@ fun PostItem(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(enabled = canOpenAuthor) {
-                                onAuthorClick?.invoke(post.authorDid)
-                            },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clickable(enabled = canOpenAuthor) {
+                                    onAuthorClick?.invoke(post.authorDid)
+                                },
                     ) {
                         Text(
                             text = post.authorDisplayName,
@@ -343,41 +344,45 @@ fun PostItem(
 
                 if (post.text.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    val annotatedText = remember(post.uri, post.text, accentColor, onAuthorClick, onTagClick) {
-                        buildRichText(
-                            text = post.text,
-                            facets = post.facets,
-                            accentColor = accentColor,
-                            onMentionClick = onAuthorClick,
-                            onTagClick = onTagClick,
-                        )
-                    }
+                    val annotatedText =
+                        remember(post.uri, post.text, accentColor, onAuthorClick, onTagClick) {
+                            buildRichText(
+                                text = post.text,
+                                facets = post.facets,
+                                accentColor = accentColor,
+                                onMentionClick = onAuthorClick,
+                                onTagClick = onTagClick,
+                            )
+                        }
                     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
                     var longPressedTag by remember { mutableStateOf<String?>(null) }
                     Text(
                         text = annotatedText,
                         onTextLayout = { textLayoutResult = it },
-                        modifier = Modifier.pointerInput(annotatedText) {
-                            detectTapGestures(
-                                onLongPress = { pos ->
-                                    val layout = textLayoutResult ?: return@detectTapGestures
-                                    val offset = layout.getOffsetForPosition(pos)
-                                    val tag = annotatedText
-                                        .getLinkAnnotations(offset, offset)
-                                        .mapNotNull { (it.item as? LinkAnnotation.Clickable)?.tag }
-                                        .firstOrNull { it.startsWith("tag:") }
-                                        ?.removePrefix("tag:")
-                                    if (!tag.isNullOrBlank()) {
-                                        longPressedTag = tag
-                                    }
-                                },
-                            )
-                        },
-                        style = if (isFocused) {
-                            MaterialTheme.typography.bodyLarge
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
+                        modifier =
+                            Modifier.pointerInput(annotatedText) {
+                                detectTapGestures(
+                                    onLongPress = { pos ->
+                                        val layout = textLayoutResult ?: return@detectTapGestures
+                                        val offset = layout.getOffsetForPosition(pos)
+                                        val tag =
+                                            annotatedText
+                                                .getLinkAnnotations(offset, offset)
+                                                .mapNotNull { (it.item as? LinkAnnotation.Clickable)?.tag }
+                                                .firstOrNull { it.startsWith("tag:") }
+                                                ?.removePrefix("tag:")
+                                        if (!tag.isNullOrBlank()) {
+                                            longPressedTag = tag
+                                        }
+                                    },
+                                )
+                            },
+                        style =
+                            if (isFocused) {
+                                MaterialTheme.typography.bodyLarge
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            },
                     )
                     val activeTag = longPressedTag
                     if (activeTag != null) {
@@ -411,12 +416,13 @@ fun PostItem(
                                     }
                                     TextButton(
                                         onClick = {
-                                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                            context
+                                                .getSystemService(android.content.ClipboardManager::class.java)
                                                 ?.setPrimaryClip(
                                                     android.content.ClipData.newPlainText(
                                                         "tag",
-                                                        "#$activeTag"
-                                                    )
+                                                        "#$activeTag",
+                                                    ),
                                                 )
                                             longPressedTag = null
                                         },
@@ -461,17 +467,19 @@ fun PostItem(
 
                 if (post.externalLink != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    val reaction = post.externalLink.standardSiteSubjectUri
-                        ?.let { extraActions.standardSiteReactions[it] }
+                    val reaction =
+                        post.externalLink.standardSiteSubjectUri
+                            ?.let { extraActions.standardSiteReactions[it] }
                     ExternalLinkCard(
-                        link = if (reaction != null) {
-                            post.externalLink.copy(
-                                standardSiteLikeUri = reaction.reactionUri,
-                                standardSiteLikeCount = reaction.likeCount,
-                            )
-                        } else {
-                            post.externalLink
-                        },
+                        link =
+                            if (reaction != null) {
+                                post.externalLink.copy(
+                                    standardSiteLikeUri = reaction.reactionUri,
+                                    standardSiteLikeCount = reaction.likeCount,
+                                )
+                            } else {
+                                post.externalLink
+                            },
                         onClick = { onExternalLinkClick(post.externalLink.uri) },
                         onStandardSiteReact = extraActions.onStandardSiteReact,
                     )
@@ -487,14 +495,15 @@ fun PostItem(
                     Spacer(modifier = Modifier.height(8.dp))
                     QuotedCollectionCard(
                         collection = post.quotedCollection,
-                        onClick = if (onCollectionClick != null &&
-                            post.quotedCollection.uri.isNotBlank() &&
-                            post.quotedCollection.type != QuotedCollectionType.STARTER_PACK
-                        ) {
-                            { onCollectionClick(post.quotedCollection) }
-                        } else {
-                            null
-                        },
+                        onClick =
+                            if (onCollectionClick != null &&
+                                post.quotedCollection.uri.isNotBlank() &&
+                                post.quotedCollection.type != QuotedCollectionType.STARTER_PACK
+                            ) {
+                                { onCollectionClick(post.quotedCollection) }
+                            } else {
+                                null
+                            },
                     )
                 } else if (post.quotedUnavailableReason != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -502,13 +511,15 @@ fun PostItem(
                 }
 
                 if (isFocused) {
-                    val fullTimestamp = remember(post.createdAtIso) {
-                        formatFullDateTime(post.createdAtIso)
-                    }
-                    val metadataParts = buildList {
-                        if (!fullTimestamp.isNullOrBlank()) add(fullTimestamp)
-                        if (!post.via.isNullOrBlank()) add("via ${post.via}")
-                    }
+                    val fullTimestamp =
+                        remember(post.createdAtIso) {
+                            formatFullDateTime(post.createdAtIso)
+                        }
+                    val metadataParts =
+                        buildList {
+                            if (!fullTimestamp.isNullOrBlank()) add(fullTimestamp)
+                            if (!post.via.isNullOrBlank()) add("via ${post.via}")
+                        }
                     if (metadataParts.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -552,11 +563,12 @@ fun PostItem(
                             icon = Icons.Default.Repeat,
                             contentDescription = stringResource(R.string.cd_repost),
                             count = post.repostCount,
-                            tint = if (post.viewerRepostUri != null) {
-                                Color(0xFF00BA7C)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            tint =
+                                if (post.viewerRepostUri != null) {
+                                    Color(0xFF00BA7C)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             onClick = {
                                 if (onQuoteClick != null) {
                                     showRepostMenu = true
@@ -604,18 +616,20 @@ fun PostItem(
                         }
                     }
                     ActionCount(
-                        icon = if (post.viewerLikeUri != null) {
-                            Icons.Default.Favorite
-                        } else {
-                            Icons.Default.FavoriteBorder
-                        },
+                        icon =
+                            if (post.viewerLikeUri != null) {
+                                Icons.Default.Favorite
+                            } else {
+                                Icons.Default.FavoriteBorder
+                            },
                         contentDescription = stringResource(R.string.cd_like),
                         count = post.likeCount,
-                        tint = if (post.viewerLikeUri != null) {
-                            Color(0xFFF91880)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        tint =
+                            if (post.viewerLikeUri != null) {
+                                Color(0xFFF91880)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         onClick = onLikeClick,
                     )
                     var showMoreMenu by remember { mutableStateOf(false) }
@@ -633,7 +647,7 @@ fun PostItem(
                                         Text("CID:\n${post.cid}", style = MaterialTheme.typography.bodySmall)
                                         Text(
                                             "Author DID:\n${post.authorDid}",
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = MaterialTheme.typography.bodySmall,
                                         )
                                         if (!post.via.isNullOrBlank()) {
                                             Text("Via: ${post.via}", style = MaterialTheme.typography.bodySmall)
@@ -641,7 +655,7 @@ fun PostItem(
                                         if (post.createdAtIso.isNotBlank()) {
                                             Text(
                                                 "Created: ${post.createdAtIso}",
-                                                style = MaterialTheme.typography.bodySmall
+                                                style = MaterialTheme.typography.bodySmall,
                                             )
                                         }
                                     }
@@ -650,7 +664,8 @@ fun PostItem(
                             confirmButton = {
                                 TextButton(
                                     onClick = {
-                                        context.getSystemService(android.content.ClipboardManager::class.java)
+                                        context
+                                            .getSystemService(android.content.ClipboardManager::class.java)
                                             ?.setPrimaryClip(android.content.ClipData.newPlainText("uri", post.uri))
                                         showInspectorDialog = false
                                     },
@@ -690,10 +705,11 @@ fun PostItem(
                     Box {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable { showMoreMenu = true },
+                            modifier =
+                                Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .clickable { showMoreMenu = true },
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MoreHoriz,
@@ -739,10 +755,11 @@ fun PostItem(
                                     showMoreMenu = false
                                     val rkey = post.uri.substringAfterLast('/')
                                     val shareUrl = "https://bsky.app/profile/${post.authorHandle}/post/$rkey"
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shareUrl)
-                                    }
+                                    val sendIntent =
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                        }
                                     runCatching {
                                         context.startActivity(Intent.createChooser(sendIntent, null))
                                     }
@@ -845,7 +862,8 @@ fun PostItem(
                                 )
                             }
                             if (isOwnPost && extraActions.onTogglePinPost != null) {
-                                val isPinnedPost = post.isPinned ||
+                                val isPinnedPost =
+                                    post.isPinned ||
                                         (extraActions.pinnedPostUri != null && extraActions.pinnedPostUri == post.uri)
                                 DropdownMenuItem(
                                     text = {
@@ -901,15 +919,15 @@ private fun ActionCount(
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(bounded = true),
-                onClick = onClick,
-            )
-            .padding(horizontal = 8.dp),
+        modifier =
+            Modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = true),
+                    onClick = onClick,
+                ).padding(horizontal = 8.dp),
     ) {
         Icon(
             imageVector = icon,

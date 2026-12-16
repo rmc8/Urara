@@ -1,12 +1,12 @@
 package com.rmc8.android.urara.ui.components
 
 import android.content.ClipData
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -133,10 +133,11 @@ fun FullscreenImageDialog(
     initialIndex: Int,
     onDismiss: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(
-        initialPage = initialIndex.coerceIn(0, (images.size - 1).coerceAtLeast(0)),
-        pageCount = { images.size },
-    )
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialIndex.coerceIn(0, (images.size - 1).coerceAtLeast(0)),
+            pageCount = { images.size },
+        )
     var isCurrentPageZoomed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagerState.currentPage) {
@@ -145,15 +146,17 @@ fun FullscreenImageDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -173,11 +176,12 @@ fun FullscreenImageDialog(
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -208,12 +212,13 @@ fun FullscreenImageDialog(
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .navigationBarsPadding()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .navigationBarsPadding()
+                            .padding(16.dp),
                 )
             }
         }
@@ -243,7 +248,10 @@ internal fun ZoomableFullscreenImagePage(
         onZoomChanged(scale > 1.01f)
     }
 
-    fun clampOffset(targetOffset: Offset, targetScale: Float): Offset {
+    fun clampOffset(
+        targetOffset: Offset,
+        targetScale: Float,
+    ): Offset {
         if (targetScale <= 1.01f || containerSize == IntSize.Zero) return Offset.Zero
         val maxX = (containerSize.width * (targetScale - 1f)) / 2f
         val maxY = (containerSize.height * (targetScale - 1f)) / 2f
@@ -254,67 +262,69 @@ internal fun ZoomableFullscreenImagePage(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onSizeChanged { containerSize = it }
-            .pointerInput(image.fullsizeUrl) {
-                detectTapGestures(
-                    onTap = { onDismiss() },
-                    onDoubleTap = { tapOffset ->
-                        if (scale > 1.01f) {
-                            scale = 1f
-                            offset = Offset.Zero
-                        } else {
-                            val targetScale = 2.5f
-                            val centerX = containerSize.width / 2f
-                            val centerY = containerSize.height / 2f
-                            val targetOffset = Offset(
-                                x = (centerX - tapOffset.x) * (targetScale - 1f),
-                                y = (centerY - tapOffset.y) * (targetScale - 1f),
-                            )
-                            scale = targetScale
-                            offset = clampOffset(targetOffset, targetScale)
-                        }
-                    },
-                )
-            }
-            .pointerInput(image.fullsizeUrl) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    do {
-                        val event = awaitPointerEvent()
-                        val pointerCount = event.changes.count { it.pressed }
-                        if (pointerCount >= 2 || scale > 1.01f) {
-                            val zoomChange = event.calculateZoom()
-                            val panChange = event.calculatePan()
-                            val newScale = (scale * zoomChange).coerceIn(1f, 4f)
-                            if (newScale <= 1.01f) {
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { containerSize = it }
+                .pointerInput(image.fullsizeUrl) {
+                    detectTapGestures(
+                        onTap = { onDismiss() },
+                        onDoubleTap = { tapOffset ->
+                            if (scale > 1.01f) {
                                 scale = 1f
                                 offset = Offset.Zero
                             } else {
-                                scale = newScale
-                                offset = clampOffset(offset + panChange, newScale)
+                                val targetScale = 2.5f
+                                val centerX = containerSize.width / 2f
+                                val centerY = containerSize.height / 2f
+                                val targetOffset =
+                                    Offset(
+                                        x = (centerX - tapOffset.x) * (targetScale - 1f),
+                                        y = (centerY - tapOffset.y) * (targetScale - 1f),
+                                    )
+                                scale = targetScale
+                                offset = clampOffset(targetOffset, targetScale)
                             }
-                            event.changes.forEach { change ->
-                                if (change.positionChanged()) {
-                                    change.consume()
+                        },
+                    )
+                }.pointerInput(image.fullsizeUrl) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        do {
+                            val event = awaitPointerEvent()
+                            val pointerCount = event.changes.count { it.pressed }
+                            if (pointerCount >= 2 || scale > 1.01f) {
+                                val zoomChange = event.calculateZoom()
+                                val panChange = event.calculatePan()
+                                val newScale = (scale * zoomChange).coerceIn(1f, 4f)
+                                if (newScale <= 1.01f) {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                } else {
+                                    scale = newScale
+                                    offset = clampOffset(offset + panChange, newScale)
+                                }
+                                event.changes.forEach { change ->
+                                    if (change.positionChanged()) {
+                                        change.consume()
+                                    }
                                 }
                             }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    },
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
@@ -370,9 +380,10 @@ fun EmptyWithRetryState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
@@ -394,12 +405,13 @@ internal fun VideoThumbnailCard(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(aspectRatio)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (!thumbUrl.isNullOrBlank()) {
@@ -427,31 +439,35 @@ internal fun QuotedCollectionCard(
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                },
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!collection.avatarUrl.isNullOrBlank()) {
@@ -463,11 +479,12 @@ internal fun QuotedCollectionCard(
                     )
                 } else {
                     Icon(
-                        imageVector = when (collection.type) {
-                            QuotedCollectionType.FEED -> Icons.Default.RssFeed
-                            QuotedCollectionType.LIST -> Icons.AutoMirrored.Outlined.ListAlt
-                            QuotedCollectionType.STARTER_PACK -> Icons.Outlined.Groups
-                        },
+                        imageVector =
+                            when (collection.type) {
+                                QuotedCollectionType.FEED -> Icons.Default.RssFeed
+                                QuotedCollectionType.LIST -> Icons.AutoMirrored.Outlined.ListAlt
+                                QuotedCollectionType.STARTER_PACK -> Icons.Outlined.Groups
+                            },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -510,17 +527,19 @@ internal fun QuotedCollectionCard(
 
 @Composable
 internal fun QuotedUnavailableCard(reason: QuotedUnavailableReason) {
-    val textRes = when (reason) {
-        QuotedUnavailableReason.NOT_FOUND -> R.string.embed_post_not_found
-        QuotedUnavailableReason.BLOCKED -> R.string.embed_post_blocked
-        QuotedUnavailableReason.DETACHED -> R.string.embed_post_detached
-    }
+    val textRes =
+        when (reason) {
+            QuotedUnavailableReason.NOT_FOUND -> R.string.embed_post_not_found
+            QuotedUnavailableReason.BLOCKED -> R.string.embed_post_blocked
+            QuotedUnavailableReason.DETACHED -> R.string.embed_post_detached
+        }
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
@@ -538,13 +557,14 @@ fun FullscreenVideoDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val player = remember(playlistUrl) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(playlistUrl))
-            prepare()
-            playWhenReady = true
+    val player =
+        remember(playlistUrl) {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(playlistUrl))
+                prepare()
+                playWhenReady = true
+            }
         }
-    }
 
     DisposableEffect(player) {
         onDispose {
@@ -554,20 +574,23 @@ fun FullscreenVideoDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .systemBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .systemBarsPadding(),
             ) {
                 AndroidView(
                     factory = { ctx ->
@@ -580,9 +603,10 @@ fun FullscreenVideoDialog(
                 )
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -601,14 +625,15 @@ fun ReportReasonDialog(
     onDismiss: () -> Unit,
     onSubmit: (reasonType: String, note: String) -> Unit,
 ) {
-    val reasons = listOf(
-        "com.atproto.moderation.defs#reasonSpam" to stringResource(R.string.report_reason_spam),
-        "com.atproto.moderation.defs#reasonViolation" to stringResource(R.string.report_reason_violation),
-        "com.atproto.moderation.defs#reasonMisleading" to stringResource(R.string.report_reason_misleading),
-        "com.atproto.moderation.defs#reasonSexual" to stringResource(R.string.report_reason_sexual),
-        "com.atproto.moderation.defs#reasonRude" to stringResource(R.string.report_reason_rude),
-        "com.atproto.moderation.defs#reasonOther" to stringResource(R.string.report_reason_other),
-    )
+    val reasons =
+        listOf(
+            "com.atproto.moderation.defs#reasonSpam" to stringResource(R.string.report_reason_spam),
+            "com.atproto.moderation.defs#reasonViolation" to stringResource(R.string.report_reason_violation),
+            "com.atproto.moderation.defs#reasonMisleading" to stringResource(R.string.report_reason_misleading),
+            "com.atproto.moderation.defs#reasonSexual" to stringResource(R.string.report_reason_sexual),
+            "com.atproto.moderation.defs#reasonRude" to stringResource(R.string.report_reason_rude),
+            "com.atproto.moderation.defs#reasonOther" to stringResource(R.string.report_reason_other),
+        )
     var selectedReason by remember { mutableStateOf(reasons.first().first) }
     var note by remember { mutableStateOf("") }
 
@@ -620,10 +645,11 @@ fun ReportReasonDialog(
                 reasons.forEach { (key, label) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedReason = key }
-                            .padding(vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedReason = key }
+                                .padding(vertical = 4.dp),
                     ) {
                         RadioButton(
                             selected = selectedReason == key,
@@ -660,7 +686,8 @@ internal fun formatFullDateTime(isoTime: String): String? {
     if (isoTime.isBlank()) return null
     return runCatching {
         val instant = Instant.parse(isoTime)
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withZone(ZoneId.systemDefault())
             .format(instant)
     }.getOrNull()

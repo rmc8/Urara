@@ -13,15 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -53,7 +52,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -76,6 +74,7 @@ import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.grid.items as gridItems
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,13 +106,15 @@ fun TimelineScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val tabCount = 1 + uiState.feeds.size
-    val initialVirtualPage = remember(tabCount) {
-        if (tabCount <= 1) 0 else (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % tabCount)
-    }
-    val pagerState = rememberPagerState(
-        initialPage = initialVirtualPage,
-        pageCount = { if (tabCount > 1) Int.MAX_VALUE else 1 },
-    )
+    val initialVirtualPage =
+        remember(tabCount) {
+            if (tabCount <= 1) 0 else (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % tabCount)
+        }
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialVirtualPage,
+            pageCount = { if (tabCount > 1) Int.MAX_VALUE else 1 },
+        )
 
     LaunchedEffect(tabCount) {
         if (tabCount > 1 && pagerState.currentPage < tabCount) {
@@ -177,17 +178,21 @@ fun TimelineScreen(
                     scrollBehavior = scrollBehavior,
                 )
                 if (uiState.feeds.isNotEmpty()) {
-                    val selectedIndex = if (tabCount <= 1) {
-                        0
-                    } else {
-                        ((pagerState.currentPage % tabCount) + tabCount) % tabCount
-                    }
+                    val selectedIndex =
+                        if (tabCount <= 1) {
+                            0
+                        } else {
+                            ((pagerState.currentPage % tabCount) + tabCount) % tabCount
+                        }
                     val animateToFeedTab: (Int) -> Unit = { targetIndex ->
                         coroutineScope.launch {
                             val currentReal = ((pagerState.currentPage % tabCount) + tabCount) % tabCount
                             var delta = targetIndex - currentReal
-                            if (delta > tabCount / 2) delta -= tabCount
-                            else if (delta < -tabCount / 2) delta += tabCount
+                            if (delta > tabCount / 2) {
+                                delta -= tabCount
+                            } else if (delta < -tabCount / 2) {
+                                delta += tabCount
+                            }
                             pagerState.animateScrollToPage(pagerState.currentPage + delta)
                         }
                     }
@@ -243,10 +248,11 @@ fun TimelineScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -266,7 +272,10 @@ fun TimelineScreen(
                 val pageShouldLoadMore by remember(pageListState, isActivePage) {
                     derivedStateOf {
                         if (!isActivePage) return@derivedStateOf false
-                        val lastVisible = pageListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        val lastVisible =
+                            pageListState.layoutInfo.visibleItemsInfo
+                                .lastOrNull()
+                                ?.index ?: 0
                         val total = pageListState.layoutInfo.totalItemsCount
                         total > 0 && lastVisible >= total - 5
                     }
@@ -342,10 +351,11 @@ fun TimelineScreen(
                                     model = thumb,
                                     contentDescription = post.text.take(40),
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clickable { onPostClick(post.uri) },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(1f)
+                                            .clickable { onPostClick(post.uri) },
                                 )
                             }
                         }
@@ -353,9 +363,10 @@ fun TimelineScreen(
                         LazyColumn(
                             state = pageListState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                bottom = innerPadding.calculateBottomPadding() + 88.dp,
-                            ),
+                            contentPadding =
+                                PaddingValues(
+                                    bottom = innerPadding.calculateBottomPadding() + 88.dp,
+                                ),
                         ) {
                             items(
                                 items = pagePosts,
@@ -399,9 +410,10 @@ fun TimelineScreen(
                             if (isActivePage && uiState.isLoadingMore) {
                                 item(key = "loading_more", contentType = "loading") {
                                     Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -417,9 +429,10 @@ fun TimelineScreen(
                                 pageListState.animateScrollToItem(0)
                             }
                         },
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 16.dp, bottom = 16.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, bottom = 16.dp),
                     )
                 }
             }
@@ -429,9 +442,10 @@ fun TimelineScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
@@ -478,10 +492,11 @@ private fun TimelineQuickFilterBar(
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         FilterChip(
             selected = activeFilters.isEmpty(),

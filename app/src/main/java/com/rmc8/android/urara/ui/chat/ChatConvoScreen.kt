@@ -43,15 +43,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -174,9 +174,10 @@ fun ChatConvoScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.dm_request_banner),
@@ -211,10 +212,11 @@ fun ChatConvoScreen(
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding(),
                 ) {
                     HorizontalDivider(
                         thickness = 0.5.dp,
@@ -223,9 +225,10 @@ fun ChatConvoScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         OutlinedTextField(
                             value = inputText,
@@ -264,9 +267,10 @@ fun ChatConvoScreen(
     ) { innerPadding ->
         if (uiState.isLoading && uiState.messages.isEmpty()) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -276,9 +280,10 @@ fun ChatConvoScreen(
                 state = listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
             ) {
                 items(uiState.messages, key = { it.id }) { message ->
                     val isMine = uiState.currentUserDid != null && message.senderDid == uiState.currentUserDid
@@ -287,33 +292,36 @@ fun ChatConvoScreen(
                         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
                     ) {
                         Surface(
-                            color = if (isMine) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
+                            color =
+                                if (isMine) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .widthIn(max = 280.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .then(
-                                    if (!message.isDeleted) {
-                                        Modifier.combinedClickable(
-                                            onClick = {},
-                                            onLongClick = { selectedMessageForMenu = message },
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
+                            modifier =
+                                Modifier
+                                    .widthIn(max = 280.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .then(
+                                        if (!message.isDeleted) {
+                                            Modifier.combinedClickable(
+                                                onClick = {},
+                                                onLongClick = { selectedMessageForMenu = message },
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                         ) {
                             Text(
                                 text = if (message.isDeleted) stringResource(R.string.dm_deleted_message) else message.text,
-                                color = if (isMine) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
+                                color =
+                                    if (isMine) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             )
@@ -329,31 +337,35 @@ fun ChatConvoScreen(
                                     val mineReacted = list.any { it.senderDid == uiState.currentUserDid }
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = if (mineReacted) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerLow
-                                        },
-                                        border = BorderStroke(
-                                            0.5.dp,
+                                        color =
                                             if (mineReacted) {
-                                                MaterialTheme.colorScheme.primary
+                                                MaterialTheme.colorScheme.primaryContainer
                                             } else {
-                                                MaterialTheme.colorScheme.outlineVariant
+                                                MaterialTheme.colorScheme.surfaceContainerLow
                                             },
-                                        ),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable { viewModel.toggleReaction(message, emoji) },
+                                        border =
+                                            BorderStroke(
+                                                0.5.dp,
+                                                if (mineReacted) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.outlineVariant
+                                                },
+                                            ),
+                                        modifier =
+                                            Modifier
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable { viewModel.toggleReaction(message, emoji) },
                                     ) {
                                         Text(
                                             text = if (list.size > 1) "$emoji ${list.size}" else emoji,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (mineReacted) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
+                                            color =
+                                                if (mineReacted) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         )
                                     }
@@ -368,45 +380,51 @@ fun ChatConvoScreen(
 
     val menuMessage = selectedMessageForMenu
     if (menuMessage != null) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        val sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
         val quickEmojis = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
         ModalBottomSheet(
             onDismissRequest = { selectedMessageForMenu = null },
             sheetState = sheetState,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     quickEmojis.forEach { emoji ->
-                        val active = menuMessage.reactions.any {
-                            it.value == emoji && it.senderDid == uiState.currentUserDid
-                        }
+                        val active =
+                            menuMessage.reactions.any {
+                                it.value == emoji && it.senderDid == uiState.currentUserDid
+                            }
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = if (active) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable {
-                                    selectedMessageForMenu = null
-                                    viewModel.toggleReaction(menuMessage, emoji)
+                            color =
+                                if (active) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .clickable {
+                                        selectedMessageForMenu = null
+                                        viewModel.toggleReaction(menuMessage, emoji)
+                                    },
                         ) {
                             Text(
                                 text = emoji,
@@ -422,14 +440,14 @@ fun ChatConvoScreen(
                 )
                 if (menuMessage.text.isNotBlank()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("message", menuMessage.text))
-                                selectedMessageForMenu = null
-                            }
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    clipboard?.setPrimaryClip(ClipData.newPlainText("message", menuMessage.text))
+                                    selectedMessageForMenu = null
+                                }.padding(horizontal = 20.dp, vertical = 14.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.post_menu_copy_text),
@@ -438,13 +456,13 @@ fun ChatConvoScreen(
                     }
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            selectedMessageForMenu = null
-                            viewModel.deleteMessageForSelf(menuMessage)
-                        }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedMessageForMenu = null
+                                viewModel.deleteMessageForSelf(menuMessage)
+                            }.padding(horizontal = 20.dp, vertical = 14.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.dm_delete_for_me),

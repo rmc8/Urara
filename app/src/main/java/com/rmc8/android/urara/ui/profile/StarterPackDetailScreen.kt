@@ -64,7 +64,10 @@ fun StarterPackDetailScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 4
         }
@@ -94,9 +97,12 @@ fun StarterPackDetailScreen(
                 expandedHeight = 48.dp,
                 title = {
                     Text(
-                        text = uiState.starterPack?.record?.name
-                            ?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.profile_tab_starter_packs),
+                        text =
+                            uiState.starterPack
+                                ?.record
+                                ?.name
+                                ?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.profile_tab_starter_packs),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -115,9 +121,10 @@ fun StarterPackDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             when {
                 uiState.isLoading && uiState.starterPack == null -> {
@@ -128,6 +135,7 @@ fun StarterPackDetailScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.starterPack == null -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -139,11 +147,13 @@ fun StarterPackDetailScreen(
                         )
                     }
                 }
+
                 else -> {
                     val pack = uiState.starterPack!!
-                    val hasFollowTargets = uiState.members.any {
-                        it.did != uiState.currentUserDid && it.viewer?.following == null
-                    }
+                    val hasFollowTargets =
+                        uiState.members.any {
+                            it.did != uiState.currentUserDid && it.viewer?.following == null
+                        }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
@@ -153,9 +163,10 @@ fun StarterPackDetailScreen(
                             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
                                 ) {
                                     Text(
                                         text = pack.record.name,
@@ -213,9 +224,10 @@ fun StarterPackDetailScreen(
                         if (uiState.isLoadingMore) {
                             item(key = "starter_pack_loading_more") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -232,9 +244,10 @@ fun StarterPackDetailScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
             )
         }
     }

@@ -56,14 +56,15 @@ fun NotificationSettingsScreen(
         viewModel.clearError()
     }
 
-    val categories = listOf(
-        Triple(NotificationSettingType.LIKE, stringResource(R.string.notif_pref_likes), uiState.prefs.like),
-        Triple(NotificationSettingType.REPLY, stringResource(R.string.notif_pref_replies), uiState.prefs.reply),
-        Triple(NotificationSettingType.REPOST, stringResource(R.string.notif_pref_reposts), uiState.prefs.repost),
-        Triple(NotificationSettingType.MENTION, stringResource(R.string.notif_pref_mentions), uiState.prefs.mention),
-        Triple(NotificationSettingType.QUOTE, stringResource(R.string.notif_pref_quotes), uiState.prefs.quote),
-        Triple(NotificationSettingType.FOLLOW, stringResource(R.string.notif_pref_follows), uiState.prefs.follow),
-    )
+    val categories =
+        listOf(
+            Triple(NotificationSettingType.LIKE, stringResource(R.string.notif_pref_likes), uiState.prefs.like),
+            Triple(NotificationSettingType.REPLY, stringResource(R.string.notif_pref_replies), uiState.prefs.reply),
+            Triple(NotificationSettingType.REPOST, stringResource(R.string.notif_pref_reposts), uiState.prefs.repost),
+            Triple(NotificationSettingType.MENTION, stringResource(R.string.notif_pref_mentions), uiState.prefs.mention),
+            Triple(NotificationSettingType.QUOTE, stringResource(R.string.notif_pref_quotes), uiState.prefs.quote),
+            Triple(NotificationSettingType.FOLLOW, stringResource(R.string.notif_pref_follows), uiState.prefs.follow),
+        )
 
     Scaffold(
         topBar = {
@@ -89,19 +90,21 @@ fun NotificationSettingsScreen(
     ) { innerPadding ->
         if (uiState.isLoading) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState()),
             ) {
                 categories.forEach { (type, title, pref) ->
                     NotificationCategoryRow(
@@ -135,9 +138,10 @@ private fun NotificationCategoryRow(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

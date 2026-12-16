@@ -8,12 +8,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TimelineMapperTest {
-
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
     fun `toUiModel extracts external link card`() {
-        val raw = """
+        val raw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/1",
@@ -31,7 +31,7 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
 
@@ -46,7 +46,8 @@ class TimelineMapperTest {
 
     @Test
     fun `toUiModel extracts quote post and images from recordWithMedia`() {
-        val raw = """
+        val raw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/2",
@@ -72,7 +73,7 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
 
@@ -85,7 +86,8 @@ class TimelineMapperTest {
 
     @Test
     fun `toUiModel ignores non-viewRecord quote records safely`() {
-        val raw = """
+        val raw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/3",
@@ -101,7 +103,7 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
         assertNull(model.quotedPost)
@@ -109,7 +111,8 @@ class TimelineMapperTest {
 
     @Test
     fun `toUiModel falls back to handle when repost reason displayName is blank`() {
-        val raw = """
+        val raw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/4",
@@ -126,7 +129,7 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
         assertEquals("reposter.bsky.social", model.repostedBy)
@@ -134,7 +137,8 @@ class TimelineMapperTest {
 
     @Test
     fun `toUiModel detects Standard site document and publication embeds`() {
-        val docRaw = """
+        val docRaw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/5",
@@ -155,9 +159,10 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
-        val pubRaw = """
+        val pubRaw =
+            """
             {
               "post": {
                 "uri": "at://did:plc:1/app.bsky.feed.post/6",
@@ -177,7 +182,7 @@ class TimelineMapperTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val docModel = json.decodeFromString<FeedViewPost>(docRaw).toUiModel()
         val pubModel = json.decodeFromString<FeedViewPost>(pubRaw).toUiModel()

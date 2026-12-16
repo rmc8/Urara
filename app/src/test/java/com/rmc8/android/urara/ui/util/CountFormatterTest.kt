@@ -5,7 +5,6 @@ import org.junit.Test
 import java.util.Locale
 
 class CountFormatterTest {
-
     @Test
     fun `formats counts cleanly for Japanese locale`() {
         assertEquals("999", CountFormatter.formatCompact(999, Locale.JAPANESE))

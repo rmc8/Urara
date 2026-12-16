@@ -61,14 +61,14 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -100,11 +100,11 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.AccentColorOption
-import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.PostDraft
+import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -130,8 +130,8 @@ import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
-import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
+import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
@@ -181,10 +181,14 @@ data object NotificationsRoute
 data object MyProfileRoute
 
 @Serializable
-data class ProfileRoute(val actor: String)
+data class ProfileRoute(
+    val actor: String,
+)
 
 @Serializable
-data class TagSearchRoute(val query: String)
+data class TagSearchRoute(
+    val query: String,
+)
 
 @Serializable
 data object ComposePostRoute
@@ -235,13 +239,19 @@ data class ChatConvoRoute(
 )
 
 @Serializable
-data class PostThreadRoute(val postUri: String)
+data class PostThreadRoute(
+    val postUri: String,
+)
 
 @Serializable
-data class PostQuotesRoute(val postUri: String)
+data class PostQuotesRoute(
+    val postUri: String,
+)
 
 @Serializable
-data class PostReactionsRoute(val postUri: String)
+data class PostReactionsRoute(
+    val postUri: String,
+)
 
 @Serializable
 data class ProfileSearchRoute(
@@ -250,7 +260,9 @@ data class ProfileSearchRoute(
 )
 
 @Serializable
-data class StarterPackDetailRoute(val starterPackUri: String)
+data class StarterPackDetailRoute(
+    val starterPackUri: String,
+)
 
 @Serializable
 data class ActorListRoute(
@@ -273,9 +285,10 @@ internal data class TopLevelTab(
     val unselectedIcon: ImageVector,
 )
 
-internal val TOP_LEVEL_TABS = listOf(
-    TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
-    TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
-    TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
-    TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
-)
+internal val TOP_LEVEL_TABS =
+    listOf(
+        TopLevelTab(TimelineRoute, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
+        TopLevelTab(SearchRoute, R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search),
+        TopLevelTab(NotificationsRoute, R.string.nav_notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications),
+        TopLevelTab(ChatRoute, R.string.nav_dm, Icons.Filled.Email, Icons.Outlined.MailOutline),
+    )

@@ -11,22 +11,23 @@ import dagger.hilt.android.HiltAndroidApp
 import okio.Path.Companion.toOkioPath
 
 @HiltAndroidApp
-class UraraApplication : Application(), SingletonImageLoader.Factory {
-
-    override fun newImageLoader(context: PlatformContext): ImageLoader {
-        return ImageLoader.Builder(context)
+class UraraApplication :
+    Application(),
+    SingletonImageLoader.Factory {
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader
+            .Builder(context)
             .memoryCache {
-                MemoryCache.Builder()
+                MemoryCache
+                    .Builder()
                     .maxSizePercent(context, 0.25)
                     .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
+            }.diskCache {
+                DiskCache
+                    .Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizeBytes(128L * 1024 * 1024)
                     .build()
-            }
-            .crossfade(true)
+            }.crossfade(true)
             .build()
-    }
 }

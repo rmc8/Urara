@@ -5,44 +5,44 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.PostDraft
 import com.rmc8.android.urara.data.local.UserSession
@@ -99,13 +99,17 @@ internal fun ComposePostDialogs(
                     val after = textValue.text.substring(selEnd)
                     val newText = before + cleanLabel + after
                     if (newText.length <= 300) {
-                        val shifted = RichTextFacetBuilder.adjustCustomLinks(customLinks, textValue.text, newText)
-                            .filterNot { selStart < it.endChar && (selStart + cleanLabel.length) > it.startChar }
-                        val updatedLinks = shifted + CustomLinkSpan(
-                            startChar = selStart,
-                            endChar = selStart + cleanLabel.length,
-                            uri = cleanUrl,
-                        )
+                        val shifted =
+                            RichTextFacetBuilder
+                                .adjustCustomLinks(customLinks, textValue.text, newText)
+                                .filterNot { selStart < it.endChar && (selStart + cleanLabel.length) > it.startChar }
+                        val updatedLinks =
+                            shifted +
+                                CustomLinkSpan(
+                                    startChar = selStart,
+                                    endChar = selStart + cleanLabel.length,
+                                    uri = cleanUrl,
+                                )
                         val newCursor = selStart + cleanLabel.length
                         onInsertLinkText(
                             TextFieldValue(
@@ -195,20 +199,22 @@ internal fun ComposePostDialogs(
                 },
             ) { innerPadding ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .imePadding()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .imePadding()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AsyncImage(
                         model = targetImage.uri,
                         contentDescription = altDraft.ifBlank { null },
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
                     )
                     OutlinedTextField(
                         value = altDraft,
@@ -244,16 +250,18 @@ internal fun ComposePostDialogs(
                 },
             ) { innerPadding ->
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                 ) {
                     if (drafts.isEmpty()) {
                         item(key = "drafts_empty") {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(32.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(32.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -267,13 +275,13 @@ internal fun ComposePostDialogs(
                     items(drafts, key = { it.id }) { draft ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onLoadDraft(draft)
-                                    onDismissDraftsDialog()
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onLoadDraft(draft)
+                                        onDismissDraftsDialog()
+                                    }.padding(horizontal = 16.dp, vertical = 14.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

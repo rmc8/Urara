@@ -47,16 +47,17 @@ private data class AppLanguageOption(
     val nativeLabel: String,
 )
 
-private val APP_LANGUAGE_OPTIONS = listOf(
-    AppLanguageOption(null, ""),
-    AppLanguageOption("en", "English"),
-    AppLanguageOption("ja", "日本語"),
-    AppLanguageOption("pt", "Português"),
-    AppLanguageOption("es", "Español"),
-    AppLanguageOption("de", "Deutsch"),
-    AppLanguageOption("fr", "Français"),
-    AppLanguageOption("ko", "한국어"),
-)
+private val APP_LANGUAGE_OPTIONS =
+    listOf(
+        AppLanguageOption(null, ""),
+        AppLanguageOption("en", "English"),
+        AppLanguageOption("ja", "日本語"),
+        AppLanguageOption("pt", "Português"),
+        AppLanguageOption("es", "Español"),
+        AppLanguageOption("de", "Deutsch"),
+        AppLanguageOption("fr", "Français"),
+        AppLanguageOption("ko", "한국어"),
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,9 +101,10 @@ fun LanguageSettingsScreen(
         },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             item(key = "section_app_language") {
                 Text(
@@ -115,33 +117,36 @@ fun LanguageSettingsScreen(
             }
             items(APP_LANGUAGE_OPTIONS, key = { it.tag ?: "system" }) { option ->
                 val isSelected = selectedTag == option.tag
-                val label = if (option.tag == null) {
-                    stringResource(R.string.theme_mode_system)
-                } else {
-                    option.nativeLabel
-                }
+                val label =
+                    if (option.tag == null) {
+                        stringResource(R.string.theme_mode_system)
+                    } else {
+                        option.nativeLabel
+                    }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            selectedTag = option.tag
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                val localeManager = context.getSystemService(LocaleManager::class.java)
-                                localeManager?.applicationLocales = if (option.tag == null) {
-                                    LocaleList.getEmptyLocaleList()
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedTag = option.tag
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val localeManager = context.getSystemService(LocaleManager::class.java)
+                                    localeManager?.applicationLocales =
+                                        if (option.tag == null) {
+                                            LocaleList.getEmptyLocaleList()
+                                        } else {
+                                            LocaleList.forLanguageTags(option.tag)
+                                        }
                                 } else {
-                                    LocaleList.forLanguageTags(option.tag)
+                                    val intent =
+                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.fromParts("package", context.packageName, null)
+                                        }
+                                    runCatching { context.startActivity(intent) }
                                 }
-                            } else {
-                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                                runCatching { context.startActivity(intent) }
-                            }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                            }.padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -171,9 +176,10 @@ fun LanguageSettingsScreen(
                 item {
                     TextButton(
                         onClick = {
-                            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
+                            val intent =
+                                Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                                    data = Uri.fromParts("package", context.packageName, null)
+                                }
                             runCatching { context.startActivity(intent) }
                         },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -200,10 +206,11 @@ fun LanguageSettingsScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectPrimaryPostLanguage(code) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectPrimaryPostLanguage(code) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = option.nativeLabel,
@@ -247,10 +254,11 @@ fun LanguageSettingsScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleContentLanguage(code) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleContentLanguage(code) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Text(
                         text = option.nativeLabel,

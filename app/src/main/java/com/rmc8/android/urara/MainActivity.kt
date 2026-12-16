@@ -68,22 +68,27 @@ class MainActivity : ComponentActivity() {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
                 val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 if (text.isNotBlank() || streamUri != null) {
-                    pendingSharePayload = SharedPostPayload(
-                        text = text,
-                        imageUris = listOfNotNull(streamUri),
-                    )
+                    pendingSharePayload =
+                        SharedPostPayload(
+                            text = text,
+                            imageUris = listOfNotNull(streamUri),
+                        )
                 }
             }
+
             Intent.ACTION_SEND_MULTIPLE -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-                val uris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                    .orEmpty()
-                    .take(4)
+                val uris =
+                    IntentCompat
+                        .getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                        .orEmpty()
+                        .take(4)
                 if (text.isNotBlank() || uris.isNotEmpty()) {
-                    pendingSharePayload = SharedPostPayload(
-                        text = text,
-                        imageUris = uris,
-                    )
+                    pendingSharePayload =
+                        SharedPostPayload(
+                            text = text,
+                            imageUris = uris,
+                        )
                 }
             }
         }

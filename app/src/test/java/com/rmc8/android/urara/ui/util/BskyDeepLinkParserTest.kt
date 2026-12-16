@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BskyDeepLinkParserTest {
-
     @Test
     fun `parses profile post feed list and starter pack links`() {
         assertEquals(

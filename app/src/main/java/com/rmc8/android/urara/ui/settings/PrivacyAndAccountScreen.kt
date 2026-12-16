@@ -36,7 +36,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -74,25 +73,26 @@ fun PrivacyAndAccountScreen(
     var newPasswordName by remember { mutableStateOf("") }
     var pendingCarBytes by remember { mutableStateOf<ByteArray?>(null) }
 
-    val saveCarLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { uri ->
-        val bytes = pendingCarBytes
-        pendingCarBytes = null
-        if (uri != null && bytes != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(bytes)
-                }
-            }.onSuccess {
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(
-                        resources.getString(R.string.account_export_done),
-                    )
+    val saveCarLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+        ) { uri ->
+            val bytes = pendingCarBytes
+            pendingCarBytes = null
+            if (uri != null && bytes != null) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(bytes)
+                    }
+                }.onSuccess {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(
+                            resources.getString(R.string.account_export_done),
+                        )
+                    }
                 }
             }
         }
-    }
 
     LaunchedEffect(uiState.errorMessage) {
         val msg = uiState.errorMessage ?: return@LaunchedEffect
@@ -100,11 +100,12 @@ fun PrivacyAndAccountScreen(
         viewModel.clearError()
     }
 
-    val dmOptions = listOf(
-        "all" to stringResource(R.string.privacy_dm_everyone),
-        "following" to stringResource(R.string.privacy_dm_following),
-        "none" to stringResource(R.string.privacy_dm_none),
-    )
+    val dmOptions =
+        listOf(
+            "all" to stringResource(R.string.privacy_dm_everyone),
+            "following" to stringResource(R.string.privacy_dm_following),
+            "none" to stringResource(R.string.privacy_dm_none),
+        )
 
     Scaffold(
         topBar = {
@@ -130,19 +131,21 @@ fun PrivacyAndAccountScreen(
     ) { innerPadding ->
         if (uiState.isLoading) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState()),
             ) {
                 Text(
                     text = stringResource(R.string.privacy_section_dm),
@@ -156,12 +159,12 @@ fun PrivacyAndAccountScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !uiState.isUpdating) {
-                                viewModel.setAllowIncomingDm(mode)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !uiState.isUpdating) {
+                                    viewModel.setAllowIncomingDm(mode)
+                                }.padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(text = label, style = MaterialTheme.typography.bodyLarge)
                         RadioButton(selected = selected, onClick = null)
@@ -190,9 +193,10 @@ fun PrivacyAndAccountScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         OutlinedTextField(
                             value = newPasswordName,
@@ -216,9 +220,10 @@ fun PrivacyAndAccountScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -255,9 +260,10 @@ fun PrivacyAndAccountScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(
@@ -295,9 +301,10 @@ fun PrivacyAndAccountScreen(
                         }
                     },
                     enabled = !uiState.isExporting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     if (uiState.isExporting) {
                         CircularProgressIndicator(

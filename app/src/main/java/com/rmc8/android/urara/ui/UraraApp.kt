@@ -61,14 +61,14 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -101,11 +101,11 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.AccentColorOption
-import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.PostDraft
+import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -131,12 +131,12 @@ import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
-import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
+import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
-import com.rmc8.android.urara.ui.settings.ExperimentalSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
+import com.rmc8.android.urara.ui.settings.ExperimentalSettingsScreen
 import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
 import com.rmc8.android.urara.ui.settings.ModerationScreen
 import com.rmc8.android.urara.ui.settings.NotificationSettingsScreen
@@ -306,12 +306,13 @@ fun UraraApp(
                         LaunchedEffect(Unit) {
                             appViewModel.refreshCurrentProfileIfNeeded()
                         }
-                        val showBottomBar = currentDest?.let { dest ->
-                            dest.hasRoute<TimelineRoute>() ||
+                        val showBottomBar =
+                            currentDest?.let { dest ->
+                                dest.hasRoute<TimelineRoute>() ||
                                     dest.hasRoute<SearchRoute>() ||
                                     dest.hasRoute<NotificationsRoute>() ||
                                     dest.hasRoute<ChatRoute>()
-                        } ?: true
+                            } ?: true
 
                         val navigateTopLevel: (Any) -> Unit = { route ->
                             navController.navigate(route) {
@@ -362,48 +363,53 @@ fun UraraApp(
                                     if (showBottomBar) {
                                         Surface(tonalElevation = 2.dp) {
                                             Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .windowInsetsPadding(NavigationBarDefaults.windowInsets),
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .windowInsetsPadding(NavigationBarDefaults.windowInsets),
                                             ) {
                                                 HorizontalDivider(
                                                     thickness = 0.5.dp,
                                                     color = MaterialTheme.colorScheme.outlineVariant,
                                                 )
                                                 Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(52.dp),
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .height(52.dp),
                                                     horizontalArrangement = Arrangement.SpaceEvenly,
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
                                                     TOP_LEVEL_TABS.forEach { tab ->
-                                                        val selected = when (tab.route) {
-                                                            TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
-                                                            SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
-                                                            NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
-                                                            ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
-                                                            else -> false
-                                                        }
+                                                        val selected =
+                                                            when (tab.route) {
+                                                                TimelineRoute -> currentDest?.hasRoute<TimelineRoute>() == true
+                                                                SearchRoute -> currentDest?.hasRoute<SearchRoute>() == true
+                                                                NotificationsRoute -> currentDest?.hasRoute<NotificationsRoute>() == true
+                                                                ChatRoute -> currentDest?.hasRoute<ChatRoute>() == true
+                                                                else -> false
+                                                            }
                                                         Box(
                                                             contentAlignment = Alignment.Center,
-                                                            modifier = Modifier
-                                                                .weight(1f)
-                                                                .fillMaxSize()
-                                                                .clickable {
-                                                                    navigateTopLevel(tab.route)
-                                                                },
+                                                            modifier =
+                                                                Modifier
+                                                                    .weight(1f)
+                                                                    .fillMaxSize()
+                                                                    .clickable {
+                                                                        navigateTopLevel(tab.route)
+                                                                    },
                                                         ) {
                                                             BadgedBox(
                                                                 badge = {
                                                                     if (tab.route == NotificationsRoute && notifState.unreadCount > 0) {
                                                                         Badge {
                                                                             Text(
-                                                                                text = if (notifState.unreadCount > 99) {
-                                                                                    "99+"
-                                                                                } else {
-                                                                                    notifState.unreadCount.toString()
-                                                                                },
+                                                                                text =
+                                                                                    if (notifState.unreadCount > 99) {
+                                                                                        "99+"
+                                                                                    } else {
+                                                                                        notifState.unreadCount.toString()
+                                                                                    },
                                                                             )
                                                                         }
                                                                     }
@@ -412,11 +418,12 @@ fun UraraApp(
                                                                 Icon(
                                                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                                                     contentDescription = stringResource(tab.labelResId),
-                                                                    tint = if (selected) {
-                                                                        MaterialTheme.colorScheme.primary
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                                    },
+                                                                    tint =
+                                                                        if (selected) {
+                                                                            MaterialTheme.colorScheme.primary
+                                                                        } else {
+                                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                                        },
                                                                     modifier = Modifier.size(24.dp),
                                                                 )
                                                             }
@@ -428,18 +435,20 @@ fun UraraApp(
                                     }
                                 },
                             ) { outerPadding ->
-                                val bottomPadding = if (showBottomBar) {
-                                    PaddingValues(bottom = outerPadding.calculateBottomPadding())
-                                } else {
-                                    PaddingValues(0.dp)
-                                }
+                                val bottomPadding =
+                                    if (showBottomBar) {
+                                        PaddingValues(bottom = outerPadding.calculateBottomPadding())
+                                    } else {
+                                        PaddingValues(0.dp)
+                                    }
 
                                 val openCollection: (QuotedCollectionUiModel) -> Unit = { collection ->
-                                    val mode = when (collection.type) {
-                                        QuotedCollectionType.FEED -> CollectionFeedMode.FEED
-                                        QuotedCollectionType.LIST -> CollectionFeedMode.LIST
-                                        QuotedCollectionType.STARTER_PACK -> null
-                                    }
+                                    val mode =
+                                        when (collection.type) {
+                                            QuotedCollectionType.FEED -> CollectionFeedMode.FEED
+                                            QuotedCollectionType.LIST -> CollectionFeedMode.LIST
+                                            QuotedCollectionType.STARTER_PACK -> null
+                                        }
                                     if (mode != null && collection.uri.isNotBlank()) {
                                         navController.navigate(
                                             CollectionFeedRoute(
@@ -451,60 +460,61 @@ fun UraraApp(
                                     }
                                 }
                                 CompositionLocalProvider(
-                                    LocalPostExtraActions provides PostExtraActions(
-                                        bookmarkedUris = bookmarkedUris,
-                                        standardSiteReactions = standardSiteReactions,
-                                        onStandardSiteReact = { link ->
-                                            appViewModel.toggleStandardSiteReaction(link)
-                                        },
-                                        onToggleBookmark = { post ->
-                                            appViewModel.toggleBookmark(post) { added, success ->
-                                                drawerScope.launch {
-                                                    appSnackbarHostState.showSnackbar(
-                                                        resources.getString(
-                                                            when {
-                                                                !success -> R.string.error_network
-                                                                added -> R.string.bookmark_added
-                                                                else -> R.string.bookmark_removed
-                                                            },
-                                                        ),
-                                                    )
+                                    LocalPostExtraActions provides
+                                        PostExtraActions(
+                                            bookmarkedUris = bookmarkedUris,
+                                            standardSiteReactions = standardSiteReactions,
+                                            onStandardSiteReact = { link ->
+                                                appViewModel.toggleStandardSiteReaction(link)
+                                            },
+                                            onToggleBookmark = { post ->
+                                                appViewModel.toggleBookmark(post) { added, success ->
+                                                    drawerScope.launch {
+                                                        appSnackbarHostState.showSnackbar(
+                                                            resources.getString(
+                                                                when {
+                                                                    !success -> R.string.error_network
+                                                                    added -> R.string.bookmark_added
+                                                                    else -> R.string.bookmark_removed
+                                                                },
+                                                            ),
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onReportPost = { post -> pendingReportPost = post },
-                                        onOpenReactions = { post ->
-                                            navController.navigate(PostReactionsRoute(post.uri))
-                                        },
-                                        hiddenPostUris = hiddenPostUris,
-                                        mutedThreadRoots = mutedThreadRoots,
-                                        onHidePost = { post ->
-                                            appViewModel.hidePost(post) { ok ->
-                                                drawerScope.launch {
-                                                    appSnackbarHostState.showSnackbar(
-                                                        resources.getString(
-                                                            if (ok) R.string.post_hidden_notice else R.string.error_network,
-                                                        ),
-                                                    )
+                                            },
+                                            onReportPost = { post -> pendingReportPost = post },
+                                            onOpenReactions = { post ->
+                                                navController.navigate(PostReactionsRoute(post.uri))
+                                            },
+                                            hiddenPostUris = hiddenPostUris,
+                                            mutedThreadRoots = mutedThreadRoots,
+                                            onHidePost = { post ->
+                                                appViewModel.hidePost(post) { ok ->
+                                                    drawerScope.launch {
+                                                        appSnackbarHostState.showSnackbar(
+                                                            resources.getString(
+                                                                if (ok) R.string.post_hidden_notice else R.string.error_network,
+                                                            ),
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                        onToggleMuteThread = { post ->
-                                            appViewModel.toggleMuteThread(post) { muted, ok ->
-                                                drawerScope.launch {
-                                                    appSnackbarHostState.showSnackbar(
-                                                        resources.getString(
-                                                            when {
-                                                                !ok -> R.string.error_network
-                                                                muted -> R.string.thread_muted_notice
-                                                                else -> R.string.thread_unmuted_notice
-                                                            },
-                                                        ),
-                                                    )
+                                            },
+                                            onToggleMuteThread = { post ->
+                                                appViewModel.toggleMuteThread(post) { muted, ok ->
+                                                    drawerScope.launch {
+                                                        appSnackbarHostState.showSnackbar(
+                                                            resources.getString(
+                                                                when {
+                                                                    !ok -> R.string.error_network
+                                                                    muted -> R.string.thread_muted_notice
+                                                                    else -> R.string.thread_unmuted_notice
+                                                                },
+                                                            ),
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        },
-                                    ),
+                                            },
+                                        ),
                                     LocalAccountReportAction provides { did, reasonType, note ->
                                         appViewModel.reportAccount(did, reasonType, note) { ok ->
                                             drawerScope.launch {
@@ -560,9 +570,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<SearchRoute> {
-                                            val timelineEntry = remember(navController.currentBackStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(navController.currentBackStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             SearchScreen(
@@ -589,9 +600,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<TagSearchRoute> {
-                                            val timelineEntry = remember(navController.currentBackStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(navController.currentBackStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             SearchScreen(
@@ -630,9 +642,10 @@ fun UraraApp(
                                         }
                                         composable<MyProfileRoute> { backStackEntry ->
                                             val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
-                                            val timelineEntry = remember(backStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             val profileUpdated by backStackEntry.savedStateHandle
@@ -655,8 +668,8 @@ fun UraraApp(
                                                     navController.navigate(
                                                         ChatConvoRoute(
                                                             convoId = convoId,
-                                                            title = title
-                                                        )
+                                                            title = title,
+                                                        ),
                                                     )
                                                 },
                                                 onPostClick = { postUri ->
@@ -678,7 +691,7 @@ fun UraraApp(
                                                         ActorListRoute(
                                                             ActorListMode.FOLLOWERS.name,
                                                             did,
-                                                            followersTitle
+                                                            followersTitle,
                                                         ),
                                                     )
                                                 },
@@ -711,9 +724,10 @@ fun UraraApp(
                                         }
                                         composable<ProfileRoute> { backStackEntry ->
                                             val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
-                                            val timelineEntry = remember(backStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             val profileUpdated by backStackEntry.savedStateHandle
@@ -736,8 +750,8 @@ fun UraraApp(
                                                     navController.navigate(
                                                         ChatConvoRoute(
                                                             convoId = convoId,
-                                                            title = title
-                                                        )
+                                                            title = title,
+                                                        ),
                                                     )
                                                 },
                                                 onPostClick = { postUri ->
@@ -759,7 +773,7 @@ fun UraraApp(
                                                         ActorListRoute(
                                                             ActorListMode.FOLLOWERS.name,
                                                             did,
-                                                            followersTitle
+                                                            followersTitle,
                                                         ),
                                                     )
                                                 },
@@ -792,9 +806,10 @@ fun UraraApp(
                                         }
                                         composable<ProfileSearchRoute> { backStack ->
                                             val route = backStack.toRoute<ProfileSearchRoute>()
-                                            val timelineEntry = remember(backStack) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStack) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             ProfileSearchScreen(
@@ -890,7 +905,7 @@ fun UraraApp(
                                             AdvancedSettingsScreen(
                                                 onExperimentalSettingsClick = {
                                                     navController.navigate(
-                                                        ExperimentalSettingsRoute
+                                                        ExperimentalSettingsRoute,
                                                     )
                                                 },
                                                 activeSession = activeSession,
@@ -901,21 +916,22 @@ fun UraraApp(
                                                 onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
                                                 onNotificationSettingsClick = {
                                                     navController.navigate(
-                                                        NotificationSettingsRoute
+                                                        NotificationSettingsRoute,
                                                     )
                                                 },
                                                 onPrivacyAndAccountClick = {
                                                     navController.navigate(
-                                                        PrivacyAndAccountRoute
+                                                        PrivacyAndAccountRoute,
                                                     )
                                                 },
                                                 onBackClick = { safePopBack() },
                                             )
                                         }
                                         composable<FeedsRoute> {
-                                            val timelineEntry = remember(navController.currentBackStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(navController.currentBackStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: com.rmc8.android.urara.ui.timeline.TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             FeedsScreen(
@@ -933,9 +949,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<BookmarksRoute> {
-                                            val timelineEntry = remember(navController.currentBackStackEntry) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(navController.currentBackStackEntry) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             BookmarksScreen(
@@ -943,8 +960,8 @@ fun UraraApp(
                                                 onPostClick = { postUri ->
                                                     navController.navigate(
                                                         PostThreadRoute(
-                                                            postUri
-                                                        )
+                                                            postUri,
+                                                        ),
                                                     )
                                                 },
                                                 onAuthorClick = { actor -> navController.navigate(ProfileRoute(actor)) },
@@ -966,8 +983,8 @@ fun UraraApp(
                                                     navController.navigate(
                                                         ChatConvoRoute(
                                                             convoId = convoId,
-                                                            title = title
-                                                        )
+                                                            title = title,
+                                                        ),
                                                     )
                                                 },
                                                 currentAvatarUrl = currentProfile?.avatar,
@@ -984,9 +1001,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<ComposePostRoute> { backStack ->
-                                            val parentEntry = remember(backStack) {
-                                                navController.getBackStackEntry(TimelineRoute)
-                                            }
+                                            val parentEntry =
+                                                remember(backStack) {
+                                                    navController.getBackStackEntry(TimelineRoute)
+                                                }
                                             val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
                                             ComposePostScreen(
                                                 onBackClick = { safePopBack() },
@@ -1020,9 +1038,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<PostThreadRoute> { backStack ->
-                                            val timelineEntry = remember(backStack) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStack) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             PostThreadScreen(
@@ -1051,7 +1070,7 @@ fun UraraApp(
                                                         ActorListRoute(
                                                             ActorListMode.REPOSTED_BY.name,
                                                             uri,
-                                                            repostsTitle
+                                                            repostsTitle,
                                                         ),
                                                     )
                                                 },
@@ -1061,9 +1080,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<PostQuotesRoute> { backStack ->
-                                            val timelineEntry = remember(backStack) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStack) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             PostQuotesScreen(
@@ -1101,9 +1121,10 @@ fun UraraApp(
                                             )
                                         }
                                         composable<CollectionFeedRoute> { backStack ->
-                                            val timelineEntry = remember(backStack) {
-                                                runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                            }
+                                            val timelineEntry =
+                                                remember(backStack) {
+                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
+                                                }
                                             val timelineViewModel: TimelineViewModel? =
                                                 timelineEntry?.let { hiltViewModel(it) }
                                             CollectionFeedScreen(

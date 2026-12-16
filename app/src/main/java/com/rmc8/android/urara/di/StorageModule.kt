@@ -7,8 +7,8 @@ import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DataStoreAppPreferencesStore
 import com.rmc8.android.urara.data.local.DataStoreDraftStore
 import com.rmc8.android.urara.data.local.DataStoreSessionStore
-import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.DataStoreThemePreferencesStore
+import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.RoomTimelineCacheStore
 import com.rmc8.android.urara.data.local.SessionCipher
 import com.rmc8.android.urara.data.local.SessionStore
@@ -27,7 +27,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class StorageModule {
-
     @Binds
     @Singleton
     abstract fun bindSessionStore(impl: DataStoreSessionStore): SessionStore
@@ -55,17 +54,18 @@ abstract class StorageModule {
     companion object {
         @Provides
         @Singleton
-        fun provideUraraDatabase(@ApplicationContext context: Context): UraraDatabase {
-            return Room.databaseBuilder(
-                context,
-                UraraDatabase::class.java,
-                "urara.db",
-            ).fallbackToDestructiveMigration(dropAllTables = true).build()
-        }
+        fun provideUraraDatabase(
+            @ApplicationContext context: Context,
+        ): UraraDatabase =
+            Room
+                .databaseBuilder(
+                    context,
+                    UraraDatabase::class.java,
+                    "urara.db",
+                ).fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
 
         @Provides
-        fun provideTimelineCacheDao(database: UraraDatabase): TimelineCacheDao {
-            return database.timelineCacheDao()
-        }
+        fun provideTimelineCacheDao(database: UraraDatabase): TimelineCacheDao = database.timelineCacheDao()
     }
 }

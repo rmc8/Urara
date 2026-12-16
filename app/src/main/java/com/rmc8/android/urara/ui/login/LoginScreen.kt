@@ -57,12 +57,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import com.rmc8.android.urara.ui.util.asString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.ui.util.asString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,13 +115,14 @@ fun LoginScreen(
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -151,7 +152,8 @@ fun LoginScreen(
                 onClick = {
                     viewModel.startOAuthLogin(
                         onLaunchCustomTab = { authUrl ->
-                            CustomTabsIntent.Builder()
+                            CustomTabsIntent
+                                .Builder()
                                 .build()
                                 .launchUrl(context, Uri.parse(authUrl))
                         },
@@ -160,9 +162,10 @@ fun LoginScreen(
                 },
                 enabled = !uiState.isLoading,
                 shape = fieldShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
@@ -238,10 +241,11 @@ fun LoginScreen(
                         singleLine = true,
                         enabled = !uiState.isLoading,
                         shape = fieldShape,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Next,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Next,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -257,17 +261,19 @@ fun LoginScreen(
                         singleLine = true,
                         enabled = !uiState.isLoading,
                         shape = fieldShape,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    val passwordState = rememberTextFieldState(
-                        initialText = if (isAddingAccount) "" else uiState.appPassword,
-                    )
+                    val passwordState =
+                        rememberTextFieldState(
+                            initialText = if (isAddingAccount) "" else uiState.appPassword,
+                        )
                     var passwordHidden by remember { mutableStateOf(true) }
 
                     LaunchedEffect(passwordState.text) {
@@ -282,31 +288,35 @@ fun LoginScreen(
                         },
                         enabled = !uiState.isLoading,
                         shape = fieldShape,
-                        textObfuscationMode = if (passwordHidden) {
-                            TextObfuscationMode.RevealLastTyped
-                        } else {
-                            TextObfuscationMode.Visible
-                        },
+                        textObfuscationMode =
+                            if (passwordHidden) {
+                                TextObfuscationMode.RevealLastTyped
+                            } else {
+                                TextObfuscationMode.Visible
+                            },
                         trailingIcon = {
                             IconButton(onClick = { passwordHidden = !passwordHidden }) {
                                 Icon(
-                                    imageVector = if (passwordHidden) {
-                                        Icons.Filled.Visibility
-                                    } else {
-                                        Icons.Filled.VisibilityOff
-                                    },
-                                    contentDescription = if (passwordHidden) {
-                                        stringResource(R.string.cd_show_password)
-                                    } else {
-                                        stringResource(R.string.cd_hide_password)
-                                    },
+                                    imageVector =
+                                        if (passwordHidden) {
+                                            Icons.Filled.Visibility
+                                        } else {
+                                            Icons.Filled.VisibilityOff
+                                        },
+                                    contentDescription =
+                                        if (passwordHidden) {
+                                            stringResource(R.string.cd_show_password)
+                                        } else {
+                                            stringResource(R.string.cd_hide_password)
+                                        },
                                 )
                             }
                         },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
                         onKeyboardAction = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -316,9 +326,10 @@ fun LoginScreen(
                         onClick = { viewModel.login(onSuccess = onLoginSuccess ?: {}) },
                         enabled = !uiState.isLoading,
                         shape = fieldShape,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.login_sign_in),

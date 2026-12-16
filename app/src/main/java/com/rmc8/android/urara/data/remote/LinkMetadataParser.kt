@@ -11,7 +11,10 @@ object LinkMetadataParser {
     private val linkTagRegex = Regex("""<link\b[^>]*>""", RegexOption.IGNORE_CASE)
     private val standardSiteRelRegex = Regex("""^site\.standard\.(document|publication)$""", RegexOption.IGNORE_CASE)
 
-    fun parse(url: String, html: String): LinkPreview {
+    fun parse(
+        url: String,
+        html: String,
+    ): LinkPreview {
         val metas = mutableMapOf<String, String>()
         for (tag in metaTagRegex.findAll(html)) {
             val attrs = mutableMapOf<String, String>()
@@ -27,19 +30,25 @@ object LinkMetadataParser {
             }
         }
 
-        val fallbackTitle = titleTagRegex.find(html)?.groupValues?.getOrNull(1)
-            ?.let(::decodeHtmlEntities)
-            ?.replace(Regex("\\s+"), " ")
-            ?.trim()
-            .orEmpty()
+        val fallbackTitle =
+            titleTagRegex
+                .find(html)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.let(::decodeHtmlEntities)
+                ?.replace(Regex("\\s+"), " ")
+                ?.trim()
+                .orEmpty()
 
-        val title = metas["og:title"]
-            ?: metas["twitter:title"]
-            ?: fallbackTitle.ifEmpty { url }
-        val description = metas["og:description"]
-            ?: metas["twitter:description"]
-            ?: metas["description"]
-            ?: ""
+        val title =
+            metas["og:title"]
+                ?: metas["twitter:title"]
+                ?: fallbackTitle.ifEmpty { url }
+        val description =
+            metas["og:description"]
+                ?: metas["twitter:description"]
+                ?: metas["description"]
+                ?: ""
         val rawImage = metas["og:image"] ?: metas["twitter:image"]
         val resolvedThumb = rawImage?.let { resolveUrl(url, it) }
 
@@ -67,20 +76,21 @@ object LinkMetadataParser {
         )
     }
 
-    private fun resolveUrl(baseUrl: String, candidate: String): String? {
-        return runCatching {
+    private fun resolveUrl(
+        baseUrl: String,
+        candidate: String,
+    ): String? =
+        runCatching {
             val resolved = URI(baseUrl).resolve(candidate).toString()
             resolved.takeIf { it.startsWith("http://") || it.startsWith("https://") }
         }.getOrNull()
-    }
 
-    private fun decodeHtmlEntities(input: String): String {
-        return input
+    private fun decodeHtmlEntities(input: String): String =
+        input
             .replace("&amp;", "&")
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&quot;", "\"")
             .replace("&#39;", "'")
             .replace("&apos;", "'")
-    }
 }

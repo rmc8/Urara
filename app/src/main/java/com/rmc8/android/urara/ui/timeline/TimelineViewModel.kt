@@ -135,13 +135,14 @@ data class PostUiModel(
     val viewerRepostUri: String?,
 ) {
     val contentType: String
-        get() = when {
-            images.isNotEmpty() && quotedPost != null -> "images_quote"
-            images.isNotEmpty() -> "images"
-            externalLink != null -> "external"
-            quotedPost != null -> "quote"
-            else -> "text"
-        }
+        get() =
+            when {
+                images.isNotEmpty() && quotedPost != null -> "images_quote"
+                images.isNotEmpty() -> "images"
+                externalLink != null -> "external"
+                quotedPost != null -> "quote"
+                else -> "text"
+            }
 }
 
 data class AttachedImageDraft(
@@ -195,629 +196,675 @@ data class TimelineUiState(
 ) {
     val visiblePosts: List<PostUiModel>
         get() {
-            val base = if (localMuteRules.isEmpty()) {
-                posts
-            } else {
-                posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
-            }
+            val base =
+                if (localMuteRules.isEmpty()) {
+                    posts
+                } else {
+                    posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
+                }
             return if (activeFilters.isEmpty()) {
                 base
             } else {
                 base.filter { post ->
-                    (!activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
-                            post.images.isNotEmpty() || post.hasVideo) &&
-                            (!activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
-                                    post.repostedBy == null) &&
-                            (!activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
-                                    post.replyRootRef == null) &&
-                            (!activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
-                                    JAPANESE_CHAR_REGEX.containsMatchIn(post.text))
+                    (
+                        !activeFilters.contains(TimelineQuickFilter.MEDIA_ONLY) ||
+                            post.images.isNotEmpty() || post.hasVideo
+                    ) &&
+                        (
+                            !activeFilters.contains(TimelineQuickFilter.HIDE_REPOSTS) ||
+                                post.repostedBy == null
+                        ) &&
+                        (
+                            !activeFilters.contains(TimelineQuickFilter.HIDE_REPLIES) ||
+                                post.replyRootRef == null
+                        ) &&
+                        (
+                            !activeFilters.contains(TimelineQuickFilter.JAPANESE_ONLY) ||
+                                JAPANESE_CHAR_REGEX.containsMatchIn(post.text)
+                        )
                 }
             }
         }
 }
 
 @HiltViewModel
-class TimelineViewModel @Inject constructor(
-    private val atProtoClient: AtProtoClient,
-    private val sessionStore: SessionStore,
-    private val timelineCacheStore: TimelineCacheStore,
-    private val localMuteStore: LocalMuteStore? = null,
-) : ViewModel() {
+class TimelineViewModel
+    @Inject
+    constructor(
+        private val atProtoClient: AtProtoClient,
+        private val sessionStore: SessionStore,
+        private val timelineCacheStore: TimelineCacheStore,
+        private val localMuteStore: LocalMuteStore? = null,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(TimelineUiState())
+        val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(TimelineUiState())
-    val uiState: StateFlow<TimelineUiState> = _uiState.asStateFlow()
+        private data class FeedCacheEntry(
+            val posts: List<PostUiModel>,
+            val cursor: String?,
+        )
 
-    private data class FeedCacheEntry(
-        val posts: List<PostUiModel>,
-        val cursor: String?,
-    )
+        private val feedCache = mutableMapOf<String, FeedCacheEntry>()
+        private var mentionSearchJob: Job? = null
 
-    private val feedCache = mutableMapOf<String, FeedCacheEntry>()
-    private var mentionSearchJob: Job? = null
+        companion object {
+            private const val FOLLOWING_FEED_KEY = "__following__"
+        }
 
-    companion object {
-        private const val FOLLOWING_FEED_KEY = "__following__"
-    }
-
-    init {
-        if (localMuteStore != null) {
+        init {
+            if (localMuteStore != null) {
+                viewModelScope.launch {
+                    localMuteStore.rulesFlow.collect { rules ->
+                        _uiState.update { it.copy(localMuteRules = rules) }
+                    }
+                }
+            }
             viewModelScope.launch {
-                localMuteStore.rulesFlow.collect { rules ->
-                    _uiState.update { it.copy(localMuteRules = rules) }
+                sessionStore.accountsFlow.collect { accounts ->
+                    _uiState.update { it.copy(savedAccounts = accounts) }
                 }
             }
-        }
-        viewModelScope.launch {
-            sessionStore.accountsFlow.collect { accounts ->
-                _uiState.update { it.copy(savedAccounts = accounts) }
-            }
-        }
-        viewModelScope.launch {
-            sessionStore.sessionFlow
-                .distinctUntilChangedBy { it?.did }
-                .collect { session ->
-                    feedCache.clear()
-                    _uiState.update {
-                        it.copy(
-                            currentUserDid = session?.did,
-                            currentUserHandle = session?.handle,
-                            currentUserDisplayName = session?.displayName,
-                            currentUserAvatarUrl = session?.avatarUrl,
-                            posts = emptyList(),
-                            feeds = emptyList(),
-                            selectedFeedUri = null,
-                            cursor = null,
-                            quotingPost = null,
-                            errorMessage = null,
-                        )
-                    }
-                    if (session != null) {
-                        loadInitial()
-                        loadSavedFeeds()
-                        runCatching { atProtoClient.getProfile(session.did) }
-                            .onSuccess { profile ->
-                                sessionStore.updateAccountProfile(
-                                    did = profile.did,
-                                    displayName = profile.displayName,
-                                    avatarUrl = profile.avatar,
-                                )
-                                _uiState.update {
-                                    it.copy(
-                                        currentUserHandle = profile.handle,
-                                        currentUserDisplayName = profile.displayName?.takeIf { name -> name.isNotBlank() },
-                                        currentUserAvatarUrl = profile.avatar,
+            viewModelScope.launch {
+                sessionStore.sessionFlow
+                    .distinctUntilChangedBy { it?.did }
+                    .collect { session ->
+                        feedCache.clear()
+                        _uiState.update {
+                            it.copy(
+                                currentUserDid = session?.did,
+                                currentUserHandle = session?.handle,
+                                currentUserDisplayName = session?.displayName,
+                                currentUserAvatarUrl = session?.avatarUrl,
+                                posts = emptyList(),
+                                feeds = emptyList(),
+                                selectedFeedUri = null,
+                                cursor = null,
+                                quotingPost = null,
+                                errorMessage = null,
+                            )
+                        }
+                        if (session != null) {
+                            loadInitial()
+                            loadSavedFeeds()
+                            runCatching { atProtoClient.getProfile(session.did) }
+                                .onSuccess { profile ->
+                                    sessionStore.updateAccountProfile(
+                                        did = profile.did,
+                                        displayName = profile.displayName,
+                                        avatarUrl = profile.avatar,
                                     )
+                                    _uiState.update {
+                                        it.copy(
+                                            currentUserHandle = profile.handle,
+                                            currentUserDisplayName = profile.displayName?.takeIf { name -> name.isNotBlank() },
+                                            currentUserAvatarUrl = profile.avatar,
+                                        )
+                                    }
                                 }
-                            }
+                        }
                     }
-                }
-        }
-    }
-
-    fun loadInitial() {
-        val targetFeedUri = _uiState.value.selectedFeedUri
-        val key = targetFeedUri ?: FOLLOWING_FEED_KEY
-        viewModelScope.launch {
-            val did = _uiState.value.currentUserDid
-            val cachedResponse = if (did != null) {
-                runCatching { timelineCacheStore.getCachedTimeline(did, key) }.getOrNull()
-            } else {
-                null
-            }
-            if (cachedResponse != null && cachedResponse.feed.isNotEmpty() && _uiState.value.posts.isEmpty()) {
-                val cachedPosts = cachedResponse.feed.map { it.toUiModel() }.distinctBy { it.uri }
-                feedCache[key] = FeedCacheEntry(posts = cachedPosts, cursor = cachedResponse.cursor)
-                _uiState.update { current ->
-                    if (current.selectedFeedUri == targetFeedUri) {
-                        current.copy(
-                            posts = cachedPosts,
-                            cursor = cachedResponse.cursor,
-                            isInitialLoading = false,
-                            errorMessage = null,
-                        )
-                    } else {
-                        current
-                    }
-                }
-            } else {
-                _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            }
-            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
-        }
-    }
-
-    fun selectFeed(feedUri: String?) {
-        if (_uiState.value.selectedFeedUri == feedUri) return
-        val key = feedUri ?: FOLLOWING_FEED_KEY
-        val cached = feedCache[key]
-        if (cached != null) {
-            _uiState.update {
-                it.copy(
-                    selectedFeedUri = feedUri,
-                    posts = cached.posts,
-                    cursor = cached.cursor,
-                    isInitialLoading = false,
-                    isLoadingMore = false,
-                    errorMessage = null,
-                )
-            }
-            return
-        }
-        _uiState.update {
-            it.copy(
-                selectedFeedUri = feedUri,
-                posts = emptyList(),
-                cursor = null,
-                isInitialLoading = true,
-                isLoadingMore = false,
-                errorMessage = null,
-            )
-        }
-        viewModelScope.launch {
-            fetchTimeline(cursor = null, append = false, targetFeedUri = feedUri)
-        }
-    }
-
-    fun toggleQuickFilter(filter: TimelineQuickFilter) {
-        _uiState.update { state ->
-            val updated = if (filter in state.activeFilters) {
-                state.activeFilters - filter
-            } else {
-                state.activeFilters + filter
-            }
-            state.copy(activeFilters = updated)
-        }
-    }
-
-    fun clearQuickFilters() {
-        _uiState.update { it.copy(activeFilters = emptySet()) }
-    }
-
-    fun muteTag(tag: String) {
-        val normalized = if (tag.startsWith("#")) tag else "#$tag"
-        localMuteStore?.addRule(normalized, isRegex = false)
-    }
-
-    fun refresh() {
-        if (_uiState.value.isRefreshing) return
-        val targetFeedUri = _uiState.value.selectedFeedUri
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
-            loadSavedFeeds()
-        }
-    }
-
-    fun getCachedPosts(feedUri: String?): List<PostUiModel>? =
-        feedCache[feedUri ?: FOLLOWING_FEED_KEY]?.posts
-
-    fun refreshSavedFeeds() {
-        loadSavedFeeds()
-    }
-
-    private fun loadSavedFeeds() {
-        viewModelScope.launch {
-            runCatching {
-                val uris = atProtoClient.getSavedFeedUris(pinnedOnly = true)
-                atProtoClient.getFeedGenerators(uris)
-            }.onSuccess { generators ->
-                _uiState.update { state ->
-                    val validSelected = state.selectedFeedUri?.takeIf { selected ->
-                        generators.any { it.uri == selected }
-                    }
-                    state.copy(
-                        feeds = generators,
-                        selectedFeedUri = validSelected,
-                    )
-                }
             }
         }
-    }
 
-    fun loadMore() {
-        val state = _uiState.value
-        val nextCursor = state.cursor ?: return
-        if (state.isLoadingMore || state.isRefreshing || state.isInitialLoading) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            fetchTimeline(cursor = nextCursor, append = true, targetFeedUri = state.selectedFeedUri)
-        }
-    }
-
-    private suspend fun fetchTimeline(
-        cursor: String?,
-        append: Boolean,
-        targetFeedUri: String? = _uiState.value.selectedFeedUri,
-    ) {
-        val key = targetFeedUri ?: FOLLOWING_FEED_KEY
-        runCatching {
-            if (targetFeedUri == null) {
-                atProtoClient.getTimeline(cursor = cursor)
-            } else {
-                atProtoClient.getFeed(feedUri = targetFeedUri, cursor = cursor)
-            }
-        }.onSuccess { response ->
-            val mapped = response.feed.map { it.toUiModel() }
-            val existingPosts = feedCache[key]?.posts.orEmpty()
-            val merged = if (append) {
-                (existingPosts + mapped).distinctBy { it.uri }
-            } else {
-                mapped.distinctBy { it.uri }
-            }
-            feedCache[key] = FeedCacheEntry(posts = merged, cursor = response.cursor)
-            if (!append) {
+        fun loadInitial() {
+            val targetFeedUri = _uiState.value.selectedFeedUri
+            val key = targetFeedUri ?: FOLLOWING_FEED_KEY
+            viewModelScope.launch {
                 val did = _uiState.value.currentUserDid
-                if (did != null) {
-                    runCatching { timelineCacheStore.saveTimeline(did, key, response) }
-                }
-            }
-
-            _uiState.update { current ->
-                if (current.selectedFeedUri != targetFeedUri) {
-                    current
+                val cachedResponse =
+                    if (did != null) {
+                        runCatching { timelineCacheStore.getCachedTimeline(did, key) }.getOrNull()
+                    } else {
+                        null
+                    }
+                if (cachedResponse != null && cachedResponse.feed.isNotEmpty() && _uiState.value.posts.isEmpty()) {
+                    val cachedPosts = cachedResponse.feed.map { it.toUiModel() }.distinctBy { it.uri }
+                    feedCache[key] = FeedCacheEntry(posts = cachedPosts, cursor = cachedResponse.cursor)
+                    _uiState.update { current ->
+                        if (current.selectedFeedUri == targetFeedUri) {
+                            current.copy(
+                                posts = cachedPosts,
+                                cursor = cachedResponse.cursor,
+                                isInitialLoading = false,
+                                errorMessage = null,
+                            )
+                        } else {
+                            current
+                        }
+                    }
                 } else {
-                    current.copy(
-                        posts = merged,
-                        cursor = response.cursor,
+                    _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+                }
+                fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
+            }
+        }
+
+        fun selectFeed(feedUri: String?) {
+            if (_uiState.value.selectedFeedUri == feedUri) return
+            val key = feedUri ?: FOLLOWING_FEED_KEY
+            val cached = feedCache[key]
+            if (cached != null) {
+                _uiState.update {
+                    it.copy(
+                        selectedFeedUri = feedUri,
+                        posts = cached.posts,
+                        cursor = cached.cursor,
                         isInitialLoading = false,
-                        isRefreshing = false,
                         isLoadingMore = false,
                         errorMessage = null,
                     )
                 }
+                return
             }
-        }.onFailure { error ->
-            _uiState.update { current ->
-                if (current.selectedFeedUri != targetFeedUri) {
-                    current
-                } else {
-                    current.copy(
-                        isInitialLoading = false,
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                        errorMessage = error.toUiText(R.string.error_timeline_load),
-                    )
-                }
-            }
-        }
-    }
-
-    fun toggleLike(post: PostUiModel) {
-        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    fun toggleRepost(post: PostUiModel) {
-        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    suspend fun fetchLinkPreview(url: String): LinkPreview? {
-        return atProtoClient.fetchLinkPreview(url)
-    }
-
-    fun setQuoteTarget(post: PostUiModel?) {
-        _uiState.update { it.copy(quotingPost = post) }
-    }
-
-    fun createPost(
-        text: String,
-        customLinks: List<CustomLinkSpan> = emptyList(),
-        images: List<AttachedImageDraft> = emptyList(),
-        videoUri: Uri? = null,
-        linkCard: LinkCardDraft? = null,
-        langs: List<String> = emptyList(),
-        replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
-        disableQuotes: Boolean = false,
-        extraPosts: List<ThreadPostSubmitItem> = emptyList(),
-        accountDid: String? = null,
-        context: Context? = null,
-        onSuccess: () -> Unit,
-    ) {
-        val trimmed = text.trim()
-        val leadingTrim = text.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
-        val adjustedLinks = customLinks.mapNotNull { span ->
-            val start = (span.startChar - leadingTrim).coerceAtLeast(0)
-            val end = (span.endChar - leadingTrim).coerceAtMost(trimmed.length)
-            if (start < end) span.copy(startChar = start, endChar = end) else null
-        }
-        val normalizedLinkUri = linkCard?.uri?.trim()?.takeIf {
-            it.startsWith("http://") || it.startsWith("https://")
-        }
-        val quoteTarget = _uiState.value.quotingPost
-        if (trimmed.isEmpty() && images.isEmpty() && videoUri == null && normalizedLinkUri == null && quoteTarget == null) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isPosting = true, errorMessage = null) }
-            runCatching {
-                val facets = RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
-                    atProtoClient.resolveHandle(handle, accountDid = accountDid)
-                }
-                val mediaEmbed = when {
-                    videoUri != null && context != null -> buildVideoEmbed(context, videoUri, accountDid)
-                    images.isNotEmpty() && context != null -> buildImagesEmbed(context, images, accountDid)
-                    normalizedLinkUri != null -> buildExternalEmbed(
-                        uri = normalizedLinkUri,
-                        title = linkCard.title.trim().ifEmpty { normalizedLinkUri },
-                        description = linkCard.description.trim(),
-                        thumbUrl = linkCard.thumbUrl,
-                        associatedRefs = linkCard.associatedRefs,
-                        accountDid = accountDid,
-                    )
-
-                    else -> null
-                }
-                val embed = when {
-                    quoteTarget != null && mediaEmbed != null -> buildJsonObject {
-                        put($$"$type", JsonPrimitive("app.bsky.embed.recordWithMedia"))
-                        put("record", buildQuoteRecordRef(quoteTarget))
-                        put("media", mediaEmbed)
-                    }
-
-                    quoteTarget != null -> buildQuoteRecordRef(quoteTarget)
-                    else -> mediaEmbed
-                }
-                val created = atProtoClient.createPost(
-                    text = trimmed,
-                    facets = facets,
-                    embed = embed,
-                    langs = langs,
-                    accountDid = accountDid,
+            _uiState.update {
+                it.copy(
+                    selectedFeedUri = feedUri,
+                    posts = emptyList(),
+                    cursor = null,
+                    isInitialLoading = true,
+                    isLoadingMore = false,
+                    errorMessage = null,
                 )
-                if (replyRestriction != ReplyRestriction.EVERYONE) {
-                    atProtoClient.createThreadgate(
-                        postUri = created.uri,
-                        restriction = replyRestriction,
-                        accountDid = accountDid,
-                    )
+            }
+            viewModelScope.launch {
+                fetchTimeline(cursor = null, append = false, targetFeedUri = feedUri)
+            }
+        }
+
+        fun toggleQuickFilter(filter: TimelineQuickFilter) {
+            _uiState.update { state ->
+                val updated =
+                    if (filter in state.activeFilters) {
+                        state.activeFilters - filter
+                    } else {
+                        state.activeFilters + filter
+                    }
+                state.copy(activeFilters = updated)
+            }
+        }
+
+        fun clearQuickFilters() {
+            _uiState.update { it.copy(activeFilters = emptySet()) }
+        }
+
+        fun muteTag(tag: String) {
+            val normalized = if (tag.startsWith("#")) tag else "#$tag"
+            localMuteStore?.addRule(normalized, isRegex = false)
+        }
+
+        fun refresh() {
+            if (_uiState.value.isRefreshing) return
+            val targetFeedUri = _uiState.value.selectedFeedUri
+            viewModelScope.launch {
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
+                loadSavedFeeds()
+            }
+        }
+
+        fun getCachedPosts(feedUri: String?): List<PostUiModel>? = feedCache[feedUri ?: FOLLOWING_FEED_KEY]?.posts
+
+        fun refreshSavedFeeds() {
+            loadSavedFeeds()
+        }
+
+        private fun loadSavedFeeds() {
+            viewModelScope.launch {
+                runCatching {
+                    val uris = atProtoClient.getSavedFeedUris(pinnedOnly = true)
+                    atProtoClient.getFeedGenerators(uris)
+                }.onSuccess { generators ->
+                    _uiState.update { state ->
+                        val validSelected =
+                            state.selectedFeedUri?.takeIf { selected ->
+                                generators.any { it.uri == selected }
+                            }
+                        state.copy(
+                            feeds = generators,
+                            selectedFeedUri = validSelected,
+                        )
+                    }
                 }
-                if (disableQuotes) {
-                    atProtoClient.createPostgateDisableQuotes(
-                        postUri = created.uri,
-                        accountDid = accountDid,
-                    )
+            }
+        }
+
+        fun loadMore() {
+            val state = _uiState.value
+            val nextCursor = state.cursor ?: return
+            if (state.isLoadingMore || state.isRefreshing || state.isInitialLoading) return
+
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoadingMore = true) }
+                fetchTimeline(cursor = nextCursor, append = true, targetFeedUri = state.selectedFeedUri)
+            }
+        }
+
+        private suspend fun fetchTimeline(
+            cursor: String?,
+            append: Boolean,
+            targetFeedUri: String? = _uiState.value.selectedFeedUri,
+        ) {
+            val key = targetFeedUri ?: FOLLOWING_FEED_KEY
+            runCatching {
+                if (targetFeedUri == null) {
+                    atProtoClient.getTimeline(cursor = cursor)
+                } else {
+                    atProtoClient.getFeed(feedUri = targetFeedUri, cursor = cursor)
                 }
-                if (extraPosts.isNotEmpty()) {
-                    val rootRef = StrongRef(uri = created.uri, cid = created.cid)
-                    var parentRef = rootRef
-                    extraPosts.forEach { extra ->
-                        val extraText = extra.text.trim()
-                        val extraFacets = RichTextFacetBuilder.buildFacets(extraText, emptyList()) { handle ->
+            }.onSuccess { response ->
+                val mapped = response.feed.map { it.toUiModel() }
+                val existingPosts = feedCache[key]?.posts.orEmpty()
+                val merged =
+                    if (append) {
+                        (existingPosts + mapped).distinctBy { it.uri }
+                    } else {
+                        mapped.distinctBy { it.uri }
+                    }
+                feedCache[key] = FeedCacheEntry(posts = merged, cursor = response.cursor)
+                if (!append) {
+                    val did = _uiState.value.currentUserDid
+                    if (did != null) {
+                        runCatching { timelineCacheStore.saveTimeline(did, key, response) }
+                    }
+                }
+
+                _uiState.update { current ->
+                    if (current.selectedFeedUri != targetFeedUri) {
+                        current
+                    } else {
+                        current.copy(
+                            posts = merged,
+                            cursor = response.cursor,
+                            isInitialLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = null,
+                        )
+                    }
+                }
+            }.onFailure { error ->
+                _uiState.update { current ->
+                    if (current.selectedFeedUri != targetFeedUri) {
+                        current
+                    } else {
+                        current.copy(
+                            isInitialLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = error.toUiText(R.string.error_timeline_load),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun toggleLike(post: PostUiModel) {
+            PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
+        }
+
+        fun toggleRepost(post: PostUiModel) {
+            PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
+        }
+
+        suspend fun fetchLinkPreview(url: String): LinkPreview? = atProtoClient.fetchLinkPreview(url)
+
+        fun setQuoteTarget(post: PostUiModel?) {
+            _uiState.update { it.copy(quotingPost = post) }
+        }
+
+        fun createPost(
+            text: String,
+            customLinks: List<CustomLinkSpan> = emptyList(),
+            images: List<AttachedImageDraft> = emptyList(),
+            videoUri: Uri? = null,
+            linkCard: LinkCardDraft? = null,
+            langs: List<String> = emptyList(),
+            replyRestriction: ReplyRestriction = ReplyRestriction.EVERYONE,
+            disableQuotes: Boolean = false,
+            extraPosts: List<ThreadPostSubmitItem> = emptyList(),
+            accountDid: String? = null,
+            context: Context? = null,
+            onSuccess: () -> Unit,
+        ) {
+            val trimmed = text.trim()
+            val leadingTrim = text.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
+            val adjustedLinks =
+                customLinks.mapNotNull { span ->
+                    val start = (span.startChar - leadingTrim).coerceAtLeast(0)
+                    val end = (span.endChar - leadingTrim).coerceAtMost(trimmed.length)
+                    if (start < end) span.copy(startChar = start, endChar = end) else null
+                }
+            val normalizedLinkUri =
+                linkCard?.uri?.trim()?.takeIf {
+                    it.startsWith("http://") || it.startsWith("https://")
+                }
+            val quoteTarget = _uiState.value.quotingPost
+            if (trimmed.isEmpty() && images.isEmpty() && videoUri == null && normalizedLinkUri == null && quoteTarget == null) return
+
+            viewModelScope.launch {
+                _uiState.update { it.copy(isPosting = true, errorMessage = null) }
+                runCatching {
+                    val facets =
+                        RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
                             atProtoClient.resolveHandle(handle, accountDid = accountDid)
                         }
-                        val extraEmbed = if (extra.images.isNotEmpty() && context != null) {
-                            buildImagesEmbed(context, extra.images, accountDid)
-                        } else {
-                            null
+                    val mediaEmbed =
+                        when {
+                            videoUri != null && context != null -> {
+                                buildVideoEmbed(context, videoUri, accountDid)
+                            }
+
+                            images.isNotEmpty() && context != null -> {
+                                buildImagesEmbed(context, images, accountDid)
+                            }
+
+                            normalizedLinkUri != null -> {
+                                buildExternalEmbed(
+                                    uri = normalizedLinkUri,
+                                    title = linkCard.title.trim().ifEmpty { normalizedLinkUri },
+                                    description = linkCard.description.trim(),
+                                    thumbUrl = linkCard.thumbUrl,
+                                    associatedRefs = linkCard.associatedRefs,
+                                    accountDid = accountDid,
+                                )
+                            }
+
+                            else -> {
+                                null
+                            }
                         }
-                        val nextCreated = atProtoClient.createPost(
-                            text = extraText,
-                            facets = extraFacets,
-                            reply = ReplyRef(root = rootRef, parent = parentRef),
-                            embed = extraEmbed,
+                    val embed =
+                        when {
+                            quoteTarget != null && mediaEmbed != null -> {
+                                buildJsonObject {
+                                    put($$"$type", JsonPrimitive("app.bsky.embed.recordWithMedia"))
+                                    put("record", buildQuoteRecordRef(quoteTarget))
+                                    put("media", mediaEmbed)
+                                }
+                            }
+
+                            quoteTarget != null -> {
+                                buildQuoteRecordRef(quoteTarget)
+                            }
+
+                            else -> {
+                                mediaEmbed
+                            }
+                        }
+                    val created =
+                        atProtoClient.createPost(
+                            text = trimmed,
+                            facets = facets,
+                            embed = embed,
                             langs = langs,
                             accountDid = accountDid,
                         )
-                        parentRef = StrongRef(uri = nextCreated.uri, cid = nextCreated.cid)
+                    if (replyRestriction != ReplyRestriction.EVERYONE) {
+                        atProtoClient.createThreadgate(
+                            postUri = created.uri,
+                            restriction = replyRestriction,
+                            accountDid = accountDid,
+                        )
                     }
-                }
-            }.onSuccess {
-                _uiState.update { it.copy(isPosting = false, quotingPost = null) }
-                onSuccess()
-                if (accountDid == null || accountDid == _uiState.value.currentUserDid) {
-                    refresh()
-                }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(
-                        isPosting = false,
-                        errorMessage = error.toUiText(R.string.error_post_create),
-                    )
+                    if (disableQuotes) {
+                        atProtoClient.createPostgateDisableQuotes(
+                            postUri = created.uri,
+                            accountDid = accountDid,
+                        )
+                    }
+                    if (extraPosts.isNotEmpty()) {
+                        val rootRef = StrongRef(uri = created.uri, cid = created.cid)
+                        var parentRef = rootRef
+                        extraPosts.forEach { extra ->
+                            val extraText = extra.text.trim()
+                            val extraFacets =
+                                RichTextFacetBuilder.buildFacets(extraText, emptyList()) { handle ->
+                                    atProtoClient.resolveHandle(handle, accountDid = accountDid)
+                                }
+                            val extraEmbed =
+                                if (extra.images.isNotEmpty() && context != null) {
+                                    buildImagesEmbed(context, extra.images, accountDid)
+                                } else {
+                                    null
+                                }
+                            val nextCreated =
+                                atProtoClient.createPost(
+                                    text = extraText,
+                                    facets = extraFacets,
+                                    reply = ReplyRef(root = rootRef, parent = parentRef),
+                                    embed = extraEmbed,
+                                    langs = langs,
+                                    accountDid = accountDid,
+                                )
+                            parentRef = StrongRef(uri = nextCreated.uri, cid = nextCreated.cid)
+                        }
+                    }
+                }.onSuccess {
+                    _uiState.update { it.copy(isPosting = false, quotingPost = null) }
+                    onSuccess()
+                    if (accountDid == null || accountDid == _uiState.value.currentUserDid) {
+                        refresh()
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isPosting = false,
+                            errorMessage = error.toUiText(R.string.error_post_create),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    private suspend fun buildVideoEmbed(
-        context: Context,
-        videoUri: Uri,
-        accountDid: String? = null,
-    ): JsonObject {
-        val mimeType = context.contentResolver.getType(videoUri) ?: "video/mp4"
-        val bytes = context.contentResolver.openInputStream(videoUri)?.use { it.readBytes() }
-            ?: error("Failed to read video file")
-        if (bytes.size > 50 * 1024 * 1024) {
-            error("Video exceeds 50MB limit")
+        private suspend fun buildVideoEmbed(
+            context: Context,
+            videoUri: Uri,
+            accountDid: String? = null,
+        ): JsonObject {
+            val mimeType = context.contentResolver.getType(videoUri) ?: "video/mp4"
+            val bytes =
+                context.contentResolver.openInputStream(videoUri)?.use { it.readBytes() }
+                    ?: error("Failed to read video file")
+            if (bytes.size > 50 * 1024 * 1024) {
+                error("Video exceeds 50MB limit")
+            }
+            val blob =
+                atProtoClient.uploadVideo(
+                    bytes = bytes,
+                    mimeType = mimeType,
+                    accountDid = accountDid,
+                )
+            return buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.embed.video"))
+                put("video", blob)
+            }
         }
-        val blob = atProtoClient.uploadVideo(
-            bytes = bytes,
-            mimeType = mimeType,
-            accountDid = accountDid,
-        )
-        return buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.embed.video"))
-            put("video", blob)
-        }
-    }
 
-    private suspend fun buildImagesEmbed(
-        context: Context,
-        images: List<AttachedImageDraft>,
-        accountDid: String? = null,
-    ): JsonObject {
-        val uploadedImages = images.take(4).map { draft ->
-            val processed = ImageAttachmentProcessor.process(context, draft.uri)
-                ?: error("Failed to process image attachment")
-            val blob = atProtoClient.uploadBlob(processed.bytes, processed.mimeType, accountDid = accountDid)
-            buildJsonObject {
-                put("alt", JsonPrimitive(draft.alt.trim()))
-                put("image", blob)
-                put(
-                    "aspectRatio",
+        private suspend fun buildImagesEmbed(
+            context: Context,
+            images: List<AttachedImageDraft>,
+            accountDid: String? = null,
+        ): JsonObject {
+            val uploadedImages =
+                images.take(4).map { draft ->
+                    val processed =
+                        ImageAttachmentProcessor.process(context, draft.uri)
+                            ?: error("Failed to process image attachment")
+                    val blob = atProtoClient.uploadBlob(processed.bytes, processed.mimeType, accountDid = accountDid)
                     buildJsonObject {
-                        put("width", JsonPrimitive(processed.width))
-                        put("height", JsonPrimitive(processed.height))
+                        put("alt", JsonPrimitive(draft.alt.trim()))
+                        put("image", blob)
+                        put(
+                            "aspectRatio",
+                            buildJsonObject {
+                                put("width", JsonPrimitive(processed.width))
+                                put("height", JsonPrimitive(processed.height))
+                            },
+                        )
+                    }
+                }
+            return buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.embed.images"))
+                put("images", buildJsonArray { uploadedImages.forEach { add(it) } })
+            }
+        }
+
+        private suspend fun buildExternalEmbed(
+            uri: String,
+            title: String,
+            description: String,
+            thumbUrl: String?,
+            associatedRefs: List<LinkAssociatedRef> = emptyList(),
+            accountDid: String? = null,
+        ): JsonObject {
+            val thumbBlob =
+                thumbUrl?.let { url ->
+                    atProtoClient.downloadBytes(url)?.let { (bytes, mimeType) ->
+                        runCatching { atProtoClient.uploadBlob(bytes, mimeType, accountDid = accountDid) }.getOrNull()
+                    }
+                }
+            return buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.embed.external"))
+                put(
+                    "external",
+                    buildJsonObject {
+                        put("uri", JsonPrimitive(uri))
+                        put("title", JsonPrimitive(title))
+                        put("description", JsonPrimitive(description))
+                        if (thumbBlob != null) {
+                            put("thumb", thumbBlob)
+                        }
+                        if (associatedRefs.isNotEmpty()) {
+                            put(
+                                "associatedRefs",
+                                buildJsonArray {
+                                    associatedRefs.forEach { ref ->
+                                        add(
+                                            buildJsonObject {
+                                                put($$"$type", JsonPrimitive("com.atproto.repo.strongRef"))
+                                                put("uri", JsonPrimitive(ref.uri))
+                                                put("cid", JsonPrimitive(ref.cid))
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     },
                 )
             }
         }
-        return buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.embed.images"))
-            put("images", buildJsonArray { uploadedImages.forEach { add(it) } })
-        }
-    }
 
-    private suspend fun buildExternalEmbed(
-        uri: String,
-        title: String,
-        description: String,
-        thumbUrl: String?,
-        associatedRefs: List<LinkAssociatedRef> = emptyList(),
-        accountDid: String? = null,
-    ): JsonObject {
-        val thumbBlob = thumbUrl?.let { url ->
-            atProtoClient.downloadBytes(url)?.let { (bytes, mimeType) ->
-                runCatching { atProtoClient.uploadBlob(bytes, mimeType, accountDid = accountDid) }.getOrNull()
-            }
-        }
-        return buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.embed.external"))
-            put(
-                "external",
-                buildJsonObject {
-                    put("uri", JsonPrimitive(uri))
-                    put("title", JsonPrimitive(title))
-                    put("description", JsonPrimitive(description))
-                    if (thumbBlob != null) {
-                        put("thumb", thumbBlob)
+        fun deletePost(postUri: String) {
+            PostActions.deletePost(
+                postUri = postUri,
+                client = atProtoClient,
+                scope = viewModelScope,
+                onSuccess = {
+                    feedCache.keys.toList().forEach { key ->
+                        val entry = feedCache[key] ?: return@forEach
+                        feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.uri == postUri })
                     }
-                    if (associatedRefs.isNotEmpty()) {
-                        put(
-                            "associatedRefs",
-                            buildJsonArray {
-                                associatedRefs.forEach { ref ->
-                                    add(
-                                        buildJsonObject {
-                                            put($$"$type", JsonPrimitive("com.atproto.repo.strongRef"))
-                                            put("uri", JsonPrimitive(ref.uri))
-                                            put("cid", JsonPrimitive(ref.cid))
-                                        },
-                                    )
-                                }
-                            },
-                        )
+                    _uiState.update { state ->
+                        state.copy(posts = state.posts.filterNot { it.uri == postUri })
                     }
+                },
+                onError = { error ->
+                    _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
                 },
             )
         }
-    }
 
-    fun deletePost(postUri: String) {
-        PostActions.deletePost(
-            postUri = postUri,
-            client = atProtoClient,
-            scope = viewModelScope,
-            onSuccess = {
-                feedCache.keys.toList().forEach { key ->
-                    val entry = feedCache[key] ?: return@forEach
-                    feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.uri == postUri })
-                }
-                _uiState.update { state ->
-                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
-                }
-            },
-            onError = { error ->
-                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
-            },
-        )
-    }
+        fun muteAuthor(actorDid: String) {
+            viewModelScope.launch {
+                runCatching { atProtoClient.muteActor(actorDid) }
+                    .onSuccess {
+                        feedCache.keys.toList().forEach { key ->
+                            val entry = feedCache[key] ?: return@forEach
+                            feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
+                        }
+                        _uiState.update { state ->
+                            state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
+                        }
+                    }
+            }
+        }
 
-    fun muteAuthor(actorDid: String) {
-        viewModelScope.launch {
-            runCatching { atProtoClient.muteActor(actorDid) }
-                .onSuccess {
-                    feedCache.keys.toList().forEach { key ->
-                        val entry = feedCache[key] ?: return@forEach
-                        feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
+        fun blockAuthor(actorDid: String) {
+            viewModelScope.launch {
+                runCatching { atProtoClient.blockActor(actorDid) }
+                    .onSuccess {
+                        feedCache.keys.toList().forEach { key ->
+                            val entry = feedCache[key] ?: return@forEach
+                            feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
+                        }
+                        _uiState.update { state ->
+                            state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
+                        }
                     }
-                    _uiState.update { state ->
-                        state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
-                    }
+            }
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
+        }
+
+        fun logout() {
+            viewModelScope.launch {
+                sessionStore.clear()
+            }
+        }
+
+        fun updateMentionQuery(query: String?) {
+            mentionSearchJob?.cancel()
+            val trimmed = query?.trim().orEmpty()
+            if (trimmed.isEmpty()) {
+                _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+                return
+            }
+            mentionSearchJob =
+                viewModelScope.launch {
+                    delay(180)
+                    runCatching { atProtoClient.searchActorsTypeahead(query = trimmed, limit = 8) }
+                        .onSuccess { res ->
+                            _uiState.update { it.copy(mentionSuggestions = res.actors) }
+                        }.onFailure {
+                            _uiState.update { it.copy(mentionSuggestions = emptyList()) }
+                        }
                 }
         }
-    }
 
-    fun blockAuthor(actorDid: String) {
-        viewModelScope.launch {
-            runCatching { atProtoClient.blockActor(actorDid) }
-                .onSuccess {
-                    feedCache.keys.toList().forEach { key ->
-                        val entry = feedCache[key] ?: return@forEach
-                        feedCache[key] = entry.copy(posts = entry.posts.filterNot { it.authorDid == actorDid })
-                    }
-                    _uiState.update { state ->
-                        state.copy(posts = state.posts.filterNot { it.authorDid == actorDid })
-                    }
-                }
-        }
-    }
-
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
-
-    fun logout() {
-        viewModelScope.launch {
-            sessionStore.clear()
-        }
-    }
-
-    fun updateMentionQuery(query: String?) {
-        mentionSearchJob?.cancel()
-        val trimmed = query?.trim().orEmpty()
-        if (trimmed.isEmpty()) {
+        fun clearMentionSuggestions() {
+            mentionSearchJob?.cancel()
             _uiState.update { it.copy(mentionSuggestions = emptyList()) }
-            return
         }
-        mentionSearchJob = viewModelScope.launch {
-            delay(180)
-            runCatching { atProtoClient.searchActorsTypeahead(query = trimmed, limit = 8) }
-                .onSuccess { res ->
-                    _uiState.update { it.copy(mentionSuggestions = res.actors) }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(mentionSuggestions = emptyList()) }
-                }
+
+        fun setComposePrefillText(text: String?) {
+            _uiState.update { it.copy(composePrefillText = text) }
         }
-    }
 
-    fun clearMentionSuggestions() {
-        mentionSearchJob?.cancel()
-        _uiState.update { it.copy(mentionSuggestions = emptyList()) }
-    }
-
-    fun setComposePrefillText(text: String?) {
-        _uiState.update { it.copy(composePrefillText = text) }
-    }
-
-    private fun buildQuoteRecordRef(target: PostUiModel): JsonObject = buildJsonObject {
-        put($$"$type", JsonPrimitive("app.bsky.embed.record"))
-        put(
-            "record",
+        private fun buildQuoteRecordRef(target: PostUiModel): JsonObject =
             buildJsonObject {
-                put("uri", JsonPrimitive(target.uri))
-                put("cid", JsonPrimitive(target.cid))
-            },
-        )
-    }
+                put($$"$type", JsonPrimitive("app.bsky.embed.record"))
+                put(
+                    "record",
+                    buildJsonObject {
+                        put("uri", JsonPrimitive(target.uri))
+                        put("cid", JsonPrimitive(target.cid))
+                    },
+                )
+            }
 
-    private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
-        feedCache.keys.toList().forEach { key ->
-            val entry = feedCache[key] ?: return@forEach
-            feedCache[key] = entry.copy(posts = entry.posts.replacePost(uri, transform))
-        }
-        _uiState.update { state ->
-            state.copy(posts = state.posts.replacePost(uri, transform))
+        private fun updatePost(
+            uri: String,
+            transform: (PostUiModel) -> PostUiModel,
+        ) {
+            feedCache.keys.toList().forEach { key ->
+                val entry = feedCache[key] ?: return@forEach
+                feedCache[key] = entry.copy(posts = entry.posts.replacePost(uri, transform))
+            }
+            _uiState.update { state ->
+                state.copy(posts = state.posts.replacePost(uri, transform))
+            }
         }
     }
-}

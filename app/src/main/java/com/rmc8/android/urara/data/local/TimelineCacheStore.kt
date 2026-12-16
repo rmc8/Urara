@@ -27,7 +27,10 @@ data class CachedTimelineEntity(
 @Dao
 interface TimelineCacheDao {
     @Query("SELECT * FROM cached_timelines WHERE accountDid = :accountDid AND feedKey = :feedKey LIMIT 1")
-    suspend fun getTimeline(accountDid: String, feedKey: String): CachedTimelineEntity?
+    suspend fun getTimeline(
+        accountDid: String,
+        feedKey: String,
+    ): CachedTimelineEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTimeline(entity: CachedTimelineEntity)
@@ -49,44 +52,59 @@ abstract class UraraDatabase : RoomDatabase() {
 }
 
 interface TimelineCacheStore {
-    suspend fun getCachedTimeline(accountDid: String, feedKey: String): TimelineResponse?
-    suspend fun saveTimeline(accountDid: String, feedKey: String, response: TimelineResponse)
+    suspend fun getCachedTimeline(
+        accountDid: String,
+        feedKey: String,
+    ): TimelineResponse?
+
+    suspend fun saveTimeline(
+        accountDid: String,
+        feedKey: String,
+        response: TimelineResponse,
+    )
+
     suspend fun clearForAccount(accountDid: String)
+
     suspend fun clearAll()
 }
 
 @Singleton
-class RoomTimelineCacheStore @Inject constructor(
-    private val dao: TimelineCacheDao,
-    private val json: Json,
-) : TimelineCacheStore {
-    override suspend fun getCachedTimeline(accountDid: String, feedKey: String): TimelineResponse? {
-        val entity = dao.getTimeline(accountDid, feedKey) ?: return null
-        return runCatching { json.decodeFromString<TimelineResponse>(entity.payloadJson) }.getOrNull()
-    }
+class RoomTimelineCacheStore
+    @Inject
+    constructor(
+        private val dao: TimelineCacheDao,
+        private val json: Json,
+    ) : TimelineCacheStore {
+        override suspend fun getCachedTimeline(
+            accountDid: String,
+            feedKey: String,
+        ): TimelineResponse? {
+            val entity = dao.getTimeline(accountDid, feedKey) ?: return null
+            return runCatching { json.decodeFromString<TimelineResponse>(entity.payloadJson) }.getOrNull()
+        }
 
-    override suspend fun saveTimeline(
-        accountDid: String,
-        feedKey: String,
-        response: TimelineResponse,
-    ) {
-        val trimmed = response.copy(feed = response.feed.take(50))
-        val encoded = json.encodeToString(trimmed)
-        dao.upsertTimeline(
-            CachedTimelineEntity(
-                accountDid = accountDid,
-                feedKey = feedKey,
-                payloadJson = encoded,
-                updatedAtEpochMs = System.currentTimeMillis(),
-            ),
-        )
-    }
+        override suspend fun saveTimeline(
+            accountDid: String,
+            feedKey: String,
+            response: TimelineResponse,
+        ) {
+            val trimmed = response.copy(feed = response.feed.take(50))
+            val encoded = json.encodeToString(trimmed)
+            dao.upsertTimeline(
+                CachedTimelineEntity(
+                    accountDid = accountDid,
+                    feedKey = feedKey,
+                    payloadJson = encoded,
+                    updatedAtEpochMs = System.currentTimeMillis(),
+                ),
+            )
+        }
 
-    override suspend fun clearForAccount(accountDid: String) {
-        dao.clearForAccount(accountDid)
-    }
+        override suspend fun clearForAccount(accountDid: String) {
+            dao.clearForAccount(accountDid)
+        }
 
-    override suspend fun clearAll() {
-        dao.clearAll()
+        override suspend fun clearAll() {
+            dao.clearAll()
+        }
     }
-}

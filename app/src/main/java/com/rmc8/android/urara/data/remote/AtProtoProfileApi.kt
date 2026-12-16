@@ -8,16 +8,16 @@ import com.rmc8.android.urara.data.remote.model.GetActorFeedsResponse
 import com.rmc8.android.urara.data.remote.model.GetActorStarterPacksResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowersResponse
 import com.rmc8.android.urara.data.remote.model.GetFollowsResponse
+import com.rmc8.android.urara.data.remote.model.GetLikesResponse
 import com.rmc8.android.urara.data.remote.model.GetListResponse
+import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetListsWithMembershipResponse
 import com.rmc8.android.urara.data.remote.model.GetQuotesResponse
-import com.rmc8.android.urara.data.remote.model.GetStarterPackResponse
-import com.rmc8.android.urara.data.remote.model.StarterPackView
-import com.rmc8.android.urara.data.remote.model.GetLikesResponse
-import com.rmc8.android.urara.data.remote.model.GetListsResponse
 import com.rmc8.android.urara.data.remote.model.GetRepostedByResponse
+import com.rmc8.android.urara.data.remote.model.GetStarterPackResponse
 import com.rmc8.android.urara.data.remote.model.ProfileLink
 import com.rmc8.android.urara.data.remote.model.ProfileLinkUpdate
+import com.rmc8.android.urara.data.remote.model.StarterPackView
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.data.remote.model.TimelineResponse
 import io.ktor.client.request.get
@@ -38,23 +38,24 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 
-internal class AtProtoProfileApi(private val t: AtProtoTransport) {
-    suspend fun getProfile(actor: String): AuthorProfile {
-        return t.executeAuthorized { session ->
+internal class AtProtoProfileApi(
+    private val t: AtProtoTransport,
+) {
+    suspend fun getProfile(actor: String): AuthorProfile =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getProfile") {
                 applyAuth(t, session)
                 parameter("actor", actor)
             }
         }
-    }
 
     suspend fun getAuthorFeed(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
         filter: String? = null,
-    ): TimelineResponse {
-        return t.executeAuthorized { session ->
+    ): TimelineResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getAuthorFeed") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -67,14 +68,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getLists(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetListsResponse {
-        return t.executeAuthorized { session ->
+    ): GetListsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getLists") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -84,14 +84,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getActorFeeds(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetActorFeedsResponse {
-        return t.executeAuthorized { session ->
+    ): GetActorFeedsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getActorFeeds") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -101,14 +100,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getActorStarterPacks(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetActorStarterPacksResponse {
-        return t.executeAuthorized { session ->
+    ): GetActorStarterPacksResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getActorStarterPacks") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -118,15 +116,15 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getStarterPack(starterPackUri: String): StarterPackView {
-        val response: GetStarterPackResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getStarterPack") {
-                applyAuth(t, session)
-                parameter("starterPack", starterPackUri)
+        val response: GetStarterPackResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getStarterPack") {
+                    applyAuth(t, session)
+                    parameter("starterPack", starterPackUri)
+                }
             }
-        }
         return response.starterPack
     }
 
@@ -134,8 +132,8 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         listUri: String,
         cursor: String? = null,
         limit: Int = 50,
-    ): GetListResponse {
-        return t.executeAuthorized { session ->
+    ): GetListResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getList") {
                 applyAuth(t, session)
                 parameter("list", listUri)
@@ -145,14 +143,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getListsWithMembership(
         actor: String,
         cursor: String? = null,
         limit: Int = 50,
-    ): GetListsWithMembershipResponse {
-        return t.executeAuthorized { session ->
+    ): GetListsWithMembershipResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getListsWithMembership") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -162,23 +159,23 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun listOwnListItemsForSubject(subjectDid: String): Map<String, String> {
         val result = mutableMapOf<String, String>()
         var cursor: String? = null
         repeat(5) {
-            val response: JsonObject = t.executeAuthorized { session ->
-                t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.listRecords") {
-                    applyAuth(t, session)
-                    parameter("repo", session.did)
-                    parameter("collection", "app.bsky.graph.listitem")
-                    parameter("limit", 100)
-                    if (cursor != null) {
-                        parameter("cursor", cursor)
+            val response: JsonObject =
+                t.executeAuthorized { session ->
+                    t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.listRecords") {
+                        applyAuth(t, session)
+                        parameter("repo", session.did)
+                        parameter("collection", "app.bsky.graph.listitem")
+                        parameter("limit", 100)
+                        if (cursor != null) {
+                            parameter("cursor", cursor)
+                        }
                     }
                 }
-            }
             val records = response["records"]?.jsonArray ?: return result
             records.forEach { element ->
                 val obj = element.jsonObject
@@ -196,13 +193,17 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         return result
     }
 
-    suspend fun addListItem(listUri: String, subjectDid: String): CreateRecordResponse {
-        val record = buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.graph.listitem"))
-            put("subject", JsonPrimitive(subjectDid))
-            put("list", JsonPrimitive(listUri))
-            put("createdAt", JsonPrimitive(Instant.now().toString()))
-        }
+    suspend fun addListItem(
+        listUri: String,
+        subjectDid: String,
+    ): CreateRecordResponse {
+        val record =
+            buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.graph.listitem"))
+                put("subject", JsonPrimitive(subjectDid))
+                put("list", JsonPrimitive(listUri))
+                put("createdAt", JsonPrimitive(Instant.now().toString()))
+            }
         return t.executeAuthorized { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 applyAuth(t, session)
@@ -227,15 +228,16 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         purpose: String = "app.bsky.graph.defs#curatelist",
         description: String? = null,
     ): CreateRecordResponse {
-        val record = buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.graph.list"))
-            put("purpose", JsonPrimitive(purpose))
-            put("name", JsonPrimitive(name.trim()))
-            if (!description.isNullOrBlank()) {
-                put("description", JsonPrimitive(description.trim()))
+        val record =
+            buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.graph.list"))
+                put("purpose", JsonPrimitive(purpose))
+                put("name", JsonPrimitive(name.trim()))
+                if (!description.isNullOrBlank()) {
+                    put("description", JsonPrimitive(description.trim()))
+                }
+                put("createdAt", JsonPrimitive(Instant.now().toString()))
             }
-            put("createdAt", JsonPrimitive(Instant.now().toString()))
-        }
         return t.executeAuthorized { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 applyAuth(t, session)
@@ -287,20 +289,22 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         name: String,
         description: String?,
     ): CreateRecordResponse {
-        val listResponse = createList(
-            name = name,
-            purpose = "app.bsky.graph.defs#referencelist",
-            description = description,
-        )
-        val record = buildJsonObject {
-            put($$"$type", JsonPrimitive("app.bsky.graph.starterpack"))
-            put("name", JsonPrimitive(name.trim()))
-            put("list", JsonPrimitive(listResponse.uri))
-            if (!description.isNullOrBlank()) {
-                put("description", JsonPrimitive(description.trim()))
+        val listResponse =
+            createList(
+                name = name,
+                purpose = "app.bsky.graph.defs#referencelist",
+                description = description,
+            )
+        val record =
+            buildJsonObject {
+                put($$"$type", JsonPrimitive("app.bsky.graph.starterpack"))
+                put("name", JsonPrimitive(name.trim()))
+                put("list", JsonPrimitive(listResponse.uri))
+                if (!description.isNullOrBlank()) {
+                    put("description", JsonPrimitive(description.trim()))
+                }
+                put("createdAt", JsonPrimitive(Instant.now().toString()))
             }
-            put("createdAt", JsonPrimitive(Instant.now().toString()))
-        }
         return t.executeAuthorized { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
                 applyAuth(t, session)
@@ -317,12 +321,14 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
     }
 
     suspend fun follow(subjectDid: String): CreateRecordResponse {
-        val record = t.json.encodeToJsonElement(
-            FollowRecord(
-                subject = subjectDid,
-                createdAt = Instant.now().toString(),
-            ),
-        ).jsonObject
+        val record =
+            t.json
+                .encodeToJsonElement(
+                    FollowRecord(
+                        subject = subjectDid,
+                        createdAt = Instant.now().toString(),
+                    ),
+                ).jsonObject
 
         return t.executeAuthorized { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
@@ -347,8 +353,8 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetFollowersResponse {
-        return t.executeAuthorized { session ->
+    ): GetFollowersResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollowers") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -358,14 +364,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getFollows(
         actor: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetFollowsResponse {
-        return t.executeAuthorized { session ->
+    ): GetFollowsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getFollows") {
                 applyAuth(t, session)
                 parameter("actor", actor)
@@ -375,14 +380,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getLikes(
         uri: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetLikesResponse {
-        return t.executeAuthorized { session ->
+    ): GetLikesResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getLikes") {
                 applyAuth(t, session)
                 parameter("uri", uri)
@@ -392,14 +396,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getRepostedBy(
         uri: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetRepostedByResponse {
-        return t.executeAuthorized { session ->
+    ): GetRepostedByResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getRepostedBy") {
                 applyAuth(t, session)
                 parameter("uri", uri)
@@ -409,14 +412,13 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getQuotes(
         uri: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): GetQuotesResponse {
-        return t.executeAuthorized { session ->
+    ): GetQuotesResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getQuotes") {
                 applyAuth(t, session)
                 parameter("uri", uri)
@@ -426,7 +428,6 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun updateProfile(
         displayName: String,
@@ -474,11 +475,12 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
             if (linkRefs.isEmpty()) {
                 recordMap.remove("links")
             } else {
-                recordMap["links"] = buildJsonArray {
-                    linkRefs.forEach { ref ->
-                        add(t.json.encodeToJsonElement(ref))
+                recordMap["links"] =
+                    buildJsonArray {
+                        linkRefs.forEach { ref ->
+                            add(t.json.encodeToJsonElement(ref))
+                        }
                     }
-                }
             }
         }
 
@@ -521,31 +523,34 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
 
             val existingUri = item.existingUri
             if (existingUri == null) {
-                val record = buildJsonObject {
-                    put($$"$type", JsonPrimitive("app.bsky.actor.link"))
-                    put("url", JsonPrimitive(normalizedUrl))
-                    if (normalizedTitle.isNotEmpty()) {
-                        put("title", JsonPrimitive(normalizedTitle))
+                val record =
+                    buildJsonObject {
+                        put($$"$type", JsonPrimitive("app.bsky.actor.link"))
+                        put("url", JsonPrimitive(normalizedUrl))
+                        if (normalizedTitle.isNotEmpty()) {
+                            put("title", JsonPrimitive(normalizedTitle))
+                        }
+                        put("createdAt", JsonPrimitive(Instant.now().toString()))
                     }
-                    put("createdAt", JsonPrimitive(Instant.now().toString()))
-                }
-                val created = t.executeAuthorized<CreateRecordResponse> { session ->
-                    t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
-                        applyAuth(t, session)
-                        contentType(ContentType.Application.Json)
-                        setBody(
-                            CreateRecordRequest(
-                                repo = session.did,
-                                collection = "app.bsky.actor.link",
-                                record = record,
-                            ),
-                        )
+                val created =
+                    t.executeAuthorized<CreateRecordResponse> { session ->
+                        t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.createRecord") {
+                            applyAuth(t, session)
+                            contentType(ContentType.Application.Json)
+                            setBody(
+                                CreateRecordRequest(
+                                    repo = session.did,
+                                    collection = "app.bsky.actor.link",
+                                    record = record,
+                                ),
+                            )
+                        }
                     }
-                }
                 refs += StrongRef(uri = created.uri, cid = created.cid)
             } else {
                 val original = originalByUri[existingUri]
-                val changed = original == null ||
+                val changed =
+                    original == null ||
                         original.url != normalizedUrl ||
                         original.title != normalizedTitle
                 if (!changed && original.cid.isNotBlank()) {
@@ -571,20 +576,22 @@ internal class AtProtoProfileApi(private val t: AtProtoTransport) {
                 if (!recordMap.containsKey("createdAt")) {
                     recordMap["createdAt"] = JsonPrimitive(Instant.now().toString())
                 }
-                val updated = t.putSelfRecord(
-                    collection = "app.bsky.actor.link",
-                    rkey = rkey,
-                    record = JsonObject(recordMap),
-                    swapRecord = existingRecord?.cid,
-                )
+                val updated =
+                    t.putSelfRecord(
+                        collection = "app.bsky.actor.link",
+                        rkey = rkey,
+                        record = JsonObject(recordMap),
+                        swapRecord = existingRecord?.cid,
+                    )
                 refs += StrongRef(uri = updated.uri, cid = updated.cid)
             }
         }
 
         val keptUris = refs.map { it.uri }.toSet()
-        val removedUris = originalLinks
-            .map { it.uri }
-            .filter { it.isNotBlank() && it !in keptUris }
+        val removedUris =
+            originalLinks
+                .map { it.uri }
+                .filter { it.isNotBlank() && it !in keptUris }
 
         return refs to removedUris
     }

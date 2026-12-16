@@ -27,12 +27,13 @@ data class OAuthEcKey(
     val x: String,
     val y: String,
 ) {
-    fun publicJwk(): JsonObject = buildJsonObject {
-        put("kty", JsonPrimitive("EC"))
-        put("crv", JsonPrimitive("P-256"))
-        put("x", JsonPrimitive(x))
-        put("y", JsonPrimitive(y))
-    }
+    fun publicJwk(): JsonObject =
+        buildJsonObject {
+            put("kty", JsonPrimitive("EC"))
+            put("crv", JsonPrimitive("P-256"))
+            put("x", JsonPrimitive(x))
+            put("y", JsonPrimitive(y))
+        }
 }
 
 object AtProtoOAuthCrypto {
@@ -48,8 +49,10 @@ object AtProtoOAuthCrypto {
     }
 
     fun computeCodeChallengeS256(verifier: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(verifier.toByteArray(Charsets.US_ASCII))
+        val digest =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(verifier.toByteArray(Charsets.US_ASCII))
         return base64UrlEncoder.encodeToString(digest)
     }
 
@@ -73,8 +76,10 @@ object AtProtoOAuthCrypto {
     }
 
     fun computeAccessTokenHash(accessToken: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(accessToken.toByteArray(Charsets.US_ASCII))
+        val digest =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(accessToken.toByteArray(Charsets.US_ASCII))
         return base64UrlEncoder.encodeToString(digest)
     }
 
@@ -86,12 +91,13 @@ object AtProtoOAuthCrypto {
         val uri = URI(rawUrl)
         val scheme = uri.scheme?.lowercase() ?: "https"
         val host = uri.host?.lowercase().orEmpty()
-        val port = when {
-            uri.port == -1 -> -1
-            scheme == "https" && uri.port == 443 -> -1
-            scheme == "http" && uri.port == 80 -> -1
-            else -> uri.port
-        }
+        val port =
+            when {
+                uri.port == -1 -> -1
+                scheme == "https" && uri.port == 443 -> -1
+                scheme == "http" && uri.port == 80 -> -1
+                else -> uri.port
+            }
         val path = uri.rawPath?.ifEmpty { "/" } ?: "/"
         val authority = if (port == -1) host else "$host:$port"
         return "$scheme://$authority$path"
@@ -105,35 +111,42 @@ object AtProtoOAuthCrypto {
         accessToken: String? = null,
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
     ): String {
-        val header = buildJsonObject {
-            put("typ", JsonPrimitive("dpop+jwt"))
-            put("alg", JsonPrimitive("ES256"))
-            put("jwk", key.publicJwk())
-        }
-        val payload = buildJsonObject {
-            put("jti", JsonPrimitive(UUID.randomUUID().toString()))
-            put("htm", JsonPrimitive(httpMethod.uppercase()))
-            put("htu", JsonPrimitive(normalizeHtu(url)))
-            put("iat", JsonPrimitive(nowEpochSeconds))
-            if (!nonce.isNullOrBlank()) {
-                put("nonce", JsonPrimitive(nonce))
+        val header =
+            buildJsonObject {
+                put("typ", JsonPrimitive("dpop+jwt"))
+                put("alg", JsonPrimitive("ES256"))
+                put("jwk", key.publicJwk())
             }
-            if (!accessToken.isNullOrBlank()) {
-                put("ath", JsonPrimitive(computeAccessTokenHash(accessToken)))
+        val payload =
+            buildJsonObject {
+                put("jti", JsonPrimitive(UUID.randomUUID().toString()))
+                put("htm", JsonPrimitive(httpMethod.uppercase()))
+                put("htu", JsonPrimitive(normalizeHtu(url)))
+                put("iat", JsonPrimitive(nowEpochSeconds))
+                if (!nonce.isNullOrBlank()) {
+                    put("nonce", JsonPrimitive(nonce))
+                }
+                if (!accessToken.isNullOrBlank()) {
+                    put("ath", JsonPrimitive(computeAccessTokenHash(accessToken)))
+                }
             }
-        }
-        val encodedHeader = base64UrlEncoder.encodeToString(
-            compactJson.encodeToString(header).toByteArray(Charsets.UTF_8),
-        )
-        val encodedPayload = base64UrlEncoder.encodeToString(
-            compactJson.encodeToString(payload).toByteArray(Charsets.UTF_8),
-        )
+        val encodedHeader =
+            base64UrlEncoder.encodeToString(
+                compactJson.encodeToString(header).toByteArray(Charsets.UTF_8),
+            )
+        val encodedPayload =
+            base64UrlEncoder.encodeToString(
+                compactJson.encodeToString(payload).toByteArray(Charsets.UTF_8),
+            )
         val signingInput = "$encodedHeader.$encodedPayload"
         val privateKey = decodePrivateKey(key.privateKeyPkcs8Base64)
-        val signature = Signature.getInstance("SHA256withECDSA").apply {
-            initSign(privateKey, secureRandom)
-            update(signingInput.toByteArray(Charsets.US_ASCII))
-        }.sign()
+        val signature =
+            Signature
+                .getInstance("SHA256withECDSA")
+                .apply {
+                    initSign(privateKey, secureRandom)
+                    update(signingInput.toByteArray(Charsets.US_ASCII))
+                }.sign()
         val joseSignature = derToJose64(signature)
         val encodedSig = base64UrlEncoder.encodeToString(joseSignature)
         return "$signingInput.$encodedSig"
@@ -179,7 +192,11 @@ object AtProtoOAuthCrypto {
         return result
     }
 
-    private fun copyUnsignedFixed32(src: ByteArray, dest: ByteArray, destOffset: Int) {
+    private fun copyUnsignedFixed32(
+        src: ByteArray,
+        dest: ByteArray,
+        destOffset: Int,
+    ) {
         val trimmed = if (src.size > 32) src.copyOfRange(src.size - 32, src.size) else src
         val startOffset = destOffset + (32 - trimmed.size)
         System.arraycopy(trimmed, 0, dest, startOffset, trimmed.size)
