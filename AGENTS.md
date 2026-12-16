@@ -30,3 +30,4 @@
 - `AtProtoClient` is the public facade; domain XRPC calls live in internal `AtProto*Api` classes, shared auth/refresh/error handling in `AtProtoTransport`, and models are split by domain under `data/remote/model/AtProto*Models.kt`.
 - Never commit `.env`, keystores, or credentials.
 - Never include Bluesky trademarks or proprietary assets.
+- Pushing a `v*` tag triggers `.github/workflows/release.yml` to build a signed release APK using GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) and publish it to GitHub Releases.
