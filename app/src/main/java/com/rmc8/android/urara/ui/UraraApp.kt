@@ -1,73 +1,31 @@
 package com.rmc8.android.urara.ui
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.ManageAccounts
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -80,92 +38,35 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.SharedPostPayload
-import com.rmc8.android.urara.data.local.AccentColorOption
-import com.rmc8.android.urara.data.local.AppPreferencesStore
-import com.rmc8.android.urara.data.local.DraftStore
-import com.rmc8.android.urara.data.local.LocalAppSettings
-import com.rmc8.android.urara.data.local.PostDraft
-import com.rmc8.android.urara.data.local.SessionStore
-import com.rmc8.android.urara.data.local.ThemeMode
-import com.rmc8.android.urara.data.local.ThemePreferencesStore
-import com.rmc8.android.urara.data.local.ThemeSettings
-import com.rmc8.android.urara.data.local.UserSession
-import com.rmc8.android.urara.data.remote.AtProtoClient
-import com.rmc8.android.urara.data.remote.model.AuthorProfile
-import com.rmc8.android.urara.ui.bookmarks.BookmarksScreen
-import com.rmc8.android.urara.ui.chat.ChatConvoScreen
-import com.rmc8.android.urara.ui.chat.ChatScreen
 import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
 import com.rmc8.android.urara.ui.components.PostExtraActions
-import com.rmc8.android.urara.ui.components.ReportReasonDialog
-import com.rmc8.android.urara.ui.components.UserAvatar
-import com.rmc8.android.urara.ui.feeds.FeedsScreen
 import com.rmc8.android.urara.ui.login.LoginScreen
-import com.rmc8.android.urara.ui.notifications.NotificationsScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
-import com.rmc8.android.urara.ui.profile.ActorListMode
-import com.rmc8.android.urara.ui.profile.ActorListScreen
-import com.rmc8.android.urara.ui.profile.EditProfileScreen
-import com.rmc8.android.urara.ui.profile.ProfileScreen
-import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
-import com.rmc8.android.urara.ui.profile.ProfileViewModel
-import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
-import com.rmc8.android.urara.ui.search.SearchScreen
-import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
-import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
-import com.rmc8.android.urara.ui.settings.ExperimentalSettingsScreen
-import com.rmc8.android.urara.ui.settings.LanguageSettingsScreen
-import com.rmc8.android.urara.ui.settings.ModerationScreen
-import com.rmc8.android.urara.ui.settings.NotificationSettingsScreen
-import com.rmc8.android.urara.ui.settings.PrivacyAndAccountScreen
-import com.rmc8.android.urara.ui.settings.ThemeSettingsScreen
 import com.rmc8.android.urara.ui.theme.UraraTheme
-import com.rmc8.android.urara.ui.thread.PostQuotesScreen
-import com.rmc8.android.urara.ui.thread.PostReactionsScreen
-import com.rmc8.android.urara.ui.thread.PostThreadScreen
 import com.rmc8.android.urara.ui.timeline.CollectionFeedMode
-import com.rmc8.android.urara.ui.timeline.CollectionFeedScreen
-import com.rmc8.android.urara.ui.timeline.ComposePostScreen
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
-import com.rmc8.android.urara.ui.timeline.TimelineScreen
-import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import com.rmc8.android.urara.ui.util.BskyDeepLink
-import com.rmc8.android.urara.ui.util.CountFormatter
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import javax.inject.Inject
 
 @kotlinx.serialization.Serializable
 data object ExperimentalSettingsRoute
@@ -527,625 +428,28 @@ fun UraraApp(
                                         }
                                     },
                                 ) {
-                                    NavHost(
+                                    UraraNavHost(
                                         navController = navController,
-                                        startDestination = TimelineRoute,
-                                    ) {
-                                        composable<TimelineRoute> { backStack ->
-                                            val timelineViewModel: TimelineViewModel = hiltViewModel(backStack)
-                                            TimelineScreen(
-                                                showQuickFilterBar = localAppSettings.showTimelineQuickFilterBar,
-                                                showPostInspector = localAppSettings.showPostInspector,
-                                                zenMode = localAppSettings.zenMode,
-                                                mediaGalleryMode = localAppSettings.mediaGalleryMode,
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onComposeClick = {
-                                                    timelineViewModel.setQuoteTarget(null)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onMenuClick = {
-                                                    appViewModel.refreshCurrentProfileIfNeeded()
-                                                    drawerScope.launch { drawerState.open() }
-                                                },
-                                                onOwnProfileClick = {
-                                                    appViewModel.refreshCurrentProfileIfNeeded()
-                                                    navController.navigate(MyProfileRoute)
-                                                },
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                bottomBarPadding = bottomPadding,
-                                                viewModel = timelineViewModel,
-                                            )
-                                        }
-                                        composable<SearchRoute> {
-                                            val timelineEntry =
-                                                remember(navController.currentBackStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            SearchScreen(
-                                                showBackButton = false,
-                                                onBackClick = {},
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                onMenuClick = { drawerScope.launch { drawerState.open() } },
-                                                onOwnProfileClick = { navController.navigate(MyProfileRoute) },
-                                                bottomBarPadding = bottomPadding,
-                                            )
-                                        }
-                                        composable<TagSearchRoute> {
-                                            val timelineEntry =
-                                                remember(navController.currentBackStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            SearchScreen(
-                                                showBackButton = true,
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                            )
-                                        }
-                                        composable<NotificationsRoute> {
-                                            NotificationsScreen(
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                onMenuClick = { drawerScope.launch { drawerState.open() } },
-                                                onOwnProfileClick = { navController.navigate(MyProfileRoute) },
-                                                bottomBarPadding = bottomPadding,
-                                                viewModel = notificationsViewModel,
-                                            )
-                                        }
-                                        composable<MyProfileRoute> { backStackEntry ->
-                                            val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
-                                            val timelineEntry =
-                                                remember(backStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            val profileUpdated by backStackEntry.savedStateHandle
-                                                .getStateFlow("profile_updated", false)
-                                                .collectAsStateWithLifecycle()
-                                            LaunchedEffect(profileUpdated) {
-                                                if (profileUpdated) {
-                                                    backStackEntry.savedStateHandle["profile_updated"] = false
-                                                    profileViewModel.refresh()
-                                                }
-                                            }
-                                            ProfileScreen(
-                                                showBackButton = true,
-                                                onBackClick = { safePopBack() },
-                                                onComposeClick = { prefill ->
-                                                    timelineViewModel?.setComposePrefillText(prefill)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onOpenMessage = { convoId, title ->
-                                                    navController.navigate(
-                                                        ChatConvoRoute(
-                                                            convoId = convoId,
-                                                            title = title,
-                                                        ),
-                                                    )
-                                                },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                                onFollowersClick = { did ->
-                                                    navController.navigate(
-                                                        ActorListRoute(
-                                                            ActorListMode.FOLLOWERS.name,
-                                                            did,
-                                                            followersTitle,
-                                                        ),
-                                                    )
-                                                },
-                                                onFollowingClick = { did ->
-                                                    navController.navigate(
-                                                        ActorListRoute(ActorListMode.FOLLOWS.name, did, followingTitle),
-                                                    )
-                                                },
-                                                onFeedClick = { uri, title ->
-                                                    navController.navigate(
-                                                        CollectionFeedRoute(CollectionFeedMode.FEED.name, uri, title),
-                                                    )
-                                                },
-                                                onListClick = { uri, title ->
-                                                    navController.navigate(
-                                                        CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
-                                                    )
-                                                },
-                                                onStarterPackClick = { uri ->
-                                                    navController.navigate(StarterPackDetailRoute(uri))
-                                                },
-                                                onSearchPostsClick = { did, handle ->
-                                                    navController.navigate(ProfileSearchRoute(did, handle))
-                                                },
-                                                onEditProfileClick = {
-                                                    navController.navigate(EditProfileRoute)
-                                                },
-                                                viewModel = profileViewModel,
-                                            )
-                                        }
-                                        composable<ProfileRoute> { backStackEntry ->
-                                            val profileViewModel: ProfileViewModel = hiltViewModel(backStackEntry)
-                                            val timelineEntry =
-                                                remember(backStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            val profileUpdated by backStackEntry.savedStateHandle
-                                                .getStateFlow("profile_updated", false)
-                                                .collectAsStateWithLifecycle()
-                                            LaunchedEffect(profileUpdated) {
-                                                if (profileUpdated) {
-                                                    backStackEntry.savedStateHandle["profile_updated"] = false
-                                                    profileViewModel.refresh()
-                                                }
-                                            }
-                                            ProfileScreen(
-                                                showBackButton = true,
-                                                onBackClick = { safePopBack() },
-                                                onComposeClick = { prefill ->
-                                                    timelineViewModel?.setComposePrefillText(prefill)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onOpenMessage = { convoId, title ->
-                                                    navController.navigate(
-                                                        ChatConvoRoute(
-                                                            convoId = convoId,
-                                                            title = title,
-                                                        ),
-                                                    )
-                                                },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                                onFollowersClick = { did ->
-                                                    navController.navigate(
-                                                        ActorListRoute(
-                                                            ActorListMode.FOLLOWERS.name,
-                                                            did,
-                                                            followersTitle,
-                                                        ),
-                                                    )
-                                                },
-                                                onFollowingClick = { did ->
-                                                    navController.navigate(
-                                                        ActorListRoute(ActorListMode.FOLLOWS.name, did, followingTitle),
-                                                    )
-                                                },
-                                                onFeedClick = { uri, title ->
-                                                    navController.navigate(
-                                                        CollectionFeedRoute(CollectionFeedMode.FEED.name, uri, title),
-                                                    )
-                                                },
-                                                onListClick = { uri, title ->
-                                                    navController.navigate(
-                                                        CollectionFeedRoute(CollectionFeedMode.LIST.name, uri, title),
-                                                    )
-                                                },
-                                                onStarterPackClick = { uri ->
-                                                    navController.navigate(StarterPackDetailRoute(uri))
-                                                },
-                                                onSearchPostsClick = { did, handle ->
-                                                    navController.navigate(ProfileSearchRoute(did, handle))
-                                                },
-                                                onEditProfileClick = {
-                                                    navController.navigate(EditProfileRoute)
-                                                },
-                                                viewModel = profileViewModel,
-                                            )
-                                        }
-                                        composable<ProfileSearchRoute> { backStack ->
-                                            val route = backStack.toRoute<ProfileSearchRoute>()
-                                            val timelineEntry =
-                                                remember(backStack) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            ProfileSearchScreen(
-                                                handle = route.handle,
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                            )
-                                        }
-                                        composable<StarterPackDetailRoute> {
-                                            StarterPackDetailScreen(
-                                                onBackClick = { safePopBack() },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                            )
-                                        }
-                                        composable<EditProfileRoute> {
-                                            EditProfileScreen(
-                                                onBackClick = { safePopBack() },
-                                                onSaved = {
-                                                    appViewModel.refreshCurrentProfile()
-                                                    navController.previousBackStackEntry
-                                                        ?.savedStateHandle
-                                                        ?.set("profile_updated", true)
-                                                    safePopBack()
-                                                },
-                                            )
-                                        }
-                                        composable<ThemeSettingsRoute> {
-                                            ThemeSettingsScreen(
-                                                themeSettings = themeSettings,
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                currentDisplayName = currentProfile?.displayName,
-                                                currentHandle = currentProfile?.handle ?: currentUserHandle,
-                                                onBackClick = { safePopBack() },
-                                                onSelectThemeMode = appViewModel::setThemeMode,
-                                                onSelectLightAccentColor = appViewModel::setLightAccentColor,
-                                                onSelectDarkAccentColor = appViewModel::setDarkAccentColor,
-                                                onFontScaleChange = appViewModel::setFontScale,
-                                            )
-                                        }
-                                        composable<LanguageSettingsRoute> {
-                                            LanguageSettingsScreen(
-                                                localSettings = localAppSettings,
-                                                onSelectPrimaryPostLanguage = appViewModel::setPrimaryPostLanguage,
-                                                onToggleContentLanguage = appViewModel::toggleContentLanguage,
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<ModerationRoute> {
-                                            ModerationScreen(
-                                                onBackClick = { safePopBack() },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                            )
-                                        }
-                                        composable<ContentAndMediaRoute> {
-                                            ContentAndMediaSettingsScreen(
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<NotificationSettingsRoute> {
-                                            NotificationSettingsScreen(
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<PrivacyAndAccountRoute> {
-                                            PrivacyAndAccountScreen(
-                                                handle = currentProfile?.handle ?: currentUserHandle,
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<ExperimentalSettingsRoute> {
-                                            ExperimentalSettingsScreen(
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<AdvancedSettingsRoute> {
-                                            AdvancedSettingsScreen(
-                                                onExperimentalSettingsClick = {
-                                                    navController.navigate(
-                                                        ExperimentalSettingsRoute,
-                                                    )
-                                                },
-                                                activeSession = activeSession,
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                currentDisplayName = currentProfile?.displayName,
-                                                currentHandle = currentProfile?.handle ?: currentUserHandle,
-                                                onModerationClick = { navController.navigate(ModerationRoute) },
-                                                onContentAndMediaClick = { navController.navigate(ContentAndMediaRoute) },
-                                                onNotificationSettingsClick = {
-                                                    navController.navigate(
-                                                        NotificationSettingsRoute,
-                                                    )
-                                                },
-                                                onPrivacyAndAccountClick = {
-                                                    navController.navigate(
-                                                        PrivacyAndAccountRoute,
-                                                    )
-                                                },
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<FeedsRoute> {
-                                            val timelineEntry =
-                                                remember(navController.currentBackStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: com.rmc8.android.urara.ui.timeline.TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            FeedsScreen(
-                                                onBackClick = { safePopBack() },
-                                                onOpenFeed = { generator ->
-                                                    navController.navigate(
-                                                        CollectionFeedRoute(
-                                                            mode = CollectionFeedMode.FEED.name,
-                                                            uri = generator.uri,
-                                                            title = generator.displayName.ifBlank { generator.uri },
-                                                        ),
-                                                    )
-                                                },
-                                                onFeedsUpdated = { timelineViewModel?.refreshSavedFeeds() },
-                                            )
-                                        }
-                                        composable<BookmarksRoute> {
-                                            val timelineEntry =
-                                                remember(navController.currentBackStackEntry) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            BookmarksScreen(
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(
-                                                        PostThreadRoute(
-                                                            postUri,
-                                                        ),
-                                                    )
-                                                },
-                                                onAuthorClick = { actor -> navController.navigate(ProfileRoute(actor)) },
-                                                onTagClick = { tag -> navController.navigate(TagSearchRoute("#$tag")) },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                            )
-                                        }
-                                        composable<ChatRoute> {
-                                            ChatScreen(
-                                                showBackButton = false,
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onConvoClick = { convoId, title ->
-                                                    navController.navigate(
-                                                        ChatConvoRoute(
-                                                            convoId = convoId,
-                                                            title = title,
-                                                        ),
-                                                    )
-                                                },
-                                                currentAvatarUrl = currentProfile?.avatar,
-                                                onMenuClick = { drawerScope.launch { drawerState.open() } },
-                                                onOwnProfileClick = { navController.navigate(MyProfileRoute) },
-                                                bottomBarPadding = bottomPadding,
-                                            )
-                                        }
-                                        composable<ChatConvoRoute> { backStack ->
-                                            val route = backStack.toRoute<ChatConvoRoute>()
-                                            ChatConvoScreen(
-                                                title = route.title,
-                                                onBackClick = { safePopBack() },
-                                            )
-                                        }
-                                        composable<ComposePostRoute> { backStack ->
-                                            val parentEntry =
-                                                remember(backStack) {
-                                                    navController.getBackStackEntry(TimelineRoute)
-                                                }
-                                            val timelineViewModel: TimelineViewModel = hiltViewModel(parentEntry)
-                                            ComposePostScreen(
-                                                onBackClick = { safePopBack() },
-                                                onAddAccountClick = { navController.navigate(AddAccountRoute()) },
-                                                onReauthAccountClick = { account ->
-                                                    navController.navigate(
-                                                        AddAccountRoute(
-                                                            prefillHandle = account.handle,
-                                                            prefillServiceUrl = account.serviceUrl,
-                                                        ),
-                                                    )
-                                                },
-                                                defaultPostLanguage = localAppSettings.primaryPostLanguage,
-                                                requireAltText = localAppSettings.requireAltText,
-                                                drafts = drafts,
-                                                onSaveDraft = appViewModel::saveDraft,
-                                                onDeleteDraft = appViewModel::deleteDraft,
-                                                pendingSharePayload = pendingSharePayload,
-                                                onConsumeSharePayload = onConsumeSharePayload,
-                                                viewModel = timelineViewModel,
-                                            )
-                                        }
-                                        composable<AddAccountRoute> { backStack ->
-                                            val route = backStack.toRoute<AddAccountRoute>()
-                                            LoginScreen(
-                                                isAddingAccount = true,
-                                                prefillHandle = route.prefillHandle,
-                                                prefillServiceUrl = route.prefillServiceUrl,
-                                                onBackClick = { safePopBack() },
-                                                onLoginSuccess = { safePopBack() },
-                                            )
-                                        }
-                                        composable<PostThreadRoute> { backStack ->
-                                            val timelineEntry =
-                                                remember(backStack) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            PostThreadScreen(
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                                onLikesClick = { uri ->
-                                                    navController.navigate(
-                                                        ActorListRoute(ActorListMode.LIKES.name, uri, likesTitle),
-                                                    )
-                                                },
-                                                onRepostsClick = { uri ->
-                                                    navController.navigate(
-                                                        ActorListRoute(
-                                                            ActorListMode.REPOSTED_BY.name,
-                                                            uri,
-                                                            repostsTitle,
-                                                        ),
-                                                    )
-                                                },
-                                                onQuotesClick = { uri ->
-                                                    navController.navigate(PostQuotesRoute(uri))
-                                                },
-                                            )
-                                        }
-                                        composable<PostQuotesRoute> { backStack ->
-                                            val timelineEntry =
-                                                remember(backStack) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            PostQuotesScreen(
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                            )
-                                        }
-                                        composable<PostReactionsRoute> {
-                                            PostReactionsScreen(
-                                                onBackClick = { safePopBack() },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                            )
-                                        }
-                                        composable<ActorListRoute> {
-                                            ActorListScreen(
-                                                onBackClick = { safePopBack() },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                            )
-                                        }
-                                        composable<CollectionFeedRoute> { backStack ->
-                                            val timelineEntry =
-                                                remember(backStack) {
-                                                    runCatching { navController.getBackStackEntry(TimelineRoute) }.getOrNull()
-                                                }
-                                            val timelineViewModel: TimelineViewModel? =
-                                                timelineEntry?.let { hiltViewModel(it) }
-                                            CollectionFeedScreen(
-                                                onBackClick = { safePopBack() },
-                                                onPostClick = { postUri ->
-                                                    navController.navigate(PostThreadRoute(postUri))
-                                                },
-                                                onAuthorClick = { actor ->
-                                                    navController.navigate(ProfileRoute(actor))
-                                                },
-                                                onTagClick = { tag ->
-                                                    navController.navigate(TagSearchRoute("#$tag"))
-                                                },
-                                                onQuoteClick = { post ->
-                                                    timelineViewModel?.setQuoteTarget(post)
-                                                    navController.navigate(ComposePostRoute)
-                                                },
-                                                onCollectionClick = openCollection,
-                                            )
-                                        }
-                                    }
+                                        safePopBack = safePopBack,
+                                        openCollection = openCollection,
+                                        drawerScope = drawerScope,
+                                        drawerState = drawerState,
+                                        appViewModel = appViewModel,
+                                        notificationsViewModel = notificationsViewModel,
+                                        currentProfile = currentProfile,
+                                        currentUserHandle = currentUserHandle,
+                                        localAppSettings = localAppSettings,
+                                        bottomPadding = bottomPadding,
+                                        followersTitle = followersTitle,
+                                        followingTitle = followingTitle,
+                                        likesTitle = likesTitle,
+                                        repostsTitle = repostsTitle,
+                                        activeSession = activeSession,
+                                        pendingSharePayload = pendingSharePayload,
+                                        onConsumeSharePayload = onConsumeSharePayload,
+                                        themeSettings = themeSettings,
+                                        drafts = drafts,
+                                    )
                                 }
                             }
                         }
