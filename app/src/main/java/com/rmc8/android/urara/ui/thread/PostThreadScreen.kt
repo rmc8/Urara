@@ -118,38 +118,45 @@ fun PostThreadScreen(
         },
         bottomBar = {
             if (uiState.focusPost != null) {
-                ReplyComposerBar(
-                    text = replyText,
-                    isSending = uiState.isSendingReply,
-                    onTextChange = { if (it.length <= 300) replyText = it },
-                    onSendClick = {
-                        viewModel.sendReply(replyText) {
-                            replyText = ""
-                        }
-                    },
-                )
+                if (uiState.canReply) {
+                    ReplyComposerBar(
+                        text = replyText,
+                        isSending = uiState.isSendingReply,
+                        onTextChange = { if (it.length <= 300) replyText = it },
+                        onSendClick = {
+                            viewModel.sendReply(replyText) {
+                                replyText = ""
+                            }
+                        },
+                    )
+                } else {
+                    ReplyNotAllowedBar()
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         if (uiState.isLoading && uiState.focusPost == null) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeWindowInsets(innerPadding),
-                contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding(),
-                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
-                ),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .consumeWindowInsets(innerPadding),
+                contentPadding =
+                    PaddingValues(
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                    ),
             ) {
                 itemsIndexed(
                     items = uiState.parents,
@@ -283,11 +290,12 @@ private fun ReplyComposerBar(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 OutlinedTextField(
                     value = text,
@@ -317,6 +325,35 @@ private fun ReplyComposerBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplyNotAllowedBar() {
+    Surface(
+        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.thread_reply_not_allowed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

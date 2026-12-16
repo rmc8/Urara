@@ -4,6 +4,7 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
+import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.PutPreferencesRequest
 import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
@@ -17,6 +18,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
@@ -27,13 +29,15 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-internal class AtProtoFeedApi(private val t: AtProtoTransport) {
+internal class AtProtoFeedApi(
+    private val t: AtProtoTransport,
+) {
     suspend fun getListFeed(
         listUri: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): TimelineResponse {
-        return t.executeAuthorized { session ->
+    ): TimelineResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.graph.getListFeed") {
                 applyAuth(t, session)
                 parameter("list", listUri)
@@ -43,7 +47,6 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun searchPosts(
         query: String,
@@ -55,8 +58,8 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
         domain: String? = null,
         since: String? = null,
         until: String? = null,
-    ): SearchPostsResponse {
-        return t.executeAuthorized { session ->
+    ): SearchPostsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.searchPosts") {
                 applyAuth(t, session)
                 parameter("q", query)
@@ -82,14 +85,13 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun searchActors(
         query: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): SearchActorsResponse {
-        return t.executeAuthorized { session ->
+    ): SearchActorsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActors") {
                 applyAuth(t, session)
                 parameter("q", query)
@@ -99,23 +101,24 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun searchActorsTypeahead(
         query: String,
         limit: Int = 8,
-    ): SearchActorsResponse {
-        return t.executeAuthorized { session ->
+    ): SearchActorsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.searchActorsTypeahead") {
                 applyAuth(t, session)
                 parameter("q", query)
                 parameter("limit", limit)
             }
         }
-    }
 
-    suspend fun getTimeline(cursor: String? = null, limit: Int = 30): TimelineResponse {
-        return t.executeAuthorized { session ->
+    suspend fun getTimeline(
+        cursor: String? = null,
+        limit: Int = 30,
+    ): TimelineResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getTimeline") {
                 applyAuth(t, session)
                 parameter("limit", limit)
@@ -124,14 +127,13 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getFeed(
         feedUri: String,
         cursor: String? = null,
         limit: Int = 30,
-    ): TimelineResponse {
-        return t.executeAuthorized { session ->
+    ): TimelineResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeed") {
                 applyAuth(t, session)
                 parameter("feed", feedUri)
@@ -141,20 +143,21 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getSavedFeedUris(pinnedOnly: Boolean = false): List<String> {
-        val response: GetPreferencesResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
-                applyAuth(t, session)
+        val response: GetPreferencesResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                    applyAuth(t, session)
+                }
             }
-        }
         val pinned = mutableListOf<String>()
         val saved = mutableListOf<String>()
 
-        val v2Pref = response.preferences.firstOrNull {
-            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
-        }
+        val v2Pref =
+            response.preferences.firstOrNull {
+                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+            }
         if (v2Pref != null) {
             val items = v2Pref["items"]?.jsonArray.orEmpty()
             items.forEach { element ->
@@ -167,9 +170,10 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         } else {
-            val v1Pref = response.preferences.firstOrNull {
-                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
-            }
+            val v1Pref =
+                response.preferences.firstOrNull {
+                    it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
+                }
             if (v1Pref != null) {
                 v1Pref["pinned"]?.jsonArray.orEmpty().forEach { element ->
                     val uri = element.jsonPrimitive.contentOrNull
@@ -192,14 +196,15 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
         if (feedUris.isEmpty()) return emptyList()
         val generatorsByUri = LinkedHashMap<String, GeneratorView>()
         feedUris.chunked(25).forEach { chunk ->
-            val response: GetFeedGeneratorsResponse = t.executeAuthorized { session ->
-                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeedGenerators") {
-                    applyAuth(t, session)
-                    chunk.forEach { uri ->
-                        parameter("feeds", uri)
+            val response: GetFeedGeneratorsResponse =
+                t.executeAuthorized { session ->
+                    t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getFeedGenerators") {
+                        applyAuth(t, session)
+                        chunk.forEach { uri ->
+                            parameter("feeds", uri)
+                        }
                     }
                 }
-            }
             response.feeds.forEach { feed ->
                 generatorsByUri[feed.uri] = feed
             }
@@ -208,37 +213,52 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
     }
 
     suspend fun getSavedFeedItems(): List<SavedFeedPrefItem> {
-        val response: GetPreferencesResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
-                applyAuth(t, session)
+        val response: GetPreferencesResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                    applyAuth(t, session)
+                }
             }
-        }
-        val v2Pref = response.preferences.firstOrNull {
-            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
-        }
+        val v2Pref =
+            response.preferences.firstOrNull {
+                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+            }
         if (v2Pref != null) {
             return v2Pref["items"]?.jsonArray.orEmpty().mapNotNull { element ->
                 val obj = element.jsonObject
-                val id = obj["id"]?.jsonPrimitive?.contentOrNull
-                    ?: java.util.UUID.randomUUID().toString()
+                val id =
+                    obj["id"]?.jsonPrimitive?.contentOrNull
+                        ?: java.util.UUID
+                            .randomUUID()
+                            .toString()
                 val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val value = obj["value"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val pinned = obj["pinned"]?.jsonPrimitive?.booleanOrNull == true
                 SavedFeedPrefItem(id = id, type = type, value = value, pinned = pinned)
             }
         }
-        val v1Pref = response.preferences.firstOrNull {
-            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
-        } ?: return emptyList()
-        val pinnedSet = v1Pref["pinned"]?.jsonArray.orEmpty()
-            .mapNotNull { it.jsonPrimitive.contentOrNull }
-            .toSet()
-        val savedList = v1Pref["saved"]?.jsonArray.orEmpty()
-            .mapNotNull { it.jsonPrimitive.contentOrNull }
+        val v1Pref =
+            response.preferences.firstOrNull {
+                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPref"
+            } ?: return emptyList()
+        val pinnedSet =
+            v1Pref["pinned"]
+                ?.jsonArray
+                .orEmpty()
+                .mapNotNull { it.jsonPrimitive.contentOrNull }
+                .toSet()
+        val savedList =
+            v1Pref["saved"]
+                ?.jsonArray
+                .orEmpty()
+                .mapNotNull { it.jsonPrimitive.contentOrNull }
         val combined = (pinnedSet.toList() + savedList).distinct()
         return combined.map { uri ->
             SavedFeedPrefItem(
-                id = java.util.UUID.randomUUID().toString(),
+                id =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
                 type = "feed",
                 value = uri,
                 pinned = uri in pinnedSet,
@@ -247,25 +267,28 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
     }
 
     suspend fun overwriteSavedFeedItems(items: List<SavedFeedPrefItem>) {
-        val response: GetPreferencesResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
-                applyAuth(t, session)
+        val response: GetPreferencesResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.actor.getPreferences") {
+                    applyAuth(t, session)
+                }
             }
-        }
-        val newPref = buildJsonObject {
-            put("\$type", JsonPrimitive("app.bsky.actor.defs#savedFeedsPrefV2"))
-            put(
-                "items",
-                buildJsonArray {
-                    items.forEach { item ->
-                        add(t.json.encodeToJsonElement(SavedFeedPrefItem.serializer(), item))
-                    }
-                },
-            )
-        }
-        val withoutSavedFeedsV2 = response.preferences.filterNot {
-            it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
-        }
+        val newPref =
+            buildJsonObject {
+                put("\$type", JsonPrimitive("app.bsky.actor.defs#savedFeedsPrefV2"))
+                put(
+                    "items",
+                    buildJsonArray {
+                        items.forEach { item ->
+                            add(t.json.encodeToJsonElement(SavedFeedPrefItem.serializer(), item))
+                        }
+                    },
+                )
+            }
+        val withoutSavedFeedsV2 =
+            response.preferences.filterNot {
+                it["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.actor.defs#savedFeedsPrefV2"
+            }
         t.executeAuthorized<Unit> { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/app.bsky.actor.putPreferences") {
                 applyAuth(t, session)
@@ -279,8 +302,8 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
         query: String? = null,
         cursor: String? = null,
         limit: Int = 20,
-    ): GetPopularFeedGeneratorsResponse {
-        return t.executeAuthorized { session ->
+    ): GetPopularFeedGeneratorsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.unspecced.getPopularFeedGenerators") {
                 applyAuth(t, session)
                 parameter("limit", limit)
@@ -292,14 +315,13 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getPostThread(
         uri: String,
         depth: Int = 6,
         parentHeight: Int = 10,
-    ): PostThreadResponse {
-        return t.executeAuthorized { session ->
+    ): PostThreadResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getPostThread") {
                 applyAuth(t, session)
                 parameter("uri", uri)
@@ -307,5 +329,21 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 parameter("parentHeight", parentHeight)
             }
         }
+
+    suspend fun getThreadgateRecord(postUri: String): JsonObject? {
+        val atUri = AtUri.parse(postUri) ?: return null
+        val repo = atUri.authority
+        val rkey = atUri.rkey ?: return null
+        return runCatching {
+            t
+                .executeAuthorized<GetRecordResponse> { session ->
+                    t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                        applyAuth(t, session)
+                        parameter("repo", repo)
+                        parameter("collection", "app.bsky.feed.threadgate")
+                        parameter("rkey", rkey)
+                    }
+                }.value
+        }.getOrNull()
     }
 }

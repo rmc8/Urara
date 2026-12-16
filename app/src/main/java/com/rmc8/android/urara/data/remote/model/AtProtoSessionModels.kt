@@ -23,10 +23,13 @@ data class DidDoc(
     val alsoKnownAs: List<String> = emptyList(),
 ) {
     fun extractPdsUrl(): String? {
-        val pds = service.firstOrNull {
-            it.id == "#atproto_pds" || it.type == "AtprotoPersonalDataServer"
-        }
-        return pds?.serviceEndpoint?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        val pds =
+            service.firstOrNull {
+                it.id == "#atproto_pds" || it.type == "AtprotoPersonalDataServer"
+            }
+        return pds
+            ?.serviceEndpoint
+            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
             ?.removeSuffix("/")
     }
 }

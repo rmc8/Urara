@@ -15,13 +15,15 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
-internal class AtProtoNotificationApi(private val t: AtProtoTransport) {
+internal class AtProtoNotificationApi(
+    private val t: AtProtoTransport,
+) {
     suspend fun listNotifications(
         cursor: String? = null,
         limit: Int = 30,
         reasons: List<String> = emptyList(),
-    ): NotificationsResponse {
-        return t.executeAuthorized { session ->
+    ): NotificationsResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.listNotifications") {
                 applyAuth(t, session)
                 parameter("limit", limit)
@@ -33,14 +35,14 @@ internal class AtProtoNotificationApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getUnreadNotificationCount(): Int {
-        val response: UnreadCountResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getUnreadCount") {
-                applyAuth(t, session)
+        val response: UnreadCountResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getUnreadCount") {
+                    applyAuth(t, session)
+                }
             }
-        }
         return response.count
     }
 
@@ -55,24 +57,24 @@ internal class AtProtoNotificationApi(private val t: AtProtoTransport) {
     }
 
     suspend fun getNotificationPreferences(): NotificationPreferencesBody {
-        val response: GetNotificationPreferencesResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getPreferences") {
-                applyAuth(t, session)
+        val response: GetNotificationPreferencesResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.notification.getPreferences") {
+                    applyAuth(t, session)
+                }
             }
-        }
         return response.preferences
     }
 
-    suspend fun updateNotificationPreferences(
-        request: PutNotificationPreferencesV2Request,
-    ): NotificationPreferencesBody {
-        val response: GetNotificationPreferencesResponse = t.executeAuthorized { session ->
-            t.httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.putPreferencesV2") {
-                applyAuth(t, session)
-                contentType(ContentType.Application.Json)
-                setBody(request)
+    suspend fun updateNotificationPreferences(request: PutNotificationPreferencesV2Request): NotificationPreferencesBody {
+        val response: GetNotificationPreferencesResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.post("${session.serviceUrl}/xrpc/app.bsky.notification.putPreferencesV2") {
+                    applyAuth(t, session)
+                    contentType(ContentType.Application.Json)
+                    setBody(request)
+                }
             }
-        }
         return response.preferences
     }
 }

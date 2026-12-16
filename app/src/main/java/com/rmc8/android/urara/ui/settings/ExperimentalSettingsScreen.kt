@@ -53,10 +53,11 @@ fun ExperimentalSettingsScreen(
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState()),
         ) {
             ExperimentalSwitchRow(
                 title = stringResource(R.string.settings_show_timeline_quick_filter_bar),
@@ -94,16 +95,18 @@ private fun ExperimentalSwitchRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
         )
         Switch(
             checked = checked,

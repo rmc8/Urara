@@ -1,14 +1,15 @@
 package com.rmc8.android.urara.ui.components
+
 import android.content.ClipData
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,10 +45,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
@@ -57,6 +55,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RssFeed
@@ -100,6 +99,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,7 +111,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.ImageLayoutMode
@@ -139,9 +138,10 @@ fun PostImageGrid(
     if (LocalImageLayoutMode.current == ImageLayoutMode.HORIZONTAL_SQUARE && images.size > 1) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
         ) {
             images.forEachIndexed { index, image ->
                 GridImageItem(
@@ -159,11 +159,13 @@ fun PostImageGrid(
             GridImageItem(
                 image = images[0],
                 onClick = { onImageClick(0) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f),
             )
         }
+
         2 -> {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -173,50 +175,58 @@ fun PostImageGrid(
                     GridImageItem(
                         image = image,
                         onClick = { onImageClick(index) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .aspectRatio(1f),
                     )
                 }
             }
         }
+
         3 -> {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
             ) {
                 GridImageItem(
                     image = images[0],
                     onClick = { onImageClick(0) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
                 )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
                 ) {
                     GridImageItem(
                         image = images[1],
                         onClick = { onImageClick(1) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
                     )
                     GridImageItem(
                         image = images[2],
                         onClick = { onImageClick(2) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
                     )
                 }
             }
         }
+
         else -> {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 images.chunked(2).forEachIndexed { rowIndex, rowImages ->
@@ -229,9 +239,10 @@ fun PostImageGrid(
                             GridImageItem(
                                 image = image,
                                 onClick = { onImageClick(index) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(4f / 3f),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .aspectRatio(4f / 3f),
                             )
                         }
                     }
@@ -247,11 +258,12 @@ fun UserAvatar(
     size: androidx.compose.ui.unit.Dp,
 ) {
     Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        modifier =
+            Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -282,11 +294,12 @@ private fun GridImageItem(
         model = image.thumbUrl,
         contentDescription = image.alt.ifEmpty { null },
         contentScale = ContentScale.Crop,
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick),
+        modifier =
+            modifier
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                .clickable(onClick = onClick),
     )
 }
 
@@ -297,14 +310,16 @@ fun ExternalLinkCard(
     onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
 ) {
     val embedPlayer = remember(link.uri) { extractExternalEmbedPlayer(link.uri) }
+    val embedReferer = "https://urara.rmc-8.com/"
     var isPlayingEmbed by remember(link.uri) { mutableStateOf(false) }
 
     OutlinedCard(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -316,27 +331,36 @@ fun ExternalLinkCard(
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.mediaPlaybackRequiresUserGesture = false
+                            // YouTube's embedded player requires a Referer header (otherwise
+                            // "Error 153"). Stripping the WebView "; wv" marker avoids providers
+                            // rejecting the WebView user agent.
+                            settings.userAgentString = settings.userAgentString.replace("; wv", "")
                             webChromeClient = WebChromeClient()
                             webViewClient = WebViewClient()
-                            loadUrl(embedPlayer.embedUrl)
+                            loadUrl(
+                                embedPlayer.embedUrl,
+                                mapOf("Referer" to embedReferer),
+                            )
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(embedPlayer.aspectRatio),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(embedPlayer.aspectRatio),
                 )
             } else if (!link.thumbUrl.isNullOrBlank()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.91f)
-                        .let { mod ->
-                            if (embedPlayer != null) {
-                                mod.clickable { isPlayingEmbed = true }
-                            } else {
-                                mod
-                            }
-                        },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.91f)
+                            .let { mod ->
+                                if (embedPlayer != null) {
+                                    mod.clickable { isPlayingEmbed = true }
+                                } else {
+                                    mod
+                                }
+                            },
                 ) {
                     AsyncImage(
                         model = link.thumbUrl,
@@ -346,11 +370,12 @@ fun ExternalLinkCard(
                     )
                     if (embedPlayer != null) {
                         Box(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.72f)),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.72f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -371,11 +396,7 @@ fun ExternalLinkCard(
                         modifier = Modifier.padding(bottom = 6.dp),
                     ) {
                         Icon(
-                            imageVector = if (link.standardSiteKind == StandardSiteKind.PUBLICATION) {
-                                Icons.AutoMirrored.Outlined.MenuBook
-                            } else {
-                                Icons.AutoMirrored.Outlined.Article
-                            },
+                            painter = painterResource(R.drawable.ic_standard_site),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(15.dp),
@@ -385,13 +406,14 @@ fun ExternalLinkCard(
                             color = MaterialTheme.colorScheme.primaryContainer,
                         ) {
                             Text(
-                                text = stringResource(
-                                    if (link.standardSiteKind == StandardSiteKind.PUBLICATION) {
-                                        R.string.standard_site_publication
-                                    } else {
-                                        R.string.standard_site_article
-                                    },
-                                ),
+                                text =
+                                    stringResource(
+                                        if (link.standardSiteKind == StandardSiteKind.PUBLICATION) {
+                                            R.string.standard_site_publication
+                                        } else {
+                                            R.string.standard_site_article
+                                        },
+                                    ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -455,11 +477,12 @@ fun ExternalLinkCard(
                             Surface(
                                 onClick = { onStandardSiteReact(link) },
                                 shape = RoundedCornerShape(999.dp),
-                                color = if (reacted) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                },
+                                color =
+                                    if (reacted) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -469,21 +492,23 @@ fun ExternalLinkCard(
                                     Text(
                                         text = if (reacted) "✓" else "+",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (reacted) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
+                                        color =
+                                            if (reacted) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
                                     )
                                     if (link.standardSiteLikeCount > 0) {
                                         Text(
                                             text = link.standardSiteLikeCount.toString(),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (reacted) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
+                                            color =
+                                                if (reacted) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
                                         )
                                     }
                                 }
@@ -503,9 +528,10 @@ fun QuotedPostCard(
 ) {
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -552,4 +578,3 @@ fun QuotedPostCard(
         }
     }
 }
-

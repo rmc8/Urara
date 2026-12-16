@@ -30,108 +30,124 @@ data class BookmarksUiState(
 )
 
 @HiltViewModel
-class BookmarksViewModel @Inject constructor(
-    private val atProtoClient: AtProtoClient,
-    private val sessionStore: SessionStore,
-) : ViewModel() {
+class BookmarksViewModel
+    @Inject
+    constructor(
+        private val atProtoClient: AtProtoClient,
+        private val sessionStore: SessionStore,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(BookmarksUiState())
+        val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(BookmarksUiState())
-    val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            _uiState.update { it.copy(currentUserDid = sessionStore.getSession()?.did) }
-        }
-        loadInitial()
-    }
-
-    fun loadInitial() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            fetch(cursor = null, append = false)
-        }
-    }
-
-    fun refresh() {
-        if (_uiState.value.isRefreshing) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetch(cursor = null, append = false)
-        }
-    }
-
-    fun loadMore() {
-        val state = _uiState.value
-        val nextCursor = state.cursor ?: return
-        if (state.isLoadingMore || state.isInitialLoading || state.isRefreshing) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            fetch(cursor = nextCursor, append = true)
-        }
-    }
-
-    private suspend fun fetch(cursor: String?, append: Boolean) {
-        runCatching {
-            atProtoClient.getBookmarks(cursor = cursor)
-        }.onSuccess { (rawPosts, nextCursor) ->
-            val mapped = rawPosts.map { it.toUiModel() }
-            _uiState.update { current ->
-                val existing = current.posts.asSequence().map { it.uri }.toHashSet()
-                current.copy(
-                    posts = if (append) {
-                        current.posts + mapped.filter { it.uri !in existing }
-                    } else {
-                        mapped
-                    },
-                    cursor = nextCursor,
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                )
+        init {
+            viewModelScope.launch {
+                _uiState.update { it.copy(currentUserDid = sessionStore.getSession()?.did) }
             }
-        }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_network),
-                )
+            loadInitial()
+        }
+
+        fun loadInitial() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+                fetch(cursor = null, append = false)
             }
         }
-    }
 
-    fun removeBookmark(postUri: String) {
-        val previous = _uiState.value.posts
-        _uiState.update { it.copy(posts = it.posts.filterNot { p -> p.uri == postUri }) }
-        viewModelScope.launch {
-            runCatching { atProtoClient.deleteBookmark(postUri) }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            posts = previous,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
-                    }
+        fun refresh() {
+            if (_uiState.value.isRefreshing) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                fetch(cursor = null, append = false)
+            }
+        }
+
+        fun loadMore() {
+            val state = _uiState.value
+            val nextCursor = state.cursor ?: return
+            if (state.isLoadingMore || state.isInitialLoading || state.isRefreshing) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoadingMore = true) }
+                fetch(cursor = nextCursor, append = true)
+            }
+        }
+
+        private suspend fun fetch(
+            cursor: String?,
+            append: Boolean,
+        ) {
+            runCatching {
+                atProtoClient.getBookmarks(cursor = cursor)
+            }.onSuccess { (rawPosts, nextCursor) ->
+                val mapped = rawPosts.map { it.toUiModel() }
+                _uiState.update { current ->
+                    val existing =
+                        current.posts
+                            .asSequence()
+                            .map { it.uri }
+                            .toHashSet()
+                    current.copy(
+                        posts =
+                            if (append) {
+                                current.posts + mapped.filter { it.uri !in existing }
+                            } else {
+                                mapped
+                            },
+                        cursor = nextCursor,
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                    )
                 }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_network),
+                    )
+                }
+            }
+        }
+
+        fun removeBookmark(postUri: String) {
+            val previous = _uiState.value.posts
+            _uiState.update { it.copy(posts = it.posts.filterNot { p -> p.uri == postUri }) }
+            viewModelScope.launch {
+                runCatching { atProtoClient.deleteBookmark(postUri) }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                posts = previous,
+                                errorMessage = error.toUiText(R.string.error_network),
+                            )
+                        }
+                    }
+            }
+        }
+
+        fun onBookmarkRemoved(postUri: String) {
+            _uiState.update { it.copy(posts = it.posts.filterNot { p -> p.uri == postUri }) }
+        }
+
+        fun toggleLike(post: PostUiModel) {
+            PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
+        }
+
+        fun toggleRepost(post: PostUiModel) {
+            PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
+        }
+
+        private fun updatePost(
+            uri: String,
+            transform: (PostUiModel) -> PostUiModel,
+        ) {
+            _uiState.update { state ->
+                state.copy(posts = state.posts.replacePost(uri, transform))
+            }
         }
     }
-
-    fun toggleLike(post: PostUiModel) {
-        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    fun toggleRepost(post: PostUiModel) {
-        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
-
-    private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
-        _uiState.update { state ->
-            state.copy(posts = state.posts.replacePost(uri, transform))
-        }
-    }
-}

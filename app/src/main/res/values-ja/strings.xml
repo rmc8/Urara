@@ -160,6 +160,8 @@
     <string name="thread_unmuted_notice">スレッドのミュートを解除しました</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>
+    <string name="profile_unfollow_confirm_title">「@%1$s」のフォローを解除しますか？</string>
+    <string name="profile_unfollow">フォロー解除</string>
     <string name="profile_follows_you">フォローされています</string>
     <string name="profile_followers_label">フォロワー</string>
     <string name="profile_following_label">フォロー</string>
@@ -233,6 +235,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">スレッド</string>
     <string name="thread_reply_placeholder">返信を入力…</string>
+    <string name="thread_reply_not_allowed">この投稿には返信できません</string>
     <string name="cd_send_reply">返信を送信</string>
     <string name="error_thread_unavailable">この投稿は表示できません（削除または制限されています）</string>
     <string name="error_thread_load">スレッドの取得に失敗しました</string>
@@ -399,6 +402,7 @@
     <string name="composer_draft_saved">下書きを保存しました</string>
     <string name="composer_drafts_count">下書き (%1$d)</string>
     <string name="composer_drafts_title">下書き一覧</string>
+    <string name="composer_drafts_empty">下書きはありません</string>
     <string name="action_save">保存</string>
     <string name="list_create">リストを作成</string>
     <string name="list_create_title">新規リスト</string>
@@ -440,4 +444,6 @@
     <string name="tip_jar_unavailable">現在このビルドでは支援アイテムを取得できません。</string>
     <string name="tip_jar_thank_you">Urara へのご支援ありがとうございます！</string>
     <string name="settings_section_experimental">実験的・拡張機能</string>
+    <string name="error_rate_limited">リクエストが多すぎます。しばらくしてからお試しください。</string>
+    <string name="error_server">サーバー側で一時的な問題が発生しています。しばらくしてからお試しください。</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui.settings
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,21 +31,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import android.app.Activity
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.rmc8.android.urara.data.billing.TipJarBillingManager
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,6 +55,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.BuildConfig
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.billing.TipJarBillingManager
 import com.rmc8.android.urara.data.local.AuthType
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.ui.components.UserAvatar
@@ -112,21 +112,25 @@ fun AdvancedSettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState()),
         ) {
-            val resolvedHandle = currentHandle?.takeIf { it.isNotBlank() }
-                ?: activeSession?.handle.orEmpty()
-            val resolvedName = currentDisplayName?.takeIf { it.isNotBlank() }
-                ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) }
+            val resolvedHandle =
+                currentHandle?.takeIf { it.isNotBlank() }
+                    ?: activeSession?.handle.orEmpty()
+            val resolvedName =
+                currentDisplayName?.takeIf { it.isNotBlank() }
+                    ?: resolvedHandle.ifBlank { stringResource(R.string.nav_profile) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 UserAvatar(
                     avatarUrl = currentAvatarUrl,
@@ -209,11 +213,12 @@ fun AdvancedSettingsScreen(
                 )
                 InfoRow(
                     label = stringResource(R.string.settings_auth_method),
-                    value = if (activeSession.authType == AuthType.OAUTH) {
-                        "OAuth 2.1 (DPoP)"
-                    } else {
-                        "App Password"
-                    },
+                    value =
+                        if (activeSession.authType == AuthType.OAUTH) {
+                            "OAuth 2.1 (DPoP)"
+                        } else {
+                            "App Password"
+                        },
                 )
             }
             InfoRow(
@@ -247,9 +252,10 @@ fun AdvancedSettingsScreen(
                     }
                 },
                 enabled = !isClearingCache,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.DeleteSweep,
@@ -260,9 +266,10 @@ fun AdvancedSettingsScreen(
             }
             OutlinedButton(
                 onClick = { showTipJarDialog = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
                 Text(stringResource(R.string.settings_tip_jar_title))
             }
@@ -288,9 +295,10 @@ private fun InfoRow(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
             text = label,
@@ -317,10 +325,11 @@ private fun LinkRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -350,10 +359,11 @@ private fun NavigationSettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -385,13 +395,14 @@ private fun TipJarDialog(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    val manager = remember(context) {
-        TipJarBillingManager(
-            context = context,
-            onThankYou = onThankYou,
-            onError = {},
-        )
-    }
+    val manager =
+        remember(context) {
+            TipJarBillingManager(
+                context = context,
+                onThankYou = onThankYou,
+                onError = {},
+            )
+        }
     DisposableEffect(manager) {
         manager.startConnection()
         onDispose { manager.endConnection() }
@@ -409,22 +420,30 @@ private fun TipJarDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 when {
-                    isLoading -> CircularProgressIndicator()
-                    tiers.isEmpty() -> Text(
-                        text = stringResource(R.string.tip_jar_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    else -> tiers.forEach { tier ->
-                        OutlinedButton(
-                            onClick = {
-                                if (activity != null) {
-                                    manager.launchPurchase(activity, tier)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("${tier.title} (${tier.formattedPrice})")
+                    isLoading -> {
+                        CircularProgressIndicator()
+                    }
+
+                    tiers.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.tip_jar_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    else -> {
+                        tiers.forEach { tier ->
+                            OutlinedButton(
+                                onClick = {
+                                    if (activity != null) {
+                                        manager.launchPurchase(activity, tier)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("${tier.title} (${tier.formattedPrice})")
+                            }
                         }
                     }
                 }

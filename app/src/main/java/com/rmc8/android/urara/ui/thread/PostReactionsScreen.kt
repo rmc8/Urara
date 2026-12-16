@@ -91,17 +91,19 @@ fun PostReactionsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
         ) {
             PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
                 PostReactionsTab.entries.forEachIndexed { index, tab ->
-                    val label = when (tab) {
-                        PostReactionsTab.REPOSTS -> stringResource(R.string.post_reactions_tab_reposts)
-                        PostReactionsTab.LIKES -> stringResource(R.string.post_reactions_tab_likes)
-                    }
+                    val label =
+                        when (tab) {
+                            PostReactionsTab.REPOSTS -> stringResource(R.string.post_reactions_tab_reposts)
+                            PostReactionsTab.LIKES -> stringResource(R.string.post_reactions_tab_likes)
+                        }
                     Tab(
                         selected = pagerState.currentPage == index,
                         onClick = {
@@ -117,10 +119,11 @@ fun PostReactionsScreen(
                 modifier = Modifier.weight(1f),
             ) { page ->
                 val tab = PostReactionsTab.entries[page]
-                val pageState = when (tab) {
-                    PostReactionsTab.REPOSTS -> uiState.reposts
-                    PostReactionsTab.LIKES -> uiState.likes
-                }
+                val pageState =
+                    when (tab) {
+                        PostReactionsTab.REPOSTS -> uiState.reposts
+                        PostReactionsTab.LIKES -> uiState.likes
+                    }
                 ReactionsActorPage(
                     pageState = pageState,
                     currentUserDid = uiState.currentUserDid,
@@ -147,7 +150,10 @@ private fun ReactionsActorPage(
     val listState = rememberLazyListState()
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 4
         }
@@ -173,11 +179,13 @@ private fun ReactionsActorPage(
                     CircularProgressIndicator()
                 }
             }
+
             pageState.actors.isEmpty() -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -187,6 +195,7 @@ private fun ReactionsActorPage(
                     )
                 }
             }
+
             else -> {
                 LazyColumn(
                     state = listState,
@@ -211,9 +220,10 @@ private fun ReactionsActorPage(
                     if (pageState.isLoadingMore) {
                         item(key = "reactions_loading_more") {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp))

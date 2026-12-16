@@ -61,14 +61,14 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -100,11 +100,11 @@ import androidx.navigation.toRoute
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.SharedPostPayload
 import com.rmc8.android.urara.data.local.AccentColorOption
-import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.AppPreferencesStore
 import com.rmc8.android.urara.data.local.DraftStore
 import com.rmc8.android.urara.data.local.LocalAppSettings
 import com.rmc8.android.urara.data.local.PostDraft
+import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.ThemeMode
 import com.rmc8.android.urara.data.local.ThemePreferencesStore
 import com.rmc8.android.urara.data.local.ThemeSettings
@@ -130,8 +130,8 @@ import com.rmc8.android.urara.ui.profile.ActorListScreen
 import com.rmc8.android.urara.ui.profile.EditProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileScreen
 import com.rmc8.android.urara.ui.profile.ProfileSearchScreen
-import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.profile.ProfileViewModel
+import com.rmc8.android.urara.ui.profile.StarterPackDetailScreen
 import com.rmc8.android.urara.ui.search.SearchScreen
 import com.rmc8.android.urara.ui.settings.AdvancedSettingsScreen
 import com.rmc8.android.urara.ui.settings.ContentAndMediaSettingsScreen
@@ -176,18 +176,20 @@ internal fun AccountSwitcherBottomSheet(
     onAddAccount: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
         ) {
             Text(
                 text = stringResource(R.string.drawer_switch_account),
@@ -204,16 +206,16 @@ internal fun AccountSwitcherBottomSheet(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            when {
-                                account.isSessionExpired -> onReauthAccount(account)
-                                !isActive -> onSelectAccount(account.did)
-                                else -> onDismiss()
-                            }
-                        }
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                when {
+                                    account.isSessionExpired -> onReauthAccount(account)
+                                    !isActive -> onSelectAccount(account.did)
+                                    else -> onDismiss()
+                                }
+                            }.padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
                     UserAvatar(
                         avatarUrl = account.avatarUrl,
@@ -267,10 +269,11 @@ internal fun AccountSwitcherBottomSheet(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onAddAccount)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onAddAccount)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,

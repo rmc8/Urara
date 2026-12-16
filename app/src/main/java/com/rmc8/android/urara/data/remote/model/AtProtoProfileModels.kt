@@ -31,12 +31,13 @@ data class AssociatedState(
     val chat: AssociatedChatState? = null,
 )
 
-fun AuthorProfile.canBeMessaged(): Boolean = when (associated?.chat?.allowIncoming) {
-    "none" -> false
-    "all" -> true
-    "following", null -> viewer?.followedBy != null
-    else -> false
-}
+fun AuthorProfile.canBeMessaged(): Boolean =
+    when (associated?.chat?.allowIncoming) {
+        "none" -> false
+        "all" -> true
+        "following", null -> viewer?.followedBy != null
+        else -> false
+    }
 
 @Serializable
 data class ProfileLink(

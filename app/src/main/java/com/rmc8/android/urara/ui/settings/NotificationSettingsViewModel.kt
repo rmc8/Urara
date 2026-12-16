@@ -34,96 +34,100 @@ data class NotificationSettingsUiState(
 )
 
 @HiltViewModel
-class NotificationSettingsViewModel @Inject constructor(
-    private val atProtoClient: AtProtoClient,
-) : ViewModel() {
+class NotificationSettingsViewModel
+    @Inject
+    constructor(
+        private val atProtoClient: AtProtoClient,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(NotificationSettingsUiState())
+        val uiState: StateFlow<NotificationSettingsUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(NotificationSettingsUiState())
-    val uiState: StateFlow<NotificationSettingsUiState> = _uiState.asStateFlow()
+        init {
+            load()
+        }
 
-    init {
-        load()
-    }
-
-    fun load() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            runCatching { atProtoClient.getNotificationPreferences() }
-                .onSuccess { prefs ->
-                    _uiState.update { it.copy(prefs = prefs, isLoading = false) }
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
+        fun load() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+                runCatching { atProtoClient.getNotificationPreferences() }
+                    .onSuccess { prefs ->
+                        _uiState.update { it.copy(prefs = prefs, isLoading = false) }
+                    }.onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = error.toUiText(R.string.error_network),
+                            )
+                        }
                     }
-                }
-        }
-    }
-
-    fun updateCategory(
-        type: NotificationSettingType,
-        transform: (FilterableNotificationPref) -> FilterableNotificationPref,
-    ) {
-        val previous = _uiState.value.prefs
-        val updatedPref: FilterableNotificationPref
-        val updatedBody: NotificationPreferencesBody
-        val request: PutNotificationPreferencesV2Request
-
-        when (type) {
-            NotificationSettingType.LIKE -> {
-                updatedPref = transform(previous.like)
-                updatedBody = previous.copy(like = updatedPref)
-                request = PutNotificationPreferencesV2Request(like = updatedPref)
-            }
-            NotificationSettingType.REPLY -> {
-                updatedPref = transform(previous.reply)
-                updatedBody = previous.copy(reply = updatedPref)
-                request = PutNotificationPreferencesV2Request(reply = updatedPref)
-            }
-            NotificationSettingType.REPOST -> {
-                updatedPref = transform(previous.repost)
-                updatedBody = previous.copy(repost = updatedPref)
-                request = PutNotificationPreferencesV2Request(repost = updatedPref)
-            }
-            NotificationSettingType.MENTION -> {
-                updatedPref = transform(previous.mention)
-                updatedBody = previous.copy(mention = updatedPref)
-                request = PutNotificationPreferencesV2Request(mention = updatedPref)
-            }
-            NotificationSettingType.QUOTE -> {
-                updatedPref = transform(previous.quote)
-                updatedBody = previous.copy(quote = updatedPref)
-                request = PutNotificationPreferencesV2Request(quote = updatedPref)
-            }
-            NotificationSettingType.FOLLOW -> {
-                updatedPref = transform(previous.follow)
-                updatedBody = previous.copy(follow = updatedPref)
-                request = PutNotificationPreferencesV2Request(follow = updatedPref)
             }
         }
 
-        _uiState.update { it.copy(prefs = updatedBody, isUpdating = true, errorMessage = null) }
-        viewModelScope.launch {
-            runCatching { atProtoClient.updateNotificationPreferences(request) }
-                .onSuccess { serverPrefs ->
-                    _uiState.update { it.copy(prefs = serverPrefs, isUpdating = false) }
+        fun updateCategory(
+            type: NotificationSettingType,
+            transform: (FilterableNotificationPref) -> FilterableNotificationPref,
+        ) {
+            val previous = _uiState.value.prefs
+            val updatedPref: FilterableNotificationPref
+            val updatedBody: NotificationPreferencesBody
+            val request: PutNotificationPreferencesV2Request
+
+            when (type) {
+                NotificationSettingType.LIKE -> {
+                    updatedPref = transform(previous.like)
+                    updatedBody = previous.copy(like = updatedPref)
+                    request = PutNotificationPreferencesV2Request(like = updatedPref)
                 }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            prefs = previous,
-                            isUpdating = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
+
+                NotificationSettingType.REPLY -> {
+                    updatedPref = transform(previous.reply)
+                    updatedBody = previous.copy(reply = updatedPref)
+                    request = PutNotificationPreferencesV2Request(reply = updatedPref)
+                }
+
+                NotificationSettingType.REPOST -> {
+                    updatedPref = transform(previous.repost)
+                    updatedBody = previous.copy(repost = updatedPref)
+                    request = PutNotificationPreferencesV2Request(repost = updatedPref)
+                }
+
+                NotificationSettingType.MENTION -> {
+                    updatedPref = transform(previous.mention)
+                    updatedBody = previous.copy(mention = updatedPref)
+                    request = PutNotificationPreferencesV2Request(mention = updatedPref)
+                }
+
+                NotificationSettingType.QUOTE -> {
+                    updatedPref = transform(previous.quote)
+                    updatedBody = previous.copy(quote = updatedPref)
+                    request = PutNotificationPreferencesV2Request(quote = updatedPref)
+                }
+
+                NotificationSettingType.FOLLOW -> {
+                    updatedPref = transform(previous.follow)
+                    updatedBody = previous.copy(follow = updatedPref)
+                    request = PutNotificationPreferencesV2Request(follow = updatedPref)
+                }
+            }
+
+            _uiState.update { it.copy(prefs = updatedBody, isUpdating = true, errorMessage = null) }
+            viewModelScope.launch {
+                runCatching { atProtoClient.updateNotificationPreferences(request) }
+                    .onSuccess { serverPrefs ->
+                        _uiState.update { it.copy(prefs = serverPrefs, isUpdating = false) }
+                    }.onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                prefs = previous,
+                                isUpdating = false,
+                                errorMessage = error.toUiText(R.string.error_network),
+                            )
+                        }
                     }
-                }
+            }
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
         }
     }
-
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
-}

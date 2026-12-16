@@ -35,35 +35,42 @@ object ImageAttachmentProcessor {
         )
     }
 
-    suspend fun process(context: Context, uri: Uri): ProcessedImage? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bitmap = decodeScaledBitmap(context, uri) ?: return@runCatching null
-            try {
-                val width = bitmap.width
-                val height = bitmap.height
-                var quality = 88
-                var bytes: ByteArray
-                do {
-                    val out = ByteArrayOutputStream()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                    bytes = out.toByteArray()
-                    quality -= 12
-                } while (bytes.size > MAX_BYTES && quality >= 40)
+    suspend fun process(
+        context: Context,
+        uri: Uri,
+    ): ProcessedImage? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val bitmap = decodeScaledBitmap(context, uri) ?: return@runCatching null
+                try {
+                    val width = bitmap.width
+                    val height = bitmap.height
+                    var quality = 88
+                    var bytes: ByteArray
+                    do {
+                        val out = ByteArrayOutputStream()
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                        bytes = out.toByteArray()
+                        quality -= 12
+                    } while (bytes.size > MAX_BYTES && quality >= 40)
 
-                if (bytes.size > MAX_BYTES) return@runCatching null
-                ProcessedImage(
-                    bytes = bytes,
-                    mimeType = "image/jpeg",
-                    width = width,
-                    height = height,
-                )
-            } finally {
-                bitmap.recycle()
-            }
-        }.getOrNull()
-    }
+                    if (bytes.size > MAX_BYTES) return@runCatching null
+                    ProcessedImage(
+                        bytes = bytes,
+                        mimeType = "image/jpeg",
+                        width = width,
+                        height = height,
+                    )
+                } finally {
+                    bitmap.recycle()
+                }
+            }.getOrNull()
+        }
 
-    private fun decodeScaledBitmap(context: Context, uri: Uri): Bitmap? {
+    private fun decodeScaledBitmap(
+        context: Context,
+        uri: Uri,
+    ): Bitmap? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -89,19 +96,21 @@ object ImageAttachmentProcessor {
                 sampleSize *= 2
             }
             val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-                ?: return null
+            val decoded =
+                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                    ?: return null
             val currentMax = max(decoded.width, decoded.height)
             if (currentMax <= MAX_DIMENSION) {
                 decoded
             } else {
                 val scale = MAX_DIMENSION.toFloat() / currentMax.toFloat()
-                val scaled = Bitmap.createScaledBitmap(
-                    decoded,
-                    max(1, (decoded.width * scale).roundToInt()),
-                    max(1, (decoded.height * scale).roundToInt()),
-                    true,
-                )
+                val scaled =
+                    Bitmap.createScaledBitmap(
+                        decoded,
+                        max(1, (decoded.width * scale).roundToInt()),
+                        max(1, (decoded.height * scale).roundToInt()),
+                        true,
+                    )
                 if (scaled !== decoded) decoded.recycle()
                 scaled
             }

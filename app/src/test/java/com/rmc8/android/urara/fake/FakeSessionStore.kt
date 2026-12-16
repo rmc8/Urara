@@ -14,9 +14,10 @@ class FakeSessionStore(
     private val activeDidState = MutableStateFlow(initialSession?.did)
 
     override val accountsFlow: Flow<List<UserSession>> = accountsState.asStateFlow()
-    override val sessionFlow: Flow<UserSession?> = combine(accountsState, activeDidState) { accounts, activeDid ->
-        accounts.firstOrNull { it.did == activeDid } ?: accounts.firstOrNull()
-    }
+    override val sessionFlow: Flow<UserSession?> =
+        combine(accountsState, activeDidState) { accounts, activeDid ->
+            accounts.firstOrNull { it.did == activeDid } ?: accounts.firstOrNull()
+        }
 
     override suspend fun getSession(): UserSession? {
         val activeDid = activeDidState.value
@@ -25,30 +26,32 @@ class FakeSessionStore(
 
     override suspend fun getAccounts(): List<UserSession> = accountsState.value
 
-    override suspend fun getAccount(did: String): UserSession? =
-        accountsState.value.firstOrNull { it.did == did }
+    override suspend fun getAccount(did: String): UserSession? = accountsState.value.firstOrNull { it.did == did }
 
     override suspend fun saveSession(session: UserSession) {
         val existing = accountsState.value.firstOrNull { it.did == session.did }
-        val merged = session.copy(
-            displayName = session.displayName ?: existing?.displayName,
-            avatarUrl = session.avatarUrl ?: existing?.avatarUrl,
-        )
+        val merged =
+            session.copy(
+                displayName = session.displayName ?: existing?.displayName,
+                avatarUrl = session.avatarUrl ?: existing?.avatarUrl,
+            )
         accountsState.value = accountsState.value.filterNot { it.did == session.did } + merged
         activeDidState.value = merged.did
     }
 
     override suspend fun updateAccount(session: UserSession) {
         val existing = accountsState.value.firstOrNull { it.did == session.did }
-        val merged = session.copy(
-            displayName = session.displayName ?: existing?.displayName,
-            avatarUrl = session.avatarUrl ?: existing?.avatarUrl,
-        )
-        accountsState.value = if (existing != null) {
-            accountsState.value.map { if (it.did == session.did) merged else it }
-        } else {
-            accountsState.value + merged
-        }
+        val merged =
+            session.copy(
+                displayName = session.displayName ?: existing?.displayName,
+                avatarUrl = session.avatarUrl ?: existing?.avatarUrl,
+            )
+        accountsState.value =
+            if (existing != null) {
+                accountsState.value.map { if (it.did == session.did) merged else it }
+            } else {
+                accountsState.value + merged
+            }
         if (activeDidState.value == null) {
             activeDidState.value = merged.did
         }
@@ -59,30 +62,32 @@ class FakeSessionStore(
         displayName: String?,
         avatarUrl: String?,
     ) {
-        accountsState.value = accountsState.value.map { account ->
-            if (account.did == did) {
-                account.copy(
-                    displayName = displayName?.takeIf { it.isNotBlank() } ?: account.displayName,
-                    avatarUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: account.avatarUrl,
-                )
-            } else {
-                account
+        accountsState.value =
+            accountsState.value.map { account ->
+                if (account.did == did) {
+                    account.copy(
+                        displayName = displayName?.takeIf { it.isNotBlank() } ?: account.displayName,
+                        avatarUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: account.avatarUrl,
+                    )
+                } else {
+                    account
+                }
             }
-        }
     }
 
     override suspend fun markSessionExpired(did: String) {
-        accountsState.value = accountsState.value.map { account ->
-            if (account.did == did) {
-                account.copy(
-                    accessJwt = "",
-                    refreshJwt = "",
-                    isSessionExpired = true,
-                )
-            } else {
-                account
+        accountsState.value =
+            accountsState.value.map { account ->
+                if (account.did == did) {
+                    account.copy(
+                        accessJwt = "",
+                        refreshJwt = "",
+                        isSessionExpired = true,
+                    )
+                } else {
+                    account
+                }
             }
-        }
     }
 
     override suspend fun switchAccount(did: String): Boolean {

@@ -4,41 +4,48 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.ktlint)
 }
 
 fun loadDotEnv(file: File): Map<String, String> {
     if (!file.exists()) return emptyMap()
-    return file.readLines()
+    return file
+        .readLines()
         .asSequence()
         .map { it.trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
         .associate { line ->
             val index = line.indexOf('=')
             val key = line.substring(0, index).trim()
-            val value = line.substring(index + 1).trim().removeSurrounding("\"").removeSurrounding("'")
+            val value =
+                line
+                    .substring(index + 1)
+                    .trim()
+                    .removeSurrounding("\"")
+                    .removeSurrounding("'")
             key to value
         }
 }
 
-fun String.escapeForBuildConfig(): String =
-    replace("\\", "\\\\").replace("\"", "\\\"")
+fun String.escapeForBuildConfig(): String = replace("\\", "\\\\").replace("\"", "\\\"")
 
 val dotEnv = loadDotEnv(rootProject.file(".env"))
 
 android {
     namespace = "com.rmc8.android.urara"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     defaultConfig {
         applicationId = "com.rmc8.android.urara"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.0"
+        versionCode = 4
+        versionName = "0.1.1"
     }
 
     signingConfigs {
@@ -152,4 +159,9 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+ktlint {
+    android.set(true)
+    version.set("1.8.0")
 }

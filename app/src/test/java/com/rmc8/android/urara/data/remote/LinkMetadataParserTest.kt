@@ -4,10 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LinkMetadataParserTest {
-
     @Test
     fun `parse extracts OpenGraph metadata and resolves relative image URL`() {
-        val html = """
+        val html =
+            """
             <html>
               <head>
                 <title>Fallback Title</title>
@@ -16,7 +16,7 @@ class LinkMetadataParserTest {
                 <meta property="og:image" content="/assets/preview.png" />
               </head>
             </html>
-        """.trimIndent()
+            """.trimIndent()
 
         val preview = LinkMetadataParser.parse("https://example.com/blog/post", html)
 
@@ -28,14 +28,15 @@ class LinkMetadataParserTest {
 
     @Test
     fun `parse falls back to title tag when og_title is absent`() {
-        val html = """
+        val html =
+            """
             <html>
               <head>
                 <title>  Simple   Page Title  </title>
                 <meta name="description" content="Summary text" />
               </head>
             </html>
-        """.trimIndent()
+            """.trimIndent()
 
         val preview = LinkMetadataParser.parse("https://example.com", html)
 

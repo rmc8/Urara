@@ -73,6 +73,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -81,7 +82,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -162,6 +162,7 @@ fun ProfileScreen(
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var pendingReportAccountDid by remember { mutableStateOf<String?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showUnfollowConfirm by remember { mutableStateOf(false) }
     var showAddToListDialog by remember { mutableStateOf(false) }
     var showAddToStarterPackDialog by remember { mutableStateOf(false) }
     var showCreateListDialog by remember { mutableStateOf(false) }
@@ -185,7 +186,10 @@ fun ProfileScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -210,295 +214,315 @@ fun ProfileScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-            if (uiState.isInitialLoading && uiState.profile == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                val baseExtraActions = LocalPostExtraActions.current
-                val profileExtraActions = remember(baseExtraActions, uiState.isOwnProfile, uiState.profile?.pinnedPost?.uri) {
-                    if (uiState.isOwnProfile) {
-                        baseExtraActions.copy(
-                            pinnedPostUri = uiState.profile?.pinnedPost?.uri,
-                            onTogglePinPost = viewModel::togglePinPost,
-                        )
-                    } else {
-                        baseExtraActions
+                if (uiState.isInitialLoading && uiState.profile == null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
                     }
-                }
-                CompositionLocalProvider(LocalPostExtraActions provides profileExtraActions) {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    val profile = uiState.profile
-                    if (profile != null) {
-                        item(key = "profile_header") {
-                            ProfileHeader(
-                                profile = profile,
-                                isOwnProfile = uiState.isOwnProfile,
-                                isUpdatingFollow = uiState.isUpdatingFollow,
-                                isOpeningMessage = uiState.isOpeningMessage,
-                                onToggleFollow = viewModel::toggleFollow,
-                                onMessageClick = { viewModel.openDirectMessage(onOpenMessage) },
-                                onEditProfileClick = onEditProfileClick,
-                                onBannerClick = { bannerUrl ->
-                                    imageViewerState = listOf(PostImageUiModel(bannerUrl, bannerUrl, "")) to 0
-                                },
-                                onAvatarClick = { avatarUrl ->
-                                    imageViewerState = listOf(PostImageUiModel(avatarUrl, avatarUrl, "")) to 0
-                                },
-                                onFollowersClick = { onFollowersClick(profile.did) },
-                                onFollowingClick = { onFollowingClick(profile.did) },
-                                onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
-                                onMentionClick = onAuthorClick,
-                                onTagClick = onTagClick,
-                            )
-                        }
-                        item(key = "profile_tabs") {
-                            ProfileTabsBar(
-                                selectedTab = uiState.selectedTab,
-                                onSelectTab = viewModel::selectTab,
-                            )
-                        }
-                    }
-
-                    if (uiState.isTabLoading) {
-                        item(key = "profile_tab_loading") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(32.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                } else {
+                    val baseExtraActions = LocalPostExtraActions.current
+                    val profileExtraActions =
+                        remember(baseExtraActions, uiState.isOwnProfile, uiState.profile?.pinnedPost?.uri) {
+                            if (uiState.isOwnProfile) {
+                                baseExtraActions.copy(
+                                    pinnedPostUri = uiState.profile?.pinnedPost?.uri,
+                                    onTogglePinPost = viewModel::togglePinPost,
+                                )
+                            } else {
+                                baseExtraActions
                             }
                         }
-                    } else {
-                        when (uiState.selectedTab) {
-                            ProfileTab.MEDIA -> {
-                                if (uiState.posts.isEmpty()) {
-                                    item(key = "profile_empty_media") { ProfileEmptyTabState() }
-                                } else {
-                                    val rows = uiState.posts.chunked(3)
-                                    items(
-                                        items = rows,
-                                        key = { row -> "media_${row.first().uri}" },
-                                    ) { row ->
-                                        ProfileMediaGridRow(
-                                            posts = row,
-                                            onImageClick = { images -> imageViewerState = images to 0 },
-                                        )
-                                    }
-                                }
-                            }
-                            ProfileTab.VIDEOS -> {
-                                if (uiState.posts.isEmpty()) {
-                                    item(key = "profile_empty_videos") { ProfileEmptyTabState() }
-                                } else {
-                                    val rows = uiState.posts.chunked(3)
-                                    items(
-                                        items = rows,
-                                        key = { row -> "video_${row.first().uri}" },
-                                    ) { row ->
-                                        ProfileVideoGridRow(
-                                            posts = row,
-                                            onPostClick = onPostClick,
-                                        )
-                                    }
-                                }
-                            }
-                            ProfileTab.FEEDS -> {
-                                if (uiState.feeds.isEmpty()) {
-                                    item(key = "profile_empty_feeds") { ProfileEmptyTabState() }
-                                } else {
-                                    items(uiState.feeds, key = { it.uri }) { feed ->
-                                        ProfileCollectionRow(
-                                            title = feed.displayName,
-                                            description = feed.description,
-                                            avatarUrl = feed.avatar,
-                                            fallbackIcon = Icons.Default.RssFeed,
-                                            count = feed.likeCount,
-                                            onClick = { onFeedClick(feed.uri, feed.displayName) },
-                                        )
-                                    }
-                                }
-                            }
-                            ProfileTab.LISTS -> {
-                                if (uiState.isOwnProfile) {
-                                    item(key = "profile_create_list") {
-                                        CreateListRow(onClick = { showCreateListDialog = true })
-                                    }
-                                }
-                                if (uiState.lists.isEmpty()) {
-                                    item(key = "profile_empty_lists") { ProfileEmptyTabState() }
-                                } else {
-                                    items(uiState.lists, key = { it.uri }) { list ->
-                                        ProfileCollectionRow(
-                                            title = list.name,
-                                            description = list.description,
-                                            avatarUrl = list.avatar,
-                                            fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
-                                            count = list.listItemCount,
-                                            onClick = { onListClick(list.uri, list.name) },
-                                            trailing = if (uiState.isOwnProfile) {
-                                                {
-                                                    var menuOpen by remember { mutableStateOf(false) }
-                                                    Box {
-                                                        IconButton(onClick = { menuOpen = true }) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MoreVert,
-                                                                contentDescription = stringResource(R.string.cd_more_options),
-                                                            )
-                                                        }
-                                                        DropdownMenu(
-                                                            expanded = menuOpen,
-                                                            onDismissRequest = { menuOpen = false },
-                                                        ) {
-                                                            DropdownMenuItem(
-                                                                text = { Text(stringResource(R.string.list_edit)) },
-                                                                onClick = {
-                                                                    menuOpen = false
-                                                                    editingList = list
-                                                                },
-                                                            )
-                                                            DropdownMenuItem(
-                                                                text = { Text(stringResource(R.string.list_delete)) },
-                                                                onClick = {
-                                                                    menuOpen = false
-                                                                    deletingList = list
-                                                                },
-                                                            )
-                                                        }
-                                                    }
-                                                }
+                    CompositionLocalProvider(LocalPostExtraActions provides profileExtraActions) {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            val profile = uiState.profile
+                            if (profile != null) {
+                                item(key = "profile_header") {
+                                    ProfileHeader(
+                                        profile = profile,
+                                        isOwnProfile = uiState.isOwnProfile,
+                                        isUpdatingFollow = uiState.isUpdatingFollow,
+                                        isOpeningMessage = uiState.isOpeningMessage,
+                                        onToggleFollow = {
+                                            if (profile.viewer?.following != null) {
+                                                showUnfollowConfirm = true
                                             } else {
-                                                null
-                                            },
-                                        )
-                                    }
+                                                viewModel.toggleFollow()
+                                            }
+                                        },
+                                        onMessageClick = { viewModel.openDirectMessage(onOpenMessage) },
+                                        onEditProfileClick = onEditProfileClick,
+                                        onBannerClick = { bannerUrl ->
+                                            imageViewerState = listOf(PostImageUiModel(bannerUrl, bannerUrl, "")) to 0
+                                        },
+                                        onAvatarClick = { avatarUrl ->
+                                            imageViewerState = listOf(PostImageUiModel(avatarUrl, avatarUrl, "")) to 0
+                                        },
+                                        onFollowersClick = { onFollowersClick(profile.did) },
+                                        onFollowingClick = { onFollowingClick(profile.did) },
+                                        onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
+                                        onMentionClick = onAuthorClick,
+                                        onTagClick = onTagClick,
+                                    )
+                                }
+                                item(key = "profile_tabs") {
+                                    ProfileTabsBar(
+                                        selectedTab = uiState.selectedTab,
+                                        onSelectTab = viewModel::selectTab,
+                                    )
                                 }
                             }
-                            ProfileTab.STARTER_PACKS -> {
-                                if (uiState.isOwnProfile) {
-                                    item(key = "create_starter_pack") {
-                                        OutlinedButton(
-                                            onClick = { showCreateStarterPackDialog = true },
-                                            modifier = Modifier
+
+                            if (uiState.isTabLoading) {
+                                item(key = "profile_tab_loading") {
+                                    Box(
+                                        modifier =
+                                            Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                                        ) {
-                                            Text(stringResource(R.string.profile_create_starter_pack))
+                                                .padding(32.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
+                                }
+                            } else {
+                                when (uiState.selectedTab) {
+                                    ProfileTab.MEDIA -> {
+                                        if (uiState.visiblePosts.isEmpty()) {
+                                            item(key = "profile_empty_media") { ProfileEmptyTabState() }
+                                        } else {
+                                            val rows = uiState.visiblePosts.chunked(3)
+                                            items(
+                                                items = rows,
+                                                key = { row -> "media_${row.first().uri}" },
+                                            ) { row ->
+                                                ProfileMediaGridRow(
+                                                    posts = row,
+                                                    onImageClick = { images -> imageViewerState = images to 0 },
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    ProfileTab.VIDEOS -> {
+                                        if (uiState.visiblePosts.isEmpty()) {
+                                            item(key = "profile_empty_videos") { ProfileEmptyTabState() }
+                                        } else {
+                                            val rows = uiState.visiblePosts.chunked(3)
+                                            items(
+                                                items = rows,
+                                                key = { row -> "video_${row.first().uri}" },
+                                            ) { row ->
+                                                ProfileVideoGridRow(
+                                                    posts = row,
+                                                    onPostClick = onPostClick,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    ProfileTab.FEEDS -> {
+                                        if (uiState.feeds.isEmpty()) {
+                                            item(key = "profile_empty_feeds") { ProfileEmptyTabState() }
+                                        } else {
+                                            items(uiState.feeds, key = { it.uri }) { feed ->
+                                                ProfileCollectionRow(
+                                                    title = feed.displayName,
+                                                    description = feed.description,
+                                                    avatarUrl = feed.avatar,
+                                                    fallbackIcon = Icons.Default.RssFeed,
+                                                    count = feed.likeCount,
+                                                    onClick = { onFeedClick(feed.uri, feed.displayName) },
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    ProfileTab.LISTS -> {
+                                        if (uiState.isOwnProfile) {
+                                            item(key = "profile_create_list") {
+                                                CreateListRow(onClick = { showCreateListDialog = true })
+                                            }
+                                        }
+                                        if (uiState.lists.isEmpty()) {
+                                            item(key = "profile_empty_lists") { ProfileEmptyTabState() }
+                                        } else {
+                                            items(uiState.lists, key = { it.uri }) { list ->
+                                                ProfileCollectionRow(
+                                                    title = list.name,
+                                                    description = list.description,
+                                                    avatarUrl = list.avatar,
+                                                    fallbackIcon = Icons.AutoMirrored.Outlined.ListAlt,
+                                                    count = list.listItemCount,
+                                                    onClick = { onListClick(list.uri, list.name) },
+                                                    trailing =
+                                                        if (uiState.isOwnProfile) {
+                                                            {
+                                                                var menuOpen by remember { mutableStateOf(false) }
+                                                                Box {
+                                                                    IconButton(onClick = { menuOpen = true }) {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.MoreVert,
+                                                                            contentDescription = stringResource(R.string.cd_more_options),
+                                                                        )
+                                                                    }
+                                                                    DropdownMenu(
+                                                                        expanded = menuOpen,
+                                                                        onDismissRequest = { menuOpen = false },
+                                                                    ) {
+                                                                        DropdownMenuItem(
+                                                                            text = { Text(stringResource(R.string.list_edit)) },
+                                                                            onClick = {
+                                                                                menuOpen = false
+                                                                                editingList = list
+                                                                            },
+                                                                        )
+                                                                        DropdownMenuItem(
+                                                                            text = { Text(stringResource(R.string.list_delete)) },
+                                                                            onClick = {
+                                                                                menuOpen = false
+                                                                                deletingList = list
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                }
+                                                            }
+                                                        } else {
+                                                            null
+                                                        },
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    ProfileTab.STARTER_PACKS -> {
+                                        if (uiState.isOwnProfile) {
+                                            item(key = "create_starter_pack") {
+                                                OutlinedButton(
+                                                    onClick = { showCreateStarterPackDialog = true },
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                ) {
+                                                    Text(stringResource(R.string.profile_create_starter_pack))
+                                                }
+                                            }
+                                        }
+                                        if (uiState.starterPacks.isEmpty()) {
+                                            item(key = "profile_empty_packs") { ProfileEmptyTabState() }
+                                        } else {
+                                            items(uiState.starterPacks, key = { it.uri }) { pack ->
+                                                ProfileCollectionRow(
+                                                    title = pack.record.name,
+                                                    description = pack.record.description,
+                                                    avatarUrl = null,
+                                                    fallbackIcon = Icons.Outlined.Groups,
+                                                    count = pack.listItemCount,
+                                                    onClick = { onStarterPackClick(pack.uri) },
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    else -> {
+                                        if (uiState.visiblePosts.isEmpty()) {
+                                            item(key = "profile_empty_posts") { ProfileEmptyTabState() }
+                                        } else {
+                                            items(
+                                                items = uiState.visiblePosts,
+                                                key = { "${uiState.selectedTab.name}_${it.uri}_${it.repostedBy.orEmpty()}_${it.isPinned}" },
+                                                contentType = { it.contentType },
+                                            ) { post ->
+                                                PostItem(
+                                                    post = post,
+                                                    onPostClick = { onPostClick(post.uri) },
+                                                    onReplyClick = { onPostClick(post.uri) },
+                                                    onLikeClick = { viewModel.toggleLike(post) },
+                                                    onRepostClick = { viewModel.toggleRepost(post) },
+                                                    onImageClick = { images, index ->
+                                                        imageViewerState = images to index
+                                                    },
+                                                    onVideoClick = { playlistUrl ->
+                                                        videoViewerUrl = playlistUrl
+                                                    },
+                                                    onQuoteClick = { onQuoteClick(post) },
+                                                    onCollectionClick = onCollectionClick,
+                                                    onExternalLinkClick = { url -> uriHandler.openUri(url) },
+                                                    onAuthorClick = onAuthorClick,
+                                                    onTagClick = onTagClick,
+                                                    isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
+                                                    onDeleteClick = { pendingDeleteUri = post.uri },
+                                                )
+                                                HorizontalDivider(
+                                                    thickness = 0.5.dp,
+                                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                                if (uiState.starterPacks.isEmpty()) {
-                                    item(key = "profile_empty_packs") { ProfileEmptyTabState() }
-                                } else {
-                                    items(uiState.starterPacks, key = { it.uri }) { pack ->
-                                        ProfileCollectionRow(
-                                            title = pack.record.name,
-                                            description = pack.record.description,
-                                            avatarUrl = null,
-                                            fallbackIcon = Icons.Outlined.Groups,
-                                            count = pack.listItemCount,
-                                            onClick = { onStarterPackClick(pack.uri) },
-                                        )
-                                    }
-                                }
                             }
-                            else -> {
-                                if (uiState.posts.isEmpty()) {
-                                    item(key = "profile_empty_posts") { ProfileEmptyTabState() }
-                                } else {
-                                    items(
-                                        items = uiState.posts,
-                                        key = { "${uiState.selectedTab.name}_${it.uri}_${it.repostedBy.orEmpty()}_${it.isPinned}" },
-                                        contentType = { it.contentType },
-                                    ) { post ->
-                                        PostItem(
-                                            post = post,
-                                            onPostClick = { onPostClick(post.uri) },
-                                            onReplyClick = { onPostClick(post.uri) },
-                                            onLikeClick = { viewModel.toggleLike(post) },
-                                            onRepostClick = { viewModel.toggleRepost(post) },
-                                            onImageClick = { images, index ->
-                                                imageViewerState = images to index
-                                            },
-                                            onVideoClick = { playlistUrl ->
-                                                videoViewerUrl = playlistUrl
-                                            },
-                                            onQuoteClick = { onQuoteClick(post) },
-                                            onCollectionClick = onCollectionClick,
-                                            onExternalLinkClick = { url -> uriHandler.openUri(url) },
-                                            onAuthorClick = onAuthorClick,
-                                            onTagClick = onTagClick,
-                                            isOwnPost = uiState.currentUserDid != null && post.authorDid == uiState.currentUserDid,
-                                            onDeleteClick = { pendingDeleteUri = post.uri },
-                                        )
-                                        HorizontalDivider(
-                                            thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
 
-                    if (uiState.isLoadingMore) {
-                        item(key = "profile_loading_more") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                            if (uiState.isLoadingMore) {
+                                item(key = "profile_loading_more") {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
+                                }
                             }
                         }
                     }
-                }
                 }
             }
-        }
 
             val topBarBackground by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                } else {
-                    Color.Transparent
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                    } else {
+                        Color.Transparent
+                    },
                 label = "profile_top_bar_bg",
             )
             val buttonContainerColor by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    Color.Transparent
-                } else {
-                    Color.Black.copy(alpha = 0.45f)
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        Color.Transparent
+                    } else {
+                        Color.Black.copy(alpha = 0.45f)
+                    },
                 label = "profile_top_bar_btn_bg",
             )
             val buttonTint by animateColorAsState(
-                targetValue = if (isScrolledPastBanner) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    Color.White
-                },
+                targetValue =
+                    if (isScrolledPastBanner) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        Color.White
+                    },
                 label = "profile_top_bar_btn_tint",
             )
 
@@ -508,10 +532,11 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -523,9 +548,10 @@ fun ProfileScreen(
                         if (showBackButton) {
                             IconButton(
                                 onClick = onBackClick,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(buttonContainerColor, CircleShape),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(buttonContainerColor, CircleShape),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -547,7 +573,9 @@ fun ProfileScreen(
                             if (headerProfile != null) {
                                 Column {
                                     Text(
-                                        text = headerProfile.displayName?.takeIf { it.isNotBlank() } ?: headerProfile.handle,
+                                        text =
+                                            headerProfile.displayName?.takeIf { it.isNotBlank() }
+                                                ?: headerProfile.handle,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -573,9 +601,10 @@ fun ProfileScreen(
                         if (activeProfile != null) {
                             IconButton(
                                 onClick = { onSearchPostsClick(activeProfile.did, activeProfile.handle) },
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(buttonContainerColor, CircleShape),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(buttonContainerColor, CircleShape),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
@@ -587,9 +616,10 @@ fun ProfileScreen(
                             Box {
                                 IconButton(
                                     onClick = { showOverflowMenu = true },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .background(buttonContainerColor, CircleShape),
+                                    modifier =
+                                        Modifier
+                                            .size(36.dp)
+                                            .background(buttonContainerColor, CircleShape),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MoreVert,
@@ -598,95 +628,96 @@ fun ProfileScreen(
                                         modifier = Modifier.size(20.dp),
                                     )
                                 }
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.profile_share)) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        val shareUrl = "https://bsky.app/profile/${activeProfile.handle}"
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, shareUrl)
-                                        }
-                                        context.startActivity(Intent.createChooser(intent, null))
-                                    },
-                                )
-                                if (uiState.isOwnProfile) {
+                                DropdownMenu(
+                                    expanded = showOverflowMenu,
+                                    onDismissRequest = { showOverflowMenu = false },
+                                ) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_edit)) },
+                                        text = { Text(stringResource(R.string.profile_share)) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            onEditProfileClick()
+                                            val shareUrl = "https://bsky.app/profile/${activeProfile.handle}"
+                                            val intent =
+                                                Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                                }
+                                            context.startActivity(Intent.createChooser(intent, null))
                                         },
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.cd_sign_out)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            showSignOutConfirm = true
-                                        },
-                                    )
-                                } else {
-                                    val isMuted = activeProfile.viewer?.muted == true
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(
-                                                    if (isMuted) R.string.profile_unmute else R.string.profile_mute,
-                                                ),
-                                            )
-                                        },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.toggleMute()
-                                        },
-                                    )
-                                    val isBlocked = activeProfile.viewer?.blocking != null
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(
-                                                    if (isBlocked) R.string.profile_unblock else R.string.profile_block,
-                                                ),
-                                            )
-                                        },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.toggleBlock()
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_report)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            pendingReportAccountDid = activeProfile.did
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_add_to_list)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.loadListsWithMembership()
-                                            showAddToListDialog = true
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.profile_add_to_starter_pack)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.loadStarterPackMemberships()
-                                            showAddToStarterPackDialog = true
-                                        },
-                                    )
+                                    if (uiState.isOwnProfile) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.profile_edit)) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                onEditProfileClick()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.cd_sign_out)) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showSignOutConfirm = true
+                                            },
+                                        )
+                                    } else {
+                                        val isMuted = activeProfile.viewer?.muted == true
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    stringResource(
+                                                        if (isMuted) R.string.profile_unmute else R.string.profile_mute,
+                                                    ),
+                                                )
+                                            },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.toggleMute()
+                                            },
+                                        )
+                                        val isBlocked = activeProfile.viewer?.blocking != null
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    stringResource(
+                                                        if (isBlocked) R.string.profile_unblock else R.string.profile_block,
+                                                    ),
+                                                )
+                                            },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.toggleBlock()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.profile_report)) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                pendingReportAccountDid = activeProfile.did
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.profile_add_to_list)) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.loadListsWithMembership()
+                                                showAddToListDialog = true
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.profile_add_to_starter_pack)) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.loadStarterPackMemberships()
+                                                showAddToStarterPackDialog = true
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
             }
 
             ScrollToTopButton(
@@ -696,10 +727,11 @@ fun ProfileScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
             )
 
             val composeProfile = uiState.profile
@@ -713,10 +745,11 @@ fun ProfileScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(end = 16.dp, bottom = bottomBarPadding.calculateBottomPadding() + 16.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -787,6 +820,39 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val unfollowProfile = uiState.profile
+    if (showUnfollowConfirm && unfollowProfile != null) {
+        AlertDialog(
+            onDismissRequest = { showUnfollowConfirm = false },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.profile_unfollow_confirm_title,
+                        unfollowProfile.handle,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUnfollowConfirm = false
+                        viewModel.toggleFollow()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_unfollow),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnfollowConfirm = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -908,15 +974,16 @@ fun ProfileScreen(
             emptyMessage = stringResource(R.string.profile_no_lists),
             isLoading = uiState.isLoadingMemberships,
             isUpdating = uiState.isUpdatingMembership,
-            entries = uiState.listsWithMembership.map { item ->
-                MembershipDialogEntry(
-                    key = item.list.uri,
-                    title = item.list.name,
-                    subtitle = item.list.description,
-                    checked = item.listItem != null,
-                    onToggle = { viewModel.toggleListMembership(item) },
-                )
-            },
+            entries =
+                uiState.listsWithMembership.map { item ->
+                    MembershipDialogEntry(
+                        key = item.list.uri,
+                        title = item.list.name,
+                        subtitle = item.list.description,
+                        checked = item.listItem != null,
+                        onToggle = { viewModel.toggleListMembership(item) },
+                    )
+                },
             onDismiss = { showAddToListDialog = false },
         )
     }
@@ -927,15 +994,16 @@ fun ProfileScreen(
             emptyMessage = stringResource(R.string.profile_no_starter_packs),
             isLoading = uiState.isLoadingMemberships,
             isUpdating = uiState.isUpdatingMembership,
-            entries = uiState.starterPackTargets.map { target ->
-                MembershipDialogEntry(
-                    key = target.pack.uri,
-                    title = target.pack.record.name,
-                    subtitle = target.pack.record.description,
-                    checked = target.membershipUri != null,
-                    onToggle = { viewModel.toggleStarterPackMembership(target) },
-                )
-            },
+            entries =
+                uiState.starterPackTargets.map { target ->
+                    MembershipDialogEntry(
+                        key = target.pack.uri,
+                        title = target.pack.record.name,
+                        subtitle = target.pack.record.description,
+                        checked = target.membershipUri != null,
+                        onToggle = { viewModel.toggleStarterPackMembership(target) },
+                    )
+                },
             onDismiss = { showAddToStarterPackDialog = false },
         )
     }

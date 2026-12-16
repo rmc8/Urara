@@ -79,21 +79,23 @@ fun EditProfileScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val avatarPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.onAvatarPicked(uri)
+    val avatarPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri != null) {
+                viewModel.onAvatarPicked(uri)
+            }
         }
-    }
 
-    val bannerPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.onBannerPicked(uri)
+    val bannerPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri != null) {
+                viewModel.onBannerPicked(uri)
+            }
         }
-    }
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -160,23 +162,26 @@ fun EditProfileScreen(
         when {
             uiState.isLoading -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator()
                 }
             }
+
             uiState.currentAvatarUrl == null &&
                 uiState.currentBannerUrl == null &&
                 uiState.displayName.isEmpty() &&
                 uiState.description.isEmpty() &&
                 uiState.errorMessage != null -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
                     EmptyWithRetryState(
@@ -185,29 +190,32 @@ fun EditProfileScreen(
                     )
                 }
             }
+
             else -> {
                 val bannerModel: Any? = uiState.pendingBannerUri ?: uiState.currentBannerUrl
                 val avatarModel: Any? = uiState.pendingAvatarUri ?: uiState.currentAvatarUrl
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .imePadding()
-                        .navigationBarsPadding()
-                        .verticalScroll(rememberScrollState()),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .imePadding()
+                            .navigationBarsPadding()
+                            .verticalScroll(rememberScrollState()),
                 ) {
                     // Banner + Avatar header editor
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(148.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable(enabled = !uiState.isSaving) {
-                                bannerPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                )
-                            },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(148.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable(enabled = !uiState.isSaving) {
+                                    bannerPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
                     ) {
                         if (bannerModel != null) {
                             AsyncImage(
@@ -218,16 +226,18 @@ fun EditProfileScreen(
                             )
                         }
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.25f)),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.25f)),
                         )
                         Box(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.55f)),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.55f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -240,11 +250,12 @@ fun EditProfileScreen(
                         if (bannerModel != null && !uiState.isSaving) {
                             IconButton(
                                 onClick = viewModel::onRemoveBanner,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .size(32.dp)
-                                    .background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(8.dp)
+                                        .size(32.dp)
+                                        .background(Color.Black.copy(alpha = 0.55f), CircleShape),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -257,24 +268,26 @@ fun EditProfileScreen(
                     }
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Box(
-                            modifier = Modifier
-                                .offset(y = (-34).dp)
-                                .size(76.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surface)
-                                .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                                .clickable(enabled = !uiState.isSaving) {
-                                    avatarPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                    )
-                                },
+                            modifier =
+                                Modifier
+                                    .offset(y = (-34).dp)
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                                    .clickable(enabled = !uiState.isSaving) {
+                                        avatarPicker.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    },
                             contentAlignment = Alignment.Center,
                         ) {
                             UserAvatar(
@@ -282,9 +295,10 @@ fun EditProfileScreen(
                                 size = 76.dp,
                             )
                             Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.3f)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.3f)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -304,10 +318,11 @@ fun EditProfileScreen(
                     }
 
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .offset(y = (-12).dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .offset(y = (-12).dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         OutlinedTextField(
@@ -383,9 +398,10 @@ fun EditProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Row(

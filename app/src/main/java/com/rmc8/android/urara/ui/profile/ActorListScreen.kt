@@ -64,7 +64,10 @@ fun ActorListScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -117,9 +120,10 @@ fun ActorListScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             when {
                 uiState.isInitialLoading && uiState.actors.isEmpty() -> {
@@ -130,6 +134,7 @@ fun ActorListScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.actors.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -141,6 +146,7 @@ fun ActorListScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -165,9 +171,10 @@ fun ActorListScreen(
                         if (uiState.isLoadingMore) {
                             item(key = "actor_list_loading_more") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -189,10 +196,11 @@ internal fun ActorListRow(
     onToggleFollow: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

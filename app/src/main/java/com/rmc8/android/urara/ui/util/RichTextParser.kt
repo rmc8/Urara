@@ -29,12 +29,13 @@ fun buildRichText(
     while (charIndex < text.length) {
         val codePoint = text.codePointAt(charIndex)
         val charCount = Character.charCount(codePoint)
-        val byteLen = when {
-            codePoint <= 0x7F -> 1
-            codePoint <= 0x7FF -> 2
-            codePoint <= 0xFFFF -> 3
-            else -> 4
-        }
+        val byteLen =
+            when {
+                codePoint <= 0x7F -> 1
+                codePoint <= 0x7FF -> 2
+                codePoint <= 0xFFFF -> 3
+                else -> 4
+            }
         repeat(byteLen) { offset ->
             if (byteIndex + offset < byteToCharIndex.size) {
                 byteToCharIndex[byteIndex + offset] = charIndex
@@ -53,67 +54,78 @@ fun buildRichText(
             val startChar = byteToCharIndex[startByte]
             val endChar = byteToCharIndex[endByte]
             if (startChar < endChar) {
-                val linkUri = facet.features.firstNotNullOfOrNull { feature ->
-                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
-                    if (type == "app.bsky.richtext.facet#link") {
-                        feature["uri"]?.jsonPrimitive?.contentOrNull
-                            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                    } else {
-                        null
+                val linkUri =
+                    facet.features.firstNotNullOfOrNull { feature ->
+                        val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                        if (type == "app.bsky.richtext.facet#link") {
+                            feature["uri"]
+                                ?.jsonPrimitive
+                                ?.contentOrNull
+                                ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                        } else {
+                            null
+                        }
                     }
-                }
 
-                val mentionActor = facet.features.firstNotNullOfOrNull { feature ->
-                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
-                    if (type == "app.bsky.richtext.facet#mention") {
-                        feature["did"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                    } else {
-                        null
+                val mentionActor =
+                    facet.features.firstNotNullOfOrNull { feature ->
+                        val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                        if (type == "app.bsky.richtext.facet#mention") {
+                            feature["did"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        } else {
+                            null
+                        }
                     }
-                }
 
-                val tagName = facet.features.firstNotNullOfOrNull { feature ->
-                    val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
-                    if (type == "app.bsky.richtext.facet#tag") {
-                        feature["tag"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                    } else {
-                        null
+                val tagName =
+                    facet.features.firstNotNullOfOrNull { feature ->
+                        val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                        if (type == "app.bsky.richtext.facet#tag") {
+                            feature["tag"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        } else {
+                            null
+                        }
                     }
-                }
 
                 when {
                     linkUri != null -> {
                         addLink(
-                            url = LinkAnnotation.Url(
-                                url = linkUri,
-                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
-                            ),
+                            url =
+                                LinkAnnotation.Url(
+                                    url = linkUri,
+                                    styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                                ),
                             start = startChar,
                             end = endChar,
                         )
                     }
+
                     mentionActor != null && onMentionClick != null -> {
                         addLink(
-                            clickable = LinkAnnotation.Clickable(
-                                tag = "mention:$mentionActor",
-                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
-                                linkInteractionListener = { onMentionClick(mentionActor) },
-                            ),
+                            clickable =
+                                LinkAnnotation.Clickable(
+                                    tag = "mention:$mentionActor",
+                                    styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                                    linkInteractionListener = { onMentionClick(mentionActor) },
+                                ),
                             start = startChar,
                             end = endChar,
                         )
                     }
+
                     tagName != null && onTagClick != null -> {
                         addLink(
-                            clickable = LinkAnnotation.Clickable(
-                                tag = "tag:$tagName",
-                                styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
-                                linkInteractionListener = { onTagClick(tagName) },
-                            ),
+                            clickable =
+                                LinkAnnotation.Clickable(
+                                    tag = "tag:$tagName",
+                                    styles = TextLinkStyles(style = SpanStyle(color = accentColor)),
+                                    linkInteractionListener = { onTagClick(tagName) },
+                                ),
                             start = startChar,
                             end = endChar,
                         )
                     }
+
                     else -> {
                         addStyle(
                             style = SpanStyle(color = accentColor),

@@ -29,44 +29,51 @@ data class PostDraft(
 
 interface DraftStore {
     val draftsFlow: Flow<List<PostDraft>>
+
     suspend fun saveDraft(draft: PostDraft)
+
     suspend fun deleteDraft(id: String)
 }
 
 @Singleton
-class DataStoreDraftStore @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val json: Json,
-) : DraftStore {
+class DataStoreDraftStore
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val json: Json,
+    ) : DraftStore {
+        private val draftsKey = stringPreferencesKey("drafts_json")
 
-    private val draftsKey = stringPreferencesKey("drafts_json")
+        override val draftsFlow: Flow<List<PostDraft>> =
+            context.draftsDataStore.data.map { prefs ->
+                val raw = prefs[draftsKey] ?: return@map emptyList()
+                runCatching { json.decodeFromString<List<PostDraft>>(raw) }
+                    .getOrDefault(emptyList())
+                    .sortedByDescending { it.updatedAtMs }
+            }
 
-    override val draftsFlow: Flow<List<PostDraft>> = context.draftsDataStore.data.map { prefs ->
-        val raw = prefs[draftsKey] ?: return@map emptyList()
-        runCatching { json.decodeFromString<List<PostDraft>>(raw) }
-            .getOrDefault(emptyList())
-            .sortedByDescending { it.updatedAtMs }
-    }
+        override suspend fun saveDraft(draft: PostDraft) {
+            context.draftsDataStore.edit { prefs ->
+                val current =
+                    prefs[draftsKey]
+                        ?.let { runCatching { json.decodeFromString<List<PostDraft>>(it) }.getOrDefault(emptyList()) }
+                        ?: emptyList()
+                val updated =
+                    (listOf(draft) + current.filterNot { it.id == draft.id })
+                        .sortedByDescending { it.updatedAtMs }
+                        .take(50)
+                prefs[draftsKey] = json.encodeToString(updated)
+            }
+        }
 
-    override suspend fun saveDraft(draft: PostDraft) {
-        context.draftsDataStore.edit { prefs ->
-            val current = prefs[draftsKey]
-                ?.let { runCatching { json.decodeFromString<List<PostDraft>>(it) }.getOrDefault(emptyList()) }
-                ?: emptyList()
-            val updated = (listOf(draft) + current.filterNot { it.id == draft.id })
-                .sortedByDescending { it.updatedAtMs }
-                .take(50)
-            prefs[draftsKey] = json.encodeToString(updated)
+        override suspend fun deleteDraft(id: String) {
+            context.draftsDataStore.edit { prefs ->
+                val current =
+                    prefs[draftsKey]
+                        ?.let { runCatching { json.decodeFromString<List<PostDraft>>(it) }.getOrDefault(emptyList()) }
+                        ?: emptyList()
+                val updated = current.filterNot { it.id == id }
+                prefs[draftsKey] = json.encodeToString(updated)
+            }
         }
     }
-
-    override suspend fun deleteDraft(id: String) {
-        context.draftsDataStore.edit { prefs ->
-            val current = prefs[draftsKey]
-                ?.let { runCatching { json.decodeFromString<List<PostDraft>>(it) }.getOrDefault(emptyList()) }
-                ?: emptyList()
-            val updated = current.filterNot { it.id == id }
-            prefs[draftsKey] = json.encodeToString(updated)
-        }
-    }
-}

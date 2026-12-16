@@ -144,6 +144,8 @@
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>
+    <string name="profile_unfollow_confirm_title">¿Dejar de seguir a @%1$s?</string>
+    <string name="profile_unfollow">Dejar de seguir</string>
     <string name="profile_follows_you">Te sigue</string>
     <string name="profile_followers_label">seguidores</string>
     <string name="profile_following_label">siguiendo</string>
@@ -233,6 +235,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">Hilo</string>
     <string name="thread_reply_placeholder">Escribe tu respuesta…</string>
+    <string name="thread_reply_not_allowed">No puedes responder a esta publicación.</string>
     <string name="cd_send_reply">Enviar respuesta</string>
     <string name="error_thread_unavailable">Esta publicación no se puede mostrar (eliminada o restringida).</string>
     <string name="error_thread_load">No se pudo cargar el hilo.</string>
@@ -399,6 +402,7 @@
     <string name="composer_draft_saved">Borrador guardado</string>
     <string name="composer_drafts_count">Borradores (%1$d)</string>
     <string name="composer_drafts_title">Borradores</string>
+    <string name="composer_drafts_empty">Aún no hay borradores.</string>
     <string name="action_save">Guardar</string>
     <string name="list_create">Crear lista</string>
     <string name="list_create_title">Nueva lista</string>
@@ -440,4 +444,6 @@
     <string name="tip_jar_unavailable">Las opciones no están disponibles ahora.</string>
     <string name="tip_jar_thank_you">¡Gracias por apoyar a Urara!</string>
     <string name="settings_section_experimental">Funciones experimentales</string>
+    <string name="error_rate_limited">Demasiadas solicitudes. Inténtalo de nuevo en un momento.</string>
+    <string name="error_server">Error del servidor. Inténtalo de nuevo más tarde.</string>
 </resources>

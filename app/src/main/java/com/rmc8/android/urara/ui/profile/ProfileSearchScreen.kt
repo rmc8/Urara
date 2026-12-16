@@ -85,7 +85,10 @@ fun ProfileSearchScreen(
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 4
         }
@@ -153,15 +156,17 @@ fun ProfileSearchScreen(
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            keyboardController?.hide()
-                            viewModel.search()
-                        },
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    keyboardActions =
+                        KeyboardActions(
+                            onSearch = {
+                                keyboardController?.hide()
+                                viewModel.search()
+                            },
+                        ),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 HorizontalDivider(
                     thickness = 0.5.dp,
@@ -172,9 +177,10 @@ fun ProfileSearchScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             when {
                 uiState.isLoading -> {
@@ -185,11 +191,13 @@ fun ProfileSearchScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.hasSearched && uiState.posts.isEmpty() -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -199,11 +207,13 @@ fun ProfileSearchScreen(
                         )
                     }
                 }
+
                 !uiState.hasSearched -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -213,6 +223,7 @@ fun ProfileSearchScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -247,9 +258,10 @@ fun ProfileSearchScreen(
                         if (uiState.isLoadingMore) {
                             item(key = "profile_search_loading_more") {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -266,9 +278,10 @@ fun ProfileSearchScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
             )
         }
     }

@@ -119,27 +119,30 @@ internal fun AttachedImagesStrip(
     ) {
         itemsIndexed(images) { index, item ->
             Box(
-                modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                modifier =
+                    Modifier
+                        .size(104.dp)
+                        .clip(RoundedCornerShape(12.dp)),
             ) {
                 AsyncImage(
                     model = item.uri,
                     contentDescription = item.alt.ifBlank { null },
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(enabled = enabled) { onEditAlt(index) },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clickable(enabled = enabled) { onEditAlt(index) },
                 )
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .clickable(enabled = enabled) { onRemove(index) },
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .clickable(enabled = enabled) { onRemove(index) },
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -149,16 +152,18 @@ internal fun AttachedImagesStrip(
                     )
                 }
                 Surface(
-                    color = if (item.alt.isNotBlank()) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        Color.Black.copy(alpha = 0.65f)
-                    },
+                    color =
+                        if (item.alt.isNotBlank()) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color.Black.copy(alpha = 0.65f)
+                        },
                     shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(4.dp)
-                        .clickable(enabled = enabled) { onEditAlt(index) },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(4.dp)
+                            .clickable(enabled = enabled) { onEditAlt(index) },
                 ) {
                     Text(
                         text = if (item.alt.isNotBlank()) "ALT ✓" else "+ ALT",
@@ -194,11 +199,12 @@ internal fun LinkCardEditor(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = if (draft.isLoading) {
-                        stringResource(R.string.composer_link_loading)
-                    } else {
-                        stringResource(R.string.cd_attach_link)
-                    },
+                    text =
+                        if (draft.isLoading) {
+                            stringResource(R.string.composer_link_loading)
+                        } else {
+                            stringResource(R.string.cd_attach_link)
+                        },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -302,23 +308,25 @@ internal fun AltTextDialog(
     )
 }
 
-internal val SUPPORTED_POST_LANGUAGES = listOf(
-    "ja" to "日本語 (ja)",
-    "en" to "English (en)",
-    "pt" to "Português (pt)",
-    "es" to "Español (es)",
-    "de" to "Deutsch (de)",
-    "fr" to "Français (fr)",
-    "ko" to "한국어 (ko)",
-)
+internal val SUPPORTED_POST_LANGUAGES =
+    listOf(
+        "ja" to "日本語 (ja)",
+        "en" to "English (en)",
+        "pt" to "Português (pt)",
+        "es" to "Español (es)",
+        "de" to "Deutsch (de)",
+        "fr" to "Français (fr)",
+        "ko" to "한국어 (ko)",
+    )
 
-internal fun ReplyRestriction.labelResId(): Int = when (this) {
-    ReplyRestriction.EVERYONE -> R.string.reply_control_everyone
-    ReplyRestriction.FOLLOWING -> R.string.reply_control_following
-    ReplyRestriction.FOLLOWERS -> R.string.reply_control_followers
-    ReplyRestriction.MENTIONED -> R.string.reply_control_mentioned
-    ReplyRestriction.NOBODY -> R.string.reply_control_nobody
-}
+internal fun ReplyRestriction.labelResId(): Int =
+    when (this) {
+        ReplyRestriction.EVERYONE -> R.string.reply_control_everyone
+        ReplyRestriction.FOLLOWING -> R.string.reply_control_following
+        ReplyRestriction.FOLLOWERS -> R.string.reply_control_followers
+        ReplyRestriction.MENTIONED -> R.string.reply_control_mentioned
+        ReplyRestriction.NOBODY -> R.string.reply_control_nobody
+    }
 
 @Composable
 internal fun PostLanguageDialog(
@@ -334,10 +342,11 @@ internal fun PostLanguageDialog(
                 SUPPORTED_POST_LANGUAGES.forEach { (code, label) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(code) }
-                            .padding(vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(code) }
+                                .padding(vertical = 4.dp),
                     ) {
                         RadioButton(
                             selected = code == selectedLang,
@@ -375,10 +384,11 @@ internal fun ReplyRestrictionDialog(
                 ReplyRestriction.entries.forEach { option ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(option) }
-                            .padding(vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(option) }
+                                .padding(vertical = 4.dp),
                     ) {
                         RadioButton(
                             selected = option == selected,
@@ -398,10 +408,11 @@ internal fun ReplyRestrictionDialog(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleDisableQuotes() }
-                        .padding(vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleDisableQuotes() }
+                            .padding(vertical = 4.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.composer_allow_quotes),
@@ -440,11 +451,12 @@ internal fun ComposeAccountPickerDialog(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSelectAccount(account) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSelectAccount(account) }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
                     ) {
                         UserAvatar(
                             avatarUrl = account.avatarUrl,
@@ -487,11 +499,12 @@ internal fun ComposeAccountPickerDialog(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onAddAccount)
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onAddAccount)
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -528,12 +541,17 @@ internal fun CustomLinkChipsRow(
         modifier = Modifier.fillMaxWidth(),
     ) {
         itemsIndexed(links) { index, span ->
-            val label = if (span.startChar in 0 until span.endChar && span.endChar <= text.length) {
-                text.substring(span.startChar, span.endChar)
-            } else {
-                ""
-            }
-            val host = span.uri.removePrefix("https://").removePrefix("http://").substringBefore("/")
+            val label =
+                if (span.startChar in 0 until span.endChar && span.endChar <= text.length) {
+                    text.substring(span.startChar, span.endChar)
+                } else {
+                    ""
+                }
+            val host =
+                span.uri
+                    .removePrefix("https://")
+                    .removePrefix("http://")
+                    .substringBefore("/")
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -577,7 +595,8 @@ internal fun LinkTextDialog(
     var url by remember { mutableStateOf("https://") }
     val trimmedUrl = url.trim()
     val isValid =
-        label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) && trimmedUrl.length > "https://".length
+        label.isNotBlank() && (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) &&
+            trimmedUrl.length > "https://".length
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -622,7 +641,10 @@ internal data class ThreadExtraDraft(
     val images: List<AttachedImageDraft> = emptyList(),
 )
 
-internal fun extractActiveMentionToken(text: String, cursor: Int): Pair<Int, String>? {
+internal fun extractActiveMentionToken(
+    text: String,
+    cursor: Int,
+): Pair<Int, String>? {
     if (cursor <= 0 || cursor > text.length) return null
     val beforeCursor = text.substring(0, cursor)
     val atIndex = beforeCursor.lastIndexOf('@')

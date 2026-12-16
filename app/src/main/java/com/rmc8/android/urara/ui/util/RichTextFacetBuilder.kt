@@ -14,7 +14,8 @@ data class CustomLinkSpan(
 
 object RichTextFacetBuilder {
     private val urlRegex = Regex("""(?<![\w/])https?://[^\s<>"'\u3000]+""")
-    private val mentionRegex = Regex("""(?<![\w.])@([a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+)""")
+    private val mentionRegex =
+        Regex("""(?<![\w.])@([a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+)""")
     private val tagRegex = Regex("""(?<![\w#])#([^\s#.,!?;:()\[\]{}"'<>。、！？「」『』【】]+)""")
 
     private val trailingUrlPunctuation = setOf('.', ',', ')', ']', '!', '?', ';', ':', '。', '、', '」', '』', '】')
@@ -29,14 +30,16 @@ object RichTextFacetBuilder {
             val start = match.range.first
             val end = match.range.last + 1
             if (candidates.any { start < it.endChar && end > it.startChar }) continue
-            candidates += FacetCandidate(
-                startChar = start,
-                endChar = end,
-                feature = buildJsonObject {
-                    put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
-                    put("did", JsonPrimitive(handle))
-                },
-            )
+            candidates +=
+                FacetCandidate(
+                    startChar = start,
+                    endChar = end,
+                    feature =
+                        buildJsonObject {
+                            put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
+                            put("did", JsonPrimitive(handle))
+                        },
+                )
         }
         appendTagCandidates(text, candidates)
         return toSortedFacets(candidates, byteOffsets)
@@ -59,14 +62,16 @@ object RichTextFacetBuilder {
                 (uri.startsWith("http://") || uri.startsWith("https://")) &&
                 candidates.none { span.startChar < it.endChar && span.endChar > it.startChar }
             ) {
-                candidates += FacetCandidate(
-                    startChar = span.startChar,
-                    endChar = span.endChar,
-                    feature = buildJsonObject {
-                        put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
-                        put("uri", JsonPrimitive(uri))
-                    },
-                )
+                candidates +=
+                    FacetCandidate(
+                        startChar = span.startChar,
+                        endChar = span.endChar,
+                        feature =
+                            buildJsonObject {
+                                put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
+                                put("uri", JsonPrimitive(uri))
+                            },
+                    )
             }
         }
 
@@ -79,14 +84,16 @@ object RichTextFacetBuilder {
             val end = match.range.last + 1
             if (candidates.any { start < it.endChar && end > it.startChar }) continue
             val did = resolvedHandles.getOrPut(handle) { resolveHandle(handle) } ?: continue
-            candidates += FacetCandidate(
-                startChar = start,
-                endChar = end,
-                feature = buildJsonObject {
-                    put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
-                    put("did", JsonPrimitive(did))
-                },
-            )
+            candidates +=
+                FacetCandidate(
+                    startChar = start,
+                    endChar = end,
+                    feature =
+                        buildJsonObject {
+                            put($$"$type", JsonPrimitive("app.bsky.richtext.facet#mention"))
+                            put("did", JsonPrimitive(did))
+                        },
+                )
         }
 
         appendTagCandidates(text, candidates)
@@ -94,7 +101,10 @@ object RichTextFacetBuilder {
         return toSortedFacets(candidates, byteOffsets)
     }
 
-    private fun appendUrlCandidates(text: String, candidates: MutableList<FacetCandidate>) {
+    private fun appendUrlCandidates(
+        text: String,
+        candidates: MutableList<FacetCandidate>,
+    ) {
         for (match in urlRegex.findAll(text)) {
             val raw = match.value
             val trimmed = trimTrailingUrlPunctuation(raw)
@@ -102,49 +112,59 @@ object RichTextFacetBuilder {
                 val start = match.range.first
                 val end = start + trimmed.length
                 if (candidates.any { start < it.endChar && end > it.startChar }) continue
-                candidates += FacetCandidate(
-                    startChar = start,
-                    endChar = end,
-                    feature = buildJsonObject {
-                        put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
-                        put("uri", JsonPrimitive(trimmed))
-                    },
-                )
+                candidates +=
+                    FacetCandidate(
+                        startChar = start,
+                        endChar = end,
+                        feature =
+                            buildJsonObject {
+                                put($$"$type", JsonPrimitive("app.bsky.richtext.facet#link"))
+                                put("uri", JsonPrimitive(trimmed))
+                            },
+                    )
             }
         }
     }
 
-    private fun appendTagCandidates(text: String, candidates: MutableList<FacetCandidate>) {
+    private fun appendTagCandidates(
+        text: String,
+        candidates: MutableList<FacetCandidate>,
+    ) {
         for (match in tagRegex.findAll(text)) {
             val tag = match.groupValues[1]
             if (tag.isEmpty() || tag.length > 64) continue
             val start = match.range.first
             val end = match.range.last + 1
             if (candidates.any { start < it.endChar && end > it.startChar }) continue
-            candidates += FacetCandidate(
-                startChar = start,
-                endChar = end,
-                feature = buildJsonObject {
-                    put($$"$type", JsonPrimitive("app.bsky.richtext.facet#tag"))
-                    put("tag", JsonPrimitive(tag))
-                },
-            )
+            candidates +=
+                FacetCandidate(
+                    startChar = start,
+                    endChar = end,
+                    feature =
+                        buildJsonObject {
+                            put($$"$type", JsonPrimitive("app.bsky.richtext.facet#tag"))
+                            put("tag", JsonPrimitive(tag))
+                        },
+                )
         }
     }
 
-    private fun toSortedFacets(candidates: List<FacetCandidate>, byteOffsets: IntArray): List<Facet> {
-        return candidates
+    private fun toSortedFacets(
+        candidates: List<FacetCandidate>,
+        byteOffsets: IntArray,
+    ): List<Facet> =
+        candidates
             .sortedBy { it.startChar }
             .map { candidate ->
                 Facet(
-                    index = ByteSlice(
-                        byteStart = byteOffsets[candidate.startChar],
-                        byteEnd = byteOffsets[candidate.endChar],
-                    ),
+                    index =
+                        ByteSlice(
+                            byteStart = byteOffsets[candidate.startChar],
+                            byteEnd = byteOffsets[candidate.endChar],
+                        ),
                     features = listOf(candidate.feature),
                 )
             }
-    }
 
     fun adjustCustomLinks(
         links: List<CustomLinkSpan>,
@@ -181,7 +201,11 @@ object RichTextFacetBuilder {
                         null
                     }
                 }
-                editStart >= span.endChar -> span
+
+                editStart >= span.endChar -> {
+                    span
+                }
+
                 editStart >= span.startChar && editEnd <= span.endChar -> {
                     val newSpanEnd = span.endChar + delta
                     if (span.startChar < newSpanEnd && newSpanEnd <= newText.length) {
@@ -190,7 +214,10 @@ object RichTextFacetBuilder {
                         null
                     }
                 }
-                else -> null
+
+                else -> {
+                    null
+                }
             }
         }
     }
@@ -224,11 +251,12 @@ object RichTextFacetBuilder {
                 offsets[i + 1] = byteCount - 2
                 i += 2
             } else {
-                byteCount += when {
-                    ch.code <= 0x7F -> 1
-                    ch.code <= 0x7FF -> 2
-                    else -> 3
-                }
+                byteCount +=
+                    when {
+                        ch.code <= 0x7F -> 1
+                        ch.code <= 0x7FF -> 2
+                        else -> 3
+                    }
                 i++
             }
         }

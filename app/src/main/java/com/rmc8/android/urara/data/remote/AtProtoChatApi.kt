@@ -5,12 +5,12 @@ import com.rmc8.android.urara.data.remote.model.ConvoIdRequest
 import com.rmc8.android.urara.data.remote.model.ConvoView
 import com.rmc8.android.urara.data.remote.model.DeleteMessageForSelfRequest
 import com.rmc8.android.urara.data.remote.model.GetConvoResponse
-import com.rmc8.android.urara.data.remote.model.MessageReactionRequest
-import com.rmc8.android.urara.data.remote.model.ReactionActionResponse
 import com.rmc8.android.urara.data.remote.model.GetMessagesResponse
 import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.ListConvosResponse
+import com.rmc8.android.urara.data.remote.model.MessageReactionRequest
 import com.rmc8.android.urara.data.remote.model.PutRecordRequest
+import com.rmc8.android.urara.data.remote.model.ReactionActionResponse
 import com.rmc8.android.urara.data.remote.model.SendMessageRequest
 import com.rmc8.android.urara.data.remote.model.UpdateReadRequest
 import io.ktor.client.request.get
@@ -27,26 +27,34 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-internal class AtProtoChatApi(private val t: AtProtoTransport) {
+internal class AtProtoChatApi(
+    private val t: AtProtoTransport,
+) {
     suspend fun getChatDeclarationAllowIncoming(): String {
-        val record = runCatching {
-            t.executeAuthorized<GetRecordResponse> { session ->
-                t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
-                    applyAuth(t, session)
-                    parameter("repo", session.did)
-                    parameter("collection", "chat.bsky.actor.declaration")
-                    parameter("rkey", "self")
+        val record =
+            runCatching {
+                t.executeAuthorized<GetRecordResponse> { session ->
+                    t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                        applyAuth(t, session)
+                        parameter("repo", session.did)
+                        parameter("collection", "chat.bsky.actor.declaration")
+                        parameter("rkey", "self")
+                    }
                 }
-            }
-        }.getOrNull()
-        return record?.value?.get("allowIncoming")?.jsonPrimitive?.contentOrNull ?: "following"
+            }.getOrNull()
+        return record
+            ?.value
+            ?.get("allowIncoming")
+            ?.jsonPrimitive
+            ?.contentOrNull ?: "following"
     }
 
     suspend fun setChatDeclarationAllowIncoming(allowIncoming: String) {
-        val record = buildJsonObject {
-            put("\$type", JsonPrimitive("chat.bsky.actor.declaration"))
-            put("allowIncoming", JsonPrimitive(allowIncoming))
-        }
+        val record =
+            buildJsonObject {
+                put("\$type", JsonPrimitive("chat.bsky.actor.declaration"))
+                put("allowIncoming", JsonPrimitive(allowIncoming))
+            }
         t.executeAuthorized<Unit> { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/com.atproto.repo.putRecord") {
                 applyAuth(t, session)
@@ -66,8 +74,8 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
     suspend fun listConvos(
         cursor: String? = null,
         limit: Int = 30,
-    ): ListConvosResponse {
-        return t.executeAuthorized { session ->
+    ): ListConvosResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.listConvos") {
                 applyAuth(t, session)
                 header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
@@ -77,16 +85,16 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun getConvoForMembers(memberDid: String): ConvoView {
-        val response: GetConvoResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvoForMembers") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                parameter("members", memberDid)
+        val response: GetConvoResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvoForMembers") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    parameter("members", memberDid)
+                }
             }
-        }
         return response.convo
     }
 
@@ -94,8 +102,8 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
         convoId: String,
         cursor: String? = null,
         limit: Int = 50,
-    ): GetMessagesResponse {
-        return t.executeAuthorized { session ->
+    ): GetMessagesResponse =
+        t.executeAuthorized { session ->
             t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getMessages") {
                 applyAuth(t, session)
                 header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
@@ -106,13 +114,12 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
                 }
             }
         }
-    }
 
     suspend fun sendConvoMessage(
         convoId: String,
         text: String,
-    ): JsonObject {
-        return t.executeAuthorized { session ->
+    ): JsonObject =
+        t.executeAuthorized { session ->
             t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.sendMessage") {
                 applyAuth(t, session)
                 header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
@@ -125,7 +132,6 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
                 )
             }
         }
-    }
 
     suspend fun markConvoRead(
         convoId: String,
@@ -142,13 +148,14 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
     }
 
     suspend fun getConvo(convoId: String): ConvoView {
-        val response: GetConvoResponse = t.executeAuthorized { session ->
-            t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvo") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                parameter("convoId", convoId)
+        val response: GetConvoResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/chat.bsky.convo.getConvo") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    parameter("convoId", convoId)
+                }
             }
-        }
         return response.convo
     }
 
@@ -164,26 +171,28 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
     }
 
     suspend fun muteConvo(convoId: String): ConvoView {
-        val response: GetConvoResponse = t.executeAuthorized { session ->
-            t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.muteConvo") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                contentType(ContentType.Application.Json)
-                setBody(ConvoIdRequest(convoId = convoId))
+        val response: GetConvoResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.muteConvo") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    contentType(ContentType.Application.Json)
+                    setBody(ConvoIdRequest(convoId = convoId))
+                }
             }
-        }
         return response.convo
     }
 
     suspend fun unmuteConvo(convoId: String): ConvoView {
-        val response: GetConvoResponse = t.executeAuthorized { session ->
-            t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.unmuteConvo") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                contentType(ContentType.Application.Json)
-                setBody(ConvoIdRequest(convoId = convoId))
+        val response: GetConvoResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.unmuteConvo") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    contentType(ContentType.Application.Json)
+                    setBody(ConvoIdRequest(convoId = convoId))
+                }
             }
-        }
         return response.convo
     }
 
@@ -203,20 +212,21 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
         messageId: String,
         value: String,
     ): JsonObject {
-        val response: ReactionActionResponse = t.executeAuthorized { session ->
-            t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.addReaction") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                contentType(ContentType.Application.Json)
-                setBody(
-                    MessageReactionRequest(
-                        convoId = convoId,
-                        messageId = messageId,
-                        value = value,
-                    ),
-                )
+        val response: ReactionActionResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.addReaction") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        MessageReactionRequest(
+                            convoId = convoId,
+                            messageId = messageId,
+                            value = value,
+                        ),
+                    )
+                }
             }
-        }
         return response.message
     }
 
@@ -225,20 +235,21 @@ internal class AtProtoChatApi(private val t: AtProtoTransport) {
         messageId: String,
         value: String,
     ): JsonObject {
-        val response: ReactionActionResponse = t.executeAuthorized { session ->
-            t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.removeReaction") {
-                applyAuth(t, session)
-                header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
-                contentType(ContentType.Application.Json)
-                setBody(
-                    MessageReactionRequest(
-                        convoId = convoId,
-                        messageId = messageId,
-                        value = value,
-                    ),
-                )
+        val response: ReactionActionResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.post("${session.serviceUrl}/xrpc/chat.bsky.convo.removeReaction") {
+                    applyAuth(t, session)
+                    header("Atproto-Proxy", "did:web:api.bsky.chat#bsky_chat")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        MessageReactionRequest(
+                            convoId = convoId,
+                            messageId = messageId,
+                            value = value,
+                        ),
+                    )
+                }
             }
-        }
         return response.message
     }
 

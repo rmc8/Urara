@@ -31,115 +31,117 @@ data class ContentAndMediaUiState(
 )
 
 @HiltViewModel
-class ContentAndMediaViewModel @Inject constructor(
-    private val atProtoClient: AtProtoClient,
-    private val appPreferencesStore: AppPreferencesStore,
-) : ViewModel() {
+class ContentAndMediaViewModel
+    @Inject
+    constructor(
+        private val atProtoClient: AtProtoClient,
+        private val appPreferencesStore: AppPreferencesStore,
+    ) : ViewModel() {
+        val localSettings: StateFlow<LocalAppSettings> =
+            appPreferencesStore.settingsFlow
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = LocalAppSettings(),
+                )
 
-    val localSettings: StateFlow<LocalAppSettings> = appPreferencesStore.settingsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = LocalAppSettings(),
-        )
+        private val _uiState = MutableStateFlow(ContentAndMediaUiState())
+        val uiState: StateFlow<ContentAndMediaUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(ContentAndMediaUiState())
-    val uiState: StateFlow<ContentAndMediaUiState> = _uiState.asStateFlow()
+        init {
+            loadServerPrefs()
+        }
 
-    init {
-        loadServerPrefs()
-    }
-
-    fun loadServerPrefs() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            runCatching {
-                val prefs = atProtoClient.getFeedAndThreadPrefs()
-                val interests = runCatching { atProtoClient.getInterests() }.getOrDefault(emptyList())
-                prefs to interests
-            }.onSuccess { (prefs, interests) ->
-                _uiState.update {
-                    it.copy(
-                        feedView = prefs.feedView,
-                        threadView = prefs.threadView,
-                        interests = interests,
-                        isLoading = false,
-                    )
-                }
-            }.onFailure { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = error.toUiText(R.string.error_network),
-                    )
+        fun loadServerPrefs() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+                runCatching {
+                    val prefs = atProtoClient.getFeedAndThreadPrefs()
+                    val interests = runCatching { atProtoClient.getInterests() }.getOrDefault(emptyList())
+                    prefs to interests
+                }.onSuccess { (prefs, interests) ->
+                    _uiState.update {
+                        it.copy(
+                            feedView = prefs.feedView,
+                            threadView = prefs.threadView,
+                            interests = interests,
+                            isLoading = false,
+                        )
+                    }
+                }.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.toUiText(R.string.error_network),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    fun setAutoplayVideos(enabled: Boolean) {
-        viewModelScope.launch { appPreferencesStore.setAutoplayVideos(enabled) }
-    }
+        fun setAutoplayVideos(enabled: Boolean) {
+            viewModelScope.launch { appPreferencesStore.setAutoplayVideos(enabled) }
+        }
 
-    fun setRequireAltText(enabled: Boolean) {
-        viewModelScope.launch { appPreferencesStore.setRequireAltText(enabled) }
-    }
+        fun setRequireAltText(enabled: Boolean) {
+            viewModelScope.launch { appPreferencesStore.setRequireAltText(enabled) }
+        }
 
-    fun setReduceMotion(enabled: Boolean) {
-        viewModelScope.launch { appPreferencesStore.setReduceMotion(enabled) }
-    }
+        fun setReduceMotion(enabled: Boolean) {
+            viewModelScope.launch { appPreferencesStore.setReduceMotion(enabled) }
+        }
 
-    fun setHideReactionCounts(enabled: Boolean) {
-        viewModelScope.launch { appPreferencesStore.setHideReactionCounts(enabled) }
-    }
+        fun setHideReactionCounts(enabled: Boolean) {
+            viewModelScope.launch { appPreferencesStore.setHideReactionCounts(enabled) }
+        }
 
-    fun setEnableExternalMediaEmbeds(enabled: Boolean) {
-        viewModelScope.launch { appPreferencesStore.setEnableExternalMediaEmbeds(enabled) }
-    }
+        fun setEnableExternalMediaEmbeds(enabled: Boolean) {
+            viewModelScope.launch { appPreferencesStore.setEnableExternalMediaEmbeds(enabled) }
+        }
 
-    fun setImageLayoutMode(mode: ImageLayoutMode) {
-        viewModelScope.launch { appPreferencesStore.setImageLayoutMode(mode) }
-    }
+        fun setImageLayoutMode(mode: ImageLayoutMode) {
+            viewModelScope.launch { appPreferencesStore.setImageLayoutMode(mode) }
+        }
 
-    fun updateFeedView(transform: (FeedViewPrefs) -> FeedViewPrefs) {
-        val previous = _uiState.value.feedView
-        val updated = transform(previous)
-        _uiState.update { it.copy(feedView = updated, isUpdating = true, errorMessage = null) }
-        viewModelScope.launch {
-            runCatching { atProtoClient.updateFeedViewPrefs(updated) }
-                .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            feedView = previous,
-                            isUpdating = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
+        fun updateFeedView(transform: (FeedViewPrefs) -> FeedViewPrefs) {
+            val previous = _uiState.value.feedView
+            val updated = transform(previous)
+            _uiState.update { it.copy(feedView = updated, isUpdating = true, errorMessage = null) }
+            viewModelScope.launch {
+                runCatching { atProtoClient.updateFeedViewPrefs(updated) }
+                    .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                feedView = previous,
+                                isUpdating = false,
+                                errorMessage = error.toUiText(R.string.error_network),
+                            )
+                        }
                     }
-                }
+            }
+        }
+
+        fun updateThreadView(transform: (ThreadViewPrefs) -> ThreadViewPrefs) {
+            val previous = _uiState.value.threadView
+            val updated = transform(previous)
+            _uiState.update { it.copy(threadView = updated, isUpdating = true, errorMessage = null) }
+            viewModelScope.launch {
+                runCatching { atProtoClient.updateThreadViewPrefs(updated) }
+                    .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                threadView = previous,
+                                isUpdating = false,
+                                errorMessage = error.toUiText(R.string.error_network),
+                            )
+                        }
+                    }
+            }
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
         }
     }
-
-    fun updateThreadView(transform: (ThreadViewPrefs) -> ThreadViewPrefs) {
-        val previous = _uiState.value.threadView
-        val updated = transform(previous)
-        _uiState.update { it.copy(threadView = updated, isUpdating = true, errorMessage = null) }
-        viewModelScope.launch {
-            runCatching { atProtoClient.updateThreadViewPrefs(updated) }
-                .onSuccess { _uiState.update { it.copy(isUpdating = false) } }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            threadView = previous,
-                            isUpdating = false,
-                            errorMessage = error.toUiText(R.string.error_network),
-                        )
-                    }
-                }
-        }
-    }
-
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
-}

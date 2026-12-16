@@ -144,6 +144,8 @@
     <string name="tab_coming_soon">Disponible dans une prochaine mise à jour</string>
     <string name="profile_follow">Suivre</string>
     <string name="profile_following">Suivi</string>
+    <string name="profile_unfollow_confirm_title">Ne plus suivre @%1$s ?</string>
+    <string name="profile_unfollow">Ne plus suivre</string>
     <string name="profile_follows_you">Vous suit</string>
     <string name="profile_followers_label">abonnés</string>
     <string name="profile_following_label">abonnements</string>
@@ -233,6 +235,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">Fil de discussion</string>
     <string name="thread_reply_placeholder">Écrivez votre réponse…</string>
+    <string name="thread_reply_not_allowed">Vous ne pouvez pas répondre à cette publication.</string>
     <string name="cd_send_reply">Envoyer la réponse</string>
     <string name="error_thread_unavailable">Cette publication ne peut pas être affichée (supprimée ou restreinte).</string>
     <string name="error_thread_load">Impossible de charger le fil de discussion.</string>
@@ -399,6 +402,7 @@
     <string name="composer_draft_saved">Brouillon enregistré</string>
     <string name="composer_drafts_count">Brouillons (%1$d)</string>
     <string name="composer_drafts_title">Brouillons</string>
+    <string name="composer_drafts_empty">Aucun brouillon pour l’instant.</string>
     <string name="action_save">Enregistrer</string>
     <string name="list_create">Créer une liste</string>
     <string name="list_create_title">Nouvelle liste</string>
@@ -440,4 +444,6 @@
     <string name="tip_jar_unavailable">Les options ne sont pas disponibles.</string>
     <string name="tip_jar_thank_you">Merci pour votre soutien !</string>
     <string name="settings_section_experimental">Fonctionnalités expérimentales</string>
+    <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer dans un instant.</string>
+    <string name="error_server">Erreur du serveur. Veuillez réessayer plus tard.</string>
 </resources>

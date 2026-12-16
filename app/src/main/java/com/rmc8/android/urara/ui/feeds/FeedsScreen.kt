@@ -94,14 +94,16 @@ fun FeedsScreen(
         snackbarHostState.showSnackbar(msg.asString(context))
     }
 
-    val tabs = listOf(
-        stringResource(R.string.feeds_tab_my_feeds),
-        stringResource(R.string.feeds_tab_discover),
-    )
-    val pagerState = rememberPagerState(
-        initialPage = selectedTab,
-        pageCount = { tabs.size },
-    )
+    val tabs =
+        listOf(
+            stringResource(R.string.feeds_tab_my_feeds),
+            stringResource(R.string.feeds_tab_discover),
+        )
+    val pagerState =
+        rememberPagerState(
+            initialPage = selectedTab,
+            pageCount = { tabs.size },
+        )
     LaunchedEffect(selectedTab) {
         if (pagerState.currentPage != selectedTab) {
             pagerState.animateScrollToPage(selectedTab)
@@ -155,9 +157,10 @@ fun FeedsScreen(
     ) { padding ->
         if (uiState.isLoading) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -165,30 +168,35 @@ fun FeedsScreen(
         } else {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
             ) { page ->
                 when (page) {
-                    0 -> MyFeedsTab(
-                        uiState = uiState,
-                        modifier = Modifier.fillMaxSize(),
-                        onOpenFeed = onOpenFeed,
-                        onTogglePin = viewModel::togglePinFeed,
-                        onToggleSave = viewModel::toggleSaveFeed,
-                        onMovePinned = viewModel::movePinnedFeed,
-                        onDiscoverClick = { selectedTab = 1 },
-                    )
+                    0 -> {
+                        MyFeedsTab(
+                            uiState = uiState,
+                            modifier = Modifier.fillMaxSize(),
+                            onOpenFeed = onOpenFeed,
+                            onTogglePin = viewModel::togglePinFeed,
+                            onToggleSave = viewModel::toggleSaveFeed,
+                            onMovePinned = viewModel::movePinnedFeed,
+                            onDiscoverClick = { selectedTab = 1 },
+                        )
+                    }
 
-                    else -> DiscoverFeedsTab(
-                        uiState = uiState,
-                        modifier = Modifier.fillMaxSize(),
-                        onSearchQueryChange = viewModel::onSearchQueryChange,
-                        onOpenFeed = onOpenFeed,
-                        onToggleSave = viewModel::toggleSaveFeed,
-                        onTogglePin = viewModel::togglePinFeed,
-                        onLoadMore = viewModel::loadMoreDiscover,
-                    )
+                    else -> {
+                        DiscoverFeedsTab(
+                            uiState = uiState,
+                            modifier = Modifier.fillMaxSize(),
+                            onSearchQueryChange = viewModel::onSearchQueryChange,
+                            onOpenFeed = onOpenFeed,
+                            onToggleSave = viewModel::toggleSaveFeed,
+                            onTogglePin = viewModel::togglePinFeed,
+                            onLoadMore = viewModel::loadMoreDiscover,
+                        )
+                    }
                 }
             }
         }
@@ -347,7 +355,10 @@ private fun DiscoverFeedsTab(
     val listState = rememberLazyListState()
     val shouldLoadMore by remember(uiState.discoverFeeds.size, uiState.discoverCursor) {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                listState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             uiState.discoverCursor != null &&
                 uiState.discoverFeeds.isNotEmpty() &&
                 lastVisible >= uiState.discoverFeeds.size - 4
@@ -363,9 +374,10 @@ private fun DiscoverFeedsTab(
         OutlinedTextField(
             value = uiState.searchQuery,
             onValueChange = onSearchQueryChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             placeholder = { Text(stringResource(R.string.feeds_search_hint)) },
             leadingIcon = {
                 Icon(
@@ -388,18 +400,20 @@ private fun DiscoverFeedsTab(
 
         if (uiState.isSearching) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(28.dp))
             }
         } else if (uiState.discoverFeeds.isEmpty()) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -438,9 +452,10 @@ private fun DiscoverFeedsTab(
                 if (uiState.isLoadingMore) {
                     item(key = "loading_more") {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -449,9 +464,10 @@ private fun DiscoverFeedsTab(
                 } else if (uiState.discoverCursor != null) {
                     item(key = "load_more_btn") {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             TextButton(onClick = onLoadMore) {
@@ -490,10 +506,11 @@ private fun SavedFeedRow(
     onMoveDown: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -536,11 +553,12 @@ private fun SavedFeedRow(
                 Icon(
                     imageVector = Icons.Default.ArrowUpward,
                     contentDescription = stringResource(R.string.feeds_cd_move_up),
-                    tint = if (canMoveUp) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                    },
+                    tint =
+                        if (canMoveUp) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                        },
                 )
             }
             IconButton(
@@ -550,11 +568,12 @@ private fun SavedFeedRow(
                 Icon(
                     imageVector = Icons.Default.ArrowDownward,
                     contentDescription = stringResource(R.string.feeds_cd_move_down),
-                    tint = if (canMoveDown) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                    },
+                    tint =
+                        if (canMoveDown) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                        },
                 )
             }
         }
@@ -564,14 +583,16 @@ private fun SavedFeedRow(
         ) {
             Icon(
                 imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = stringResource(
-                    if (isPinned) R.string.feeds_cd_unpin else R.string.feeds_cd_pin,
-                ),
-                tint = if (isPinned) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                contentDescription =
+                    stringResource(
+                        if (isPinned) R.string.feeds_cd_unpin else R.string.feeds_cd_pin,
+                    ),
+                tint =
+                    if (isPinned) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
         }
         IconButton(
@@ -598,10 +619,11 @@ private fun DiscoverFeedRow(
     onTogglePin: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -617,12 +639,16 @@ private fun DiscoverFeedRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val metaParts = buildList {
-                generator.creator?.handle?.takeIf { it.isNotBlank() }?.let { add("@$it") }
-                generator.likeCount?.let {
-                    add(stringResource(R.string.feeds_likes_count, CountFormatter.formatCompact(it)))
+            val metaParts =
+                buildList {
+                    generator.creator
+                        ?.handle
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { add("@$it") }
+                    generator.likeCount?.let {
+                        add(stringResource(R.string.feeds_likes_count, CountFormatter.formatCompact(it)))
+                    }
                 }
-            }
             if (metaParts.isNotEmpty()) {
                 Text(
                     text = metaParts.joinToString(" · "),
@@ -648,14 +674,16 @@ private fun DiscoverFeedRow(
         ) {
             Icon(
                 imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = stringResource(
-                    if (isPinned) R.string.feeds_cd_unpin else R.string.feeds_cd_pin,
-                ),
-                tint = if (isPinned) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                contentDescription =
+                    stringResource(
+                        if (isPinned) R.string.feeds_cd_unpin else R.string.feeds_cd_pin,
+                    ),
+                tint =
+                    if (isPinned) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
         }
         IconButton(
@@ -664,14 +692,16 @@ private fun DiscoverFeedRow(
         ) {
             Icon(
                 imageVector = if (isSaved) Icons.Default.Check else Icons.Default.Add,
-                contentDescription = stringResource(
-                    if (isSaved) R.string.feeds_cd_remove else R.string.feeds_cd_save,
-                ),
-                tint = if (isSaved) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                contentDescription =
+                    stringResource(
+                        if (isSaved) R.string.feeds_cd_remove else R.string.feeds_cd_save,
+                    ),
+                tint =
+                    if (isSaved) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
         }
     }

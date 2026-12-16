@@ -34,10 +34,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -46,7 +46,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -63,6 +62,7 @@ import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -145,10 +145,11 @@ fun ChatScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
             when {
                 uiState.isInitialLoading && uiState.convos.isEmpty() -> {
@@ -195,21 +196,22 @@ fun ChatScreen(
                             key = { it.id },
                         ) { convo ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onConvoClick(convo.id, convo.peerDisplayName)
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onConvoClick(convo.id, convo.peerDisplayName)
+                                        }.padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier.clickable {
-                                        if (convo.peerDid.isNotBlank()) {
-                                            onAuthorClick(convo.peerDid)
-                                        }
-                                    },
+                                    modifier =
+                                        Modifier.clickable {
+                                            if (convo.peerDid.isNotBlank()) {
+                                                onAuthorClick(convo.peerDid)
+                                            }
+                                        },
                                 ) {
                                     UserAvatar(
                                         avatarUrl = convo.peerAvatarUrl,
@@ -273,9 +275,10 @@ fun ChatScreen(
                         listState.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
             )
             FloatingActionButton(
                 onClick = {
@@ -287,9 +290,10 @@ fun ChatScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
@@ -300,25 +304,28 @@ fun ChatScreen(
     }
 
     if (showNewDmSheet) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        val sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
         ModalBottomSheet(
             onDismissRequest = { showNewDmSheet = false },
             sheetState = sheetState,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding(),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.dm_new_chat_title),
@@ -340,16 +347,18 @@ fun ChatScreen(
                     },
                     placeholder = { Text(stringResource(R.string.dm_search_user_placeholder)) },
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                 )
                 when {
                     uiState.isSearchingActors || uiState.isCreatingConvo -> {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 28.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 28.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(26.dp))
@@ -358,9 +367,10 @@ fun ChatScreen(
 
                     else -> {
                         LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 120.dp, max = 380.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 120.dp, max = 380.dp),
                             contentPadding = PaddingValues(bottom = 16.dp),
                         ) {
                             items(
@@ -371,16 +381,16 @@ fun ChatScreen(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .alpha(if (canMessage) 1f else 0.45f)
-                                        .clickable(enabled = canMessage) {
-                                            viewModel.startConversationWith(actor) { convoId, title ->
-                                                showNewDmSheet = false
-                                                onConvoClick(convoId, title)
-                                            }
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .alpha(if (canMessage) 1f else 0.45f)
+                                            .clickable(enabled = canMessage) {
+                                                viewModel.startConversationWith(actor) { convoId, title ->
+                                                    showNewDmSheet = false
+                                                    onConvoClick(convoId, title)
+                                                }
+                                            }.padding(horizontal = 16.dp, vertical = 10.dp),
                                 ) {
                                     UserAvatar(
                                         avatarUrl = actor.avatar,
@@ -395,11 +405,12 @@ fun ChatScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = if (canMessage) {
-                                                "@${actor.handle}"
-                                            } else {
-                                                "@${actor.handle} · ${stringResource(R.string.dm_cannot_message)}"
-                                            },
+                                            text =
+                                                if (canMessage) {
+                                                    "@${actor.handle}"
+                                                } else {
+                                                    "@${actor.handle} · ${stringResource(R.string.dm_cannot_message)}"
+                                                },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,

@@ -6,9 +6,11 @@
 | Single unit test | `./gradlew testDebugUnitTest --tests "com.rmc8.android.urara.ui.util.RichTextParserTest"` |
 | All unit & UI tests | `./gradlew testDebugUnitTest` |
 | Android lint | `./gradlew lintDebug` |
+| Kotlin formatting | `./gradlew ktlintFormat` / `./gradlew ktlintCheck` |
 | Build debug APK | `./gradlew assembleDebug` |
-| Full CI check | `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` |
+| Full CI check | `./gradlew testDebugUnitTest lintDebug ktlintCheck assembleDebug assembleRelease` |
 
+- After changes, run `./gradlew testDebugUnitTest lintDebug ktlintCheck`; PR CI also runs `assembleDebug`, and `main` CI also runs `assembleRelease`.
 - Set `JAVA_HOME` to Android Studio's bundled JBR if unset.
 
 ## External References
@@ -21,7 +23,7 @@
 
 ## Key Conventions
 - Use GitHub Flow: create short-lived branches from `main` and merge via pull requests.
-- After changes, run `./gradlew testDebugUnitTest lintDebug`; PR CI also runs `assembleDebug`, and `main` CI also runs `assembleRelease`.
+- After changes, run `./gradlew testDebugUnitTest lintDebug ktlintCheck`; PR CI also runs `assembleDebug`, and `main` CI also runs `assembleRelease`.
 - Keep data boundaries testable via interfaces and fakes. ViewModel and API tests use Ktor `MockEngine`, `FakeSessionStore`, and `MainDispatcherRule`.
 - Preserve `Mutex`-guarded token refresh and `didDoc` PDS URL resolution.
 - Persist sessions through `SessionCipher` (Android Keystore AES-GCM); never store JWTs or DPoP keys as plaintext. Keep the `enc:v1:` legacy-plaintext read fallback.

@@ -65,179 +65,206 @@ data class NotificationsUiState(
 )
 
 @HiltViewModel
-class NotificationsViewModel @Inject constructor(
-    private val atProtoClient: AtProtoClient,
-) : ViewModel() {
+class NotificationsViewModel
+    @Inject
+    constructor(
+        private val atProtoClient: AtProtoClient,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(NotificationsUiState())
+        val uiState: StateFlow<NotificationsUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(NotificationsUiState())
-    val uiState: StateFlow<NotificationsUiState> = _uiState.asStateFlow()
+        init {
+            refreshUnreadCount()
+        }
 
-    init {
-        refreshUnreadCount()
-    }
+        fun refreshUnreadCount() {
+            viewModelScope.launch {
+                // Count unread notifications from the same (mute/block-filtered) list the
+                // notifications screen shows, so the tab badge matches the visible list.
+                val count =
+                    runCatching {
+                        atProtoClient
+                            .listNotifications(limit = 100)
+                            .notifications
+                            .count { !it.isRead }
+                    }.getOrElse {
+                        runCatching { atProtoClient.getUnreadNotificationCount() }
+                            .getOrDefault(_uiState.value.unreadCount)
+                    }
+                _uiState.update { it.copy(unreadCount = count) }
+            }
+        }
 
-    fun refreshUnreadCount() {
-        viewModelScope.launch {
-            runCatching { atProtoClient.getUnreadNotificationCount() }
-                .onSuccess { count ->
-                    _uiState.update { it.copy(unreadCount = count) }
+        fun resetForAccountChange() {
+            _uiState.value = NotificationsUiState()
+            refreshUnreadCount()
+        }
+
+        fun loadInitial() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+                fetchNotifications(cursor = null, append = false, markSeen = true)
+            }
+        }
+
+        fun refresh() {
+            if (_uiState.value.isRefreshing) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                fetchNotifications(cursor = null, append = false, markSeen = true)
+                if (_uiState.value.hasLoadedMentions) {
+                    fetchMentions(cursor = null, append = false)
                 }
+            }
         }
-    }
 
-    fun resetForAccountChange() {
-        _uiState.value = NotificationsUiState()
-        refreshUnreadCount()
-    }
-
-    fun loadInitial() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            fetchNotifications(cursor = null, append = false, markSeen = true)
-        }
-    }
-
-    fun refresh() {
-        if (_uiState.value.isRefreshing) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetchNotifications(cursor = null, append = false, markSeen = true)
-            if (_uiState.value.hasLoadedMentions) {
+        fun loadMentionsIfNeeded() {
+            val state = _uiState.value
+            if (state.hasLoadedMentions || state.isMentionsLoading) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isMentionsLoading = true, errorMessage = null) }
                 fetchMentions(cursor = null, append = false)
             }
         }
-    }
 
-    fun loadMentionsIfNeeded() {
-        val state = _uiState.value
-        if (state.hasLoadedMentions || state.isMentionsLoading) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isMentionsLoading = true, errorMessage = null) }
-            fetchMentions(cursor = null, append = false)
+        fun loadMoreMentions() {
+            val state = _uiState.value
+            val nextCursor = state.mentionsCursor ?: return
+            if (state.isMentionsLoadingMore || state.isMentionsLoading || state.isRefreshing) return
+
+            viewModelScope.launch {
+                _uiState.update { it.copy(isMentionsLoadingMore = true) }
+                fetchMentions(cursor = nextCursor, append = true)
+            }
         }
-    }
 
-    fun loadMoreMentions() {
-        val state = _uiState.value
-        val nextCursor = state.mentionsCursor ?: return
-        if (state.isMentionsLoadingMore || state.isMentionsLoading || state.isRefreshing) return
+        fun loadMore() {
+            val state = _uiState.value
+            val nextCursor = state.cursor ?: return
+            if (state.isLoadingMore || state.isInitialLoading || state.isRefreshing) return
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isMentionsLoadingMore = true) }
-            fetchMentions(cursor = nextCursor, append = true)
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoadingMore = true) }
+                fetchNotifications(cursor = nextCursor, append = true, markSeen = false)
+            }
         }
-    }
 
-    fun loadMore() {
-        val state = _uiState.value
-        val nextCursor = state.cursor ?: return
-        if (state.isLoadingMore || state.isInitialLoading || state.isRefreshing) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            fetchNotifications(cursor = nextCursor, append = true, markSeen = false)
-        }
-    }
-
-    private suspend fun fetchNotifications(
-        cursor: String?,
-        append: Boolean,
-        markSeen: Boolean,
-    ) {
-        runCatching {
-            atProtoClient.listNotifications(cursor = cursor)
-        }.onSuccess { response ->
-            val mapped = response.notifications.map { it.toUiModel() }
-            _uiState.update { current ->
-                val existing = current.notifications.asSequence().map { it.uri }.toHashSet()
-                val combined = if (append) {
-                    current.notifications + mapped.filter { it.uri !in existing }
-                } else {
-                    mapped
+        private suspend fun fetchNotifications(
+            cursor: String?,
+            append: Boolean,
+            markSeen: Boolean,
+        ) {
+            runCatching {
+                atProtoClient.listNotifications(cursor = cursor)
+            }.onSuccess { response ->
+                val mapped = response.notifications.map { it.toUiModel() }
+                _uiState.update { current ->
+                    val existing =
+                        current.notifications
+                            .asSequence()
+                            .map { it.uri }
+                            .toHashSet()
+                    val combined =
+                        if (append) {
+                            current.notifications + mapped.filter { it.uri !in existing }
+                        } else {
+                            mapped
+                        }
+                    current.copy(
+                        notifications = combined,
+                        groupedNotifications = groupNotifications(combined),
+                        cursor = response.cursor,
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = null,
+                    )
                 }
-                current.copy(
-                    notifications = combined,
-                    groupedNotifications = groupNotifications(combined),
-                    cursor = response.cursor,
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = null,
-                )
-            }
-            if (markSeen) {
-                runCatching { atProtoClient.updateNotificationsSeen() }
-                    .onSuccess {
-                        _uiState.update { it.copy(unreadCount = 0) }
-                    }
-            }
-        }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_notifications_load),
-                )
-            }
-        }
-    }
-
-    private suspend fun fetchMentions(
-        cursor: String?,
-        append: Boolean,
-    ) {
-        runCatching {
-            atProtoClient.listNotifications(
-                cursor = cursor,
-                reasons = listOf("mention", "reply", "quote"),
-            )
-        }.onSuccess { response ->
-            val mapped = response.notifications.map { it.toUiModel() }
-            _uiState.update { current ->
-                val existing = current.mentions.asSequence().map { it.uri }.toHashSet()
-                val combined = if (append) {
-                    current.mentions + mapped.filter { it.uri !in existing }
-                } else {
-                    mapped
+                if (markSeen) {
+                    runCatching { atProtoClient.updateNotificationsSeen() }
+                        .onSuccess {
+                            _uiState.update { it.copy(unreadCount = 0) }
+                        }
                 }
-                current.copy(
-                    mentions = combined,
-                    mentionsCursor = response.cursor,
-                    isMentionsLoading = false,
-                    isMentionsLoadingMore = false,
-                    hasLoadedMentions = true,
-                    errorMessage = null,
-                )
-            }
-        }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isMentionsLoading = false,
-                    isMentionsLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_notifications_load),
-                )
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_notifications_load),
+                    )
+                }
             }
         }
-    }
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        private suspend fun fetchMentions(
+            cursor: String?,
+            append: Boolean,
+        ) {
+            runCatching {
+                atProtoClient.listNotifications(
+                    cursor = cursor,
+                    reasons = listOf("mention", "reply", "quote"),
+                )
+            }.onSuccess { response ->
+                val mapped = response.notifications.map { it.toUiModel() }
+                _uiState.update { current ->
+                    val existing =
+                        current.mentions
+                            .asSequence()
+                            .map { it.uri }
+                            .toHashSet()
+                    val combined =
+                        if (append) {
+                            current.mentions + mapped.filter { it.uri !in existing }
+                        } else {
+                            mapped
+                        }
+                    current.copy(
+                        mentions = combined,
+                        mentionsCursor = response.cursor,
+                        isMentionsLoading = false,
+                        isMentionsLoadingMore = false,
+                        hasLoadedMentions = true,
+                        errorMessage = null,
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isMentionsLoading = false,
+                        isMentionsLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_notifications_load),
+                    )
+                }
+            }
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
+        }
     }
-}
 
 private fun NotificationItem.toUiModel(): NotificationUiModel {
-    val normalizedReason = when (reason) {
-        "like-via-repost" -> "like"
-        "repost-via-repost" -> "repost"
-        else -> reason
-    }
-    val targetPostUri = when (normalizedReason) {
-        "reply", "mention", "quote" -> uri
-        "like", "repost" -> reasonSubject
-        else -> null
-    }
-    val preview = record?.get("text")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    val normalizedReason =
+        when (reason) {
+            "like-via-repost" -> "like"
+            "repost-via-repost" -> "repost"
+            else -> reason
+        }
+    val targetPostUri =
+        when (normalizedReason) {
+            "reply", "mention", "quote" -> uri
+            "like", "repost" -> reasonSubject
+            else -> null
+        }
+    val preview =
+        record
+            ?.get("text")
+            ?.jsonPrimitive
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
     return NotificationUiModel(
         uri = uri,
         authorDid = author.did,
@@ -252,35 +279,43 @@ private fun NotificationItem.toUiModel(): NotificationUiModel {
     )
 }
 
-internal fun groupNotifications(
-    items: List<NotificationUiModel>,
-): List<GroupedNotificationUiModel> {
+internal fun groupNotifications(items: List<NotificationUiModel>): List<GroupedNotificationUiModel> {
     if (items.isEmpty()) return emptyList()
     val groups = LinkedHashMap<String, MutableList<NotificationUiModel>>()
     items.forEach { item ->
-        val key = when (item.reason) {
-            "like", "repost" -> if (!item.targetPostUri.isNullOrBlank()) {
-                "${item.reason}|${item.targetPostUri}"
-            } else {
-                "item|${item.uri}"
+        val key =
+            when (item.reason) {
+                "like", "repost" -> {
+                    if (!item.targetPostUri.isNullOrBlank()) {
+                        "${item.reason}|${item.targetPostUri}"
+                    } else {
+                        "item|${item.uri}"
+                    }
+                }
+
+                "follow" -> {
+                    "follow"
+                }
+
+                else -> {
+                    "item|${item.uri}"
+                }
             }
-            "follow" -> "follow"
-            else -> "item|${item.uri}"
-        }
         groups.getOrPut(key) { mutableListOf() }.add(item)
     }
     return groups.entries.map { (key, entries) ->
         val first = entries.first()
-        val distinctActors = entries
-            .distinctBy { it.authorDid }
-            .map {
-                NotificationActorUi(
-                    did = it.authorDid,
-                    displayName = it.authorDisplayName,
-                    handle = it.authorHandle,
-                    avatarUrl = it.authorAvatarUrl,
-                )
-            }
+        val distinctActors =
+            entries
+                .distinctBy { it.authorDid }
+                .map {
+                    NotificationActorUi(
+                        did = it.authorDid,
+                        displayName = it.authorDisplayName,
+                        handle = it.authorHandle,
+                        avatarUrl = it.authorAvatarUrl,
+                    )
+                }
         GroupedNotificationUiModel(
             id = key,
             reason = first.reason,

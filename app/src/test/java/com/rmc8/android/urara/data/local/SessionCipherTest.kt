@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SessionCipherTest {
-
     @Test
     fun `decrypt returns legacy plaintext unchanged`() {
         val cipher = AndroidKeyStoreSessionCipher()

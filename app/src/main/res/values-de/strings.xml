@@ -144,6 +144,8 @@
     <string name="tab_coming_soon">Kommt in einem zukünftigen Update</string>
     <string name="profile_follow">Folgen</string>
     <string name="profile_following">Gefolgt</string>
+    <string name="profile_unfollow_confirm_title">@%1$s entfolgen?</string>
+    <string name="profile_unfollow">Entfolgen</string>
     <string name="profile_follows_you">Folgt dir</string>
     <string name="profile_followers_label">Follower</string>
     <string name="profile_following_label">Folgt</string>
@@ -233,6 +235,7 @@
     <!-- Thread &amp; Reply -->
     <string name="thread_title">Thread</string>
     <string name="thread_reply_placeholder">Antwort schreiben…</string>
+    <string name="thread_reply_not_allowed">Du kannst auf diesen Beitrag nicht antworten.</string>
     <string name="cd_send_reply">Antwort senden</string>
     <string name="error_thread_unavailable">Dieser Beitrag kann nicht angezeigt werden (gelöscht oder eingeschränkt).</string>
     <string name="error_thread_load">Thread konnte nicht geladen werden.</string>
@@ -399,6 +402,7 @@
     <string name="composer_draft_saved">Entwurf gespeichert</string>
     <string name="composer_drafts_count">Entwürfe (%1$d)</string>
     <string name="composer_drafts_title">Entwürfe</string>
+    <string name="composer_drafts_empty">Noch keine Entwürfe.</string>
     <string name="action_save">Speichern</string>
     <string name="list_create">Liste erstellen</string>
     <string name="list_create_title">Neue Liste</string>
@@ -440,4 +444,6 @@
     <string name="tip_jar_unavailable">Trinkgeld-Optionen sind derzeit nicht verfügbar.</string>
     <string name="tip_jar_thank_you">Danke für deine Unterstützung!</string>
     <string name="settings_section_experimental">Experimentelle Funktionen</string>
+    <string name="error_rate_limited">Zu viele Anfragen. Bitte versuche es gleich noch einmal.</string>
+    <string name="error_server">Serverfehler. Bitte versuche es später erneut.</string>
 </resources>

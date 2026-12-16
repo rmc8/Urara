@@ -64,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -89,8 +88,8 @@ import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
-import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.launch
 
 @Composable
 fun SearchScreen(
@@ -111,10 +110,11 @@ fun SearchScreen(
     val postsListState = rememberLazyListState()
     val usersListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(
-        initialPage = uiState.selectedTab.ordinal,
-        pageCount = { SearchTab.entries.size },
-    )
+    val pagerState =
+        rememberPagerState(
+            initialPage = uiState.selectedTab.ordinal,
+            pageCount = { SearchTab.entries.size },
+        )
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -153,7 +153,10 @@ fun SearchScreen(
     val shouldLoadMore by remember {
         derivedStateOf {
             val activeState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
-            val lastVisible = activeState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                activeState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
         }
@@ -176,14 +179,16 @@ fun SearchScreen(
     Scaffold(
         topBar = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -205,16 +210,18 @@ fun SearchScreen(
                     Surface(
                         shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 14.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
@@ -238,15 +245,17 @@ fun SearchScreen(
                                 BasicTextField(
                                     state = queryFieldState,
                                     lineLimits = TextFieldLineLimits.SingleLine,
-                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    ),
+                                    textStyle =
+                                        MaterialTheme.typography.bodyLarge.copy(
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        ),
                                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    onKeyboardAction = KeyboardActionHandler {
-                                        keyboardController?.hide()
-                                        viewModel.search()
-                                    },
+                                    onKeyboardAction =
+                                        KeyboardActionHandler {
+                                            keyboardController?.hide()
+                                            viewModel.search()
+                                        },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -296,9 +305,10 @@ fun SearchScreen(
                 }
                 if (uiState.selectedTab == SearchTab.POSTS) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -345,123 +355,131 @@ fun SearchScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            val pageTab = SearchTab.entries[page]
-            val pageLoading = if (pageTab == SearchTab.POSTS) uiState.isLoadingPosts else uiState.isLoadingActors
-            val pageLoadingMore = if (pageTab == SearchTab.POSTS) uiState.isLoadingMorePosts else uiState.isLoadingMoreActors
-            when {
-                pageLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                uiState.submittedQuery.isBlank() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_empty_prompt),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                pageTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
-                    EmptySearchResult()
-                }
-                pageTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
-                    EmptySearchResult()
-                }
-                else -> {
-                    LazyColumn(
-                        state = if (pageTab == SearchTab.POSTS) postsListState else usersListState,
-                        contentPadding = PaddingValues(bottom = 16.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        when (pageTab) {
-                            SearchTab.POSTS -> {
-                                items(
-                                    items = uiState.posts,
-                                    key = { "search_${it.uri}" },
-                                    contentType = { it.contentType },
-                                ) { post ->
-                                    PostItem(
-                                        post = post,
-                                        onPostClick = { onPostClick(post.uri) },
-                                        onReplyClick = { onPostClick(post.uri) },
-                                        onLikeClick = { viewModel.toggleLike(post) },
-                                        onRepostClick = { viewModel.toggleRepost(post) },
-                                        onImageClick = { images, index ->
-                                            imageViewerState = images to index
-                                        },
-                                        onVideoClick = { playlistUrl ->
-                                            videoViewerUrl = playlistUrl
-                                        },
-                                        onQuoteClick = {
-                                            onQuoteClick(post)
-                                        },
-                                        onCollectionClick = onCollectionClick,
-                                        onExternalLinkClick = { uri ->
-                                            runCatching { uriHandler.openUri(uri) }
-                                        },
-                                        onAuthorClick = onAuthorClick,
-                                        onTagClick = onTagClick,
-                                        isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
-                                        onDeleteClick = { pendingDeleteUri = post.uri },
-                                    )
-                                    HorizontalDivider(
-                                        thickness = 0.5.dp,
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                    )
-                                }
-                            }
-                            SearchTab.USERS -> {
-                                items(
-                                    items = uiState.actors,
-                                    key = { "actor_${it.did}" },
-                                ) { actor ->
-                                    SearchActorRow(
-                                        actor = actor,
-                                        onClick = { onAuthorClick(actor.did) },
-                                    )
-                                    HorizontalDivider(
-                                        thickness = 0.5.dp,
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                    )
-                                }
-                            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                val pageTab = SearchTab.entries[page]
+                val pageLoading = if (pageTab == SearchTab.POSTS) uiState.isLoadingPosts else uiState.isLoadingActors
+                val pageLoadingMore = if (pageTab == SearchTab.POSTS) uiState.isLoadingMorePosts else uiState.isLoadingMoreActors
+                when {
+                    pageLoading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
                         }
+                    }
 
-                        if (pageLoadingMore) {
-                            item(key = "search_loading_more") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    uiState.submittedQuery.isBlank() -> {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.search_empty_prompt),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    pageTab == SearchTab.POSTS && uiState.posts.isEmpty() -> {
+                        EmptySearchResult()
+                    }
+
+                    pageTab == SearchTab.USERS && uiState.actors.isEmpty() -> {
+                        EmptySearchResult()
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            state = if (pageTab == SearchTab.POSTS) postsListState else usersListState,
+                            contentPadding = PaddingValues(bottom = 16.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            when (pageTab) {
+                                SearchTab.POSTS -> {
+                                    items(
+                                        items = uiState.posts,
+                                        key = { "search_${it.uri}" },
+                                        contentType = { it.contentType },
+                                    ) { post ->
+                                        PostItem(
+                                            post = post,
+                                            onPostClick = { onPostClick(post.uri) },
+                                            onReplyClick = { onPostClick(post.uri) },
+                                            onLikeClick = { viewModel.toggleLike(post) },
+                                            onRepostClick = { viewModel.toggleRepost(post) },
+                                            onImageClick = { images, index ->
+                                                imageViewerState = images to index
+                                            },
+                                            onVideoClick = { playlistUrl ->
+                                                videoViewerUrl = playlistUrl
+                                            },
+                                            onQuoteClick = {
+                                                onQuoteClick(post)
+                                            },
+                                            onCollectionClick = onCollectionClick,
+                                            onExternalLinkClick = { uri ->
+                                                runCatching { uriHandler.openUri(uri) }
+                                            },
+                                            onAuthorClick = onAuthorClick,
+                                            onTagClick = onTagClick,
+                                            isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
+                                            onDeleteClick = { pendingDeleteUri = post.uri },
+                                        )
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                        )
+                                    }
+                                }
+
+                                SearchTab.USERS -> {
+                                    items(
+                                        items = uiState.actors,
+                                        key = { "actor_${it.did}" },
+                                    ) { actor ->
+                                        SearchActorRow(
+                                            actor = actor,
+                                            onClick = { onAuthorClick(actor.did) },
+                                        )
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (pageLoadingMore) {
+                                item(key = "search_loading_more") {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
             val pageListStateForTop = if (pagerState.currentPage == SearchTab.POSTS.ordinal) postsListState else usersListState
             val showScrollToTop by remember(pageListStateForTop) {
                 derivedStateOf {
@@ -475,9 +493,10 @@ fun SearchScreen(
                         pageListStateForTop.animateScrollToItem(0)
                     }
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp),
             )
         }
     }

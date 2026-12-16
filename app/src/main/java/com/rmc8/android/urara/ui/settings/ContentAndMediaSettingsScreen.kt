@@ -58,12 +58,13 @@ fun ContentAndMediaSettingsScreen(
         viewModel.clearError()
     }
 
-    val threadSortOptions = listOf(
-        "hotness" to stringResource(R.string.settings_thread_sort_hotness),
-        "oldest" to stringResource(R.string.settings_thread_sort_oldest),
-        "newest" to stringResource(R.string.settings_thread_sort_newest),
-        "most-likes" to stringResource(R.string.settings_thread_sort_most_likes),
-    )
+    val threadSortOptions =
+        listOf(
+            "hotness" to stringResource(R.string.settings_thread_sort_hotness),
+            "oldest" to stringResource(R.string.settings_thread_sort_oldest),
+            "newest" to stringResource(R.string.settings_thread_sort_newest),
+            "most-likes" to stringResource(R.string.settings_thread_sort_most_likes),
+        )
 
     Scaffold(
         topBar = {
@@ -89,19 +90,21 @@ fun ContentAndMediaSettingsScreen(
     ) { innerPadding ->
         if (uiState.isLoading) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState()),
             ) {
                 SettingsSectionHeader(stringResource(R.string.settings_section_media_accessibility))
                 ToggleSettingRow(
@@ -136,19 +139,21 @@ fun ContentAndMediaSettingsScreen(
                 )
 
                 SettingsSectionHeader(stringResource(R.string.settings_section_image_layout))
-                val imageLayoutOptions = listOf(
-                    ImageLayoutMode.GRID to stringResource(R.string.settings_image_layout_grid),
-                    ImageLayoutMode.HORIZONTAL_SQUARE to stringResource(R.string.settings_image_layout_horizontal_square),
-                )
+                val imageLayoutOptions =
+                    listOf(
+                        ImageLayoutMode.GRID to stringResource(R.string.settings_image_layout_grid),
+                        ImageLayoutMode.HORIZONTAL_SQUARE to stringResource(R.string.settings_image_layout_horizontal_square),
+                    )
                 imageLayoutOptions.forEach { (mode, label) ->
                     val selected = localSettings.imageLayoutMode == mode
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { viewModel.setImageLayoutMode(mode) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setImageLayoutMode(mode) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
                             text = label,
@@ -209,12 +214,12 @@ fun ContentAndMediaSettingsScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !uiState.isUpdating) {
-                                viewModel.updateThreadView { it.copy(sort = sortKey) }
-                            }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !uiState.isUpdating) {
+                                    viewModel.updateThreadView { it.copy(sort = sortKey) }
+                                }.padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
                             text = label,
@@ -257,15 +262,17 @@ private fun ToggleSettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled) { onCheckedChange(!checked) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(

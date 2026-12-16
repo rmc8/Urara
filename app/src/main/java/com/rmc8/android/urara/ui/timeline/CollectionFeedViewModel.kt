@@ -35,124 +35,133 @@ data class CollectionFeedUiState(
 )
 
 @HiltViewModel
-class CollectionFeedViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    private val atProtoClient: AtProtoClient,
-    private val sessionStore: SessionStore,
-) : ViewModel() {
+class CollectionFeedViewModel
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        private val atProtoClient: AtProtoClient,
+        private val sessionStore: SessionStore,
+    ) : ViewModel() {
+        private val mode: CollectionFeedMode =
+            runCatching {
+                CollectionFeedMode.valueOf(savedStateHandle.get<String>("mode").orEmpty())
+            }.getOrDefault(CollectionFeedMode.FEED)
+        private val uri: String = savedStateHandle.get<String>("uri").orEmpty()
+        private val routeTitle: String = savedStateHandle.get<String>("title").orEmpty()
 
-    private val mode: CollectionFeedMode = runCatching {
-        CollectionFeedMode.valueOf(savedStateHandle.get<String>("mode").orEmpty())
-    }.getOrDefault(CollectionFeedMode.FEED)
-    private val uri: String = savedStateHandle.get<String>("uri").orEmpty()
-    private val routeTitle: String = savedStateHandle.get<String>("title").orEmpty()
+        private val _uiState = MutableStateFlow(CollectionFeedUiState(title = routeTitle))
+        val uiState: StateFlow<CollectionFeedUiState> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow(CollectionFeedUiState(title = routeTitle))
-    val uiState: StateFlow<CollectionFeedUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val session = sessionStore.getSession()
-            _uiState.update { it.copy(currentUserDid = session?.did) }
-        }
-        loadInitial()
-    }
-
-    fun loadInitial() {
-        if (uri.isBlank()) {
-            _uiState.update { it.copy(isInitialLoading = false) }
-            return
-        }
-        viewModelScope.launch {
-            _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
-            fetchFeed(cursor = null, append = false)
-        }
-    }
-
-    fun refresh() {
-        if (_uiState.value.isRefreshing || uri.isBlank()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            fetchFeed(cursor = null, append = false)
-        }
-    }
-
-    fun loadMore() {
-        val state = _uiState.value
-        val nextCursor = state.cursor ?: return
-        if (state.isLoadingMore || state.isRefreshing || state.isInitialLoading || uri.isBlank()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            fetchFeed(cursor = nextCursor, append = true)
-        }
-    }
-
-    private suspend fun fetchFeed(cursor: String?, append: Boolean) {
-        runCatching {
-            when (mode) {
-                CollectionFeedMode.FEED -> atProtoClient.getFeed(feedUri = uri, cursor = cursor)
-                CollectionFeedMode.LIST -> atProtoClient.getListFeed(listUri = uri, cursor = cursor)
+        init {
+            viewModelScope.launch {
+                val session = sessionStore.getSession()
+                _uiState.update { it.copy(currentUserDid = session?.did) }
             }
-        }.onSuccess { response ->
-            val mapped = response.feed.map { it.toUiModel() }
-            _uiState.update { current ->
-                val merged = if (append) {
-                    (current.posts + mapped).distinctBy { it.uri }
-                } else {
-                    mapped.distinctBy { it.uri }
+            loadInitial()
+        }
+
+        fun loadInitial() {
+            if (uri.isBlank()) {
+                _uiState.update { it.copy(isInitialLoading = false) }
+                return
+            }
+            viewModelScope.launch {
+                _uiState.update { it.copy(isInitialLoading = true, errorMessage = null) }
+                fetchFeed(cursor = null, append = false)
+            }
+        }
+
+        fun refresh() {
+            if (_uiState.value.isRefreshing || uri.isBlank()) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                fetchFeed(cursor = null, append = false)
+            }
+        }
+
+        fun loadMore() {
+            val state = _uiState.value
+            val nextCursor = state.cursor ?: return
+            if (state.isLoadingMore || state.isRefreshing || state.isInitialLoading || uri.isBlank()) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoadingMore = true) }
+                fetchFeed(cursor = nextCursor, append = true)
+            }
+        }
+
+        private suspend fun fetchFeed(
+            cursor: String?,
+            append: Boolean,
+        ) {
+            runCatching {
+                when (mode) {
+                    CollectionFeedMode.FEED -> atProtoClient.getFeed(feedUri = uri, cursor = cursor)
+                    CollectionFeedMode.LIST -> atProtoClient.getListFeed(listUri = uri, cursor = cursor)
                 }
-                current.copy(
-                    posts = merged,
-                    cursor = response.cursor,
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = null,
-                )
-            }
-        }.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isInitialLoading = false,
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    errorMessage = error.toUiText(R.string.error_timeline_load),
-                )
-            }
-        }
-    }
-
-    fun toggleLike(post: PostUiModel) {
-        PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    fun toggleRepost(post: PostUiModel) {
-        PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
-    }
-
-    fun deletePost(postUri: String) {
-        PostActions.deletePost(
-            postUri = postUri,
-            client = atProtoClient,
-            scope = viewModelScope,
-            onSuccess = {
-                _uiState.update { state ->
-                    state.copy(posts = state.posts.filterNot { it.uri == postUri })
+            }.onSuccess { response ->
+                val mapped = response.feed.map { it.toUiModel() }
+                _uiState.update { current ->
+                    val merged =
+                        if (append) {
+                            (current.posts + mapped).distinctBy { it.uri }
+                        } else {
+                            mapped.distinctBy { it.uri }
+                        }
+                    current.copy(
+                        posts = merged,
+                        cursor = response.cursor,
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = null,
+                    )
                 }
-            },
-            onError = { error ->
-                _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
-            },
-        )
-    }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        errorMessage = error.toUiText(R.string.error_timeline_load),
+                    )
+                }
+            }
+        }
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
+        fun toggleLike(post: PostUiModel) {
+            PostActions.toggleLike(post, atProtoClient, viewModelScope, ::updatePost)
+        }
 
-    private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
-        _uiState.update { state ->
-            state.copy(posts = state.posts.replacePost(uri, transform))
+        fun toggleRepost(post: PostUiModel) {
+            PostActions.toggleRepost(post, atProtoClient, viewModelScope, ::updatePost)
+        }
+
+        fun deletePost(postUri: String) {
+            PostActions.deletePost(
+                postUri = postUri,
+                client = atProtoClient,
+                scope = viewModelScope,
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(posts = state.posts.filterNot { it.uri == postUri })
+                    }
+                },
+                onError = { error ->
+                    _uiState.update { it.copy(errorMessage = error.toUiText(R.string.error_post_delete)) }
+                },
+            )
+        }
+
+        fun clearError() {
+            _uiState.update { it.copy(errorMessage = null) }
+        }
+
+        private fun updatePost(
+            uri: String,
+            transform: (PostUiModel) -> PostUiModel,
+        ) {
+            _uiState.update { state ->
+                state.copy(posts = state.posts.replacePost(uri, transform))
+            }
         }
     }
-}
