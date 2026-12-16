@@ -220,12 +220,16 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
             (function () {
               function go(val) {
                 if (typeof val !== 'string' || !val.startsWith('/')) return;
-                var isPrivacy = /\/privacy\/?$/.test(window.location.pathname);
-                if (isPrivacy) {
-                  var langMatch = val.match(/^\/([a-z]{2})\//);
-                  window.location.href = langMatch ? '/' + langMatch[1] + '/privacy/' : '/privacy/';
+                var langMatch = val.match(/^\/([a-z]{2})\//);
+                var nextLang = langMatch ? langMatch[1] : 'en';
+                var path = window.location.pathname || '/';
+                if (/\/privacy\/?$/.test(path)) {
+                  window.location.href = nextLang === 'en' ? '/privacy/' : '/' + nextLang + '/privacy/';
+                } else if (/^\/(?:[a-z]{2}\/)?blog\/?$/.test(path)) {
+                  window.location.href = nextLang === 'en' ? '/blog/' : '/' + nextLang + '/blog/';
                 } else {
-                  window.location.href = val;
+                  var blogPostMatch = path.match(/^\/blog\/[a-z]{2}\/(.+)$/);
+                  window.location.href = blogPostMatch ? '/blog/' + nextLang + '/' + blogPostMatch[1] : val;
                 }
               }
               document.addEventListener('starwind-select:change', function (e) {
