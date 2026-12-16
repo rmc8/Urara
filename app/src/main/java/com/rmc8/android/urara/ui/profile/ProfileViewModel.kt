@@ -516,7 +516,12 @@ class ProfileViewModel @Inject constructor(
                         isUpdatingModeration = false,
                         profile = latest.copy(
                             viewer = (latest.viewer ?: com.rmc8.android.urara.data.remote.model.ProfileViewerState())
-                                .copy(blocking = newBlockUri),
+                                .copy(
+                                    blocking = newBlockUri,
+                                    // Blocking removes any follow relationship, so the
+                                    // "Follows you" chip must not linger.
+                                    followedBy = if (newBlockUri != null) null else latest.viewer?.followedBy,
+                                ),
                         ),
                     )
                 }
