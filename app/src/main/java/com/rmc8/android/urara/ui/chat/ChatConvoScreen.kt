@@ -190,11 +190,13 @@ fun ChatConvoScreen(
                             ) {
                                 Text(stringResource(R.string.dm_leave_convo))
                             }
-                            Button(
-                                onClick = viewModel::acceptConvo,
-                                enabled = !uiState.isUpdatingConvo,
-                            ) {
-                                Text(stringResource(R.string.dm_accept_convo))
+                            if (!uiState.isRequester) {
+                                Button(
+                                    onClick = viewModel::acceptConvo,
+                                    enabled = !uiState.isUpdatingConvo,
+                                ) {
+                                    Text(stringResource(R.string.dm_accept_convo))
+                                }
                             }
                         }
                     }

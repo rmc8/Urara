@@ -170,6 +170,7 @@ class ChatConvoViewModelTest {
         val loaded = viewModel.uiState.first { !it.isLoading }
         val message = loaded.messages.single()
         assertEquals("pending", loaded.convoStatus)
+        assertTrue(loaded.isRequester)
 
         viewModel.toggleReaction(message, "👍")
         val reacted = viewModel.uiState.first { it.messages.single().reactions.isNotEmpty() }
@@ -199,6 +200,104 @@ class ChatConvoViewModelTest {
         viewModel.deleteMessageForSelf(unreacted.messages.single())
         val deleted = viewModel.uiState.first { it.messages.isEmpty() }
         assertTrue(deleted.messages.isEmpty())
+        viewModel.cancelScopeForTest()
+    }
+
+    @Test
+    fun `isRequester is false when the first message is from the peer`() = runTest {
+        val engine = MockEngine { request ->
+            fun ok(content: String) = respond(
+                content = content,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+            when (request.url.encodedPath) {
+                "/xrpc/chat.bsky.convo.getMessages" -> ok(
+                    """
+                        {
+                          "messages": [
+                            {"id":"m1","text":"Hi","sender":{"did":"did:plc:peer"},"sentAt":"2026-12-15T10:00:00Z"}
+                          ]
+                        }
+                    """.trimIndent(),
+                )
+
+                "/xrpc/chat.bsky.convo.updateRead" -> ok("{}")
+                "/xrpc/chat.bsky.convo.getConvo" -> ok(
+                    """{"convo":{"id":"convo-1","muted":false,"status":"request"}}""",
+                )
+
+                else -> error("Unexpected request: ${request.url.encodedPath}")
+            }
+        }
+        val sessionStore = FakeSessionStore(testSession())
+        val client = AtProtoClient(
+            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            sessionStore = sessionStore,
+            json = json,
+        )
+        val viewModel = ChatConvoViewModel(
+            atProtoClient = client,
+            sessionStore = sessionStore,
+            savedStateHandle = SavedStateHandle(mapOf("convoId" to "convo-1")),
+        )
+
+        val loaded = viewModel.uiState.first { !it.isLoading }
+        assertEquals("request", loaded.convoStatus)
+        assertEquals(false, loaded.isRequester)
+        viewModel.cancelScopeForTest()
+    }
+
+    @Test
+    fun `empty conversation is requester and sending first message refreshes status`() = runTest {
+        var convoCalls = 0
+        val engine = MockEngine { request ->
+            fun ok(content: String) = respond(
+                content = content,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+            when (request.url.encodedPath) {
+                "/xrpc/chat.bsky.convo.getMessages" -> ok("{\"messages\":[]}")
+                "/xrpc/chat.bsky.convo.getConvo" -> {
+                    convoCalls++
+                    ok(
+                        if (convoCalls == 1) {
+                            """{"convo":{"id":"convo-1","muted":false,"status":"request"}}"""
+                        } else {
+                            """{"convo":{"id":"convo-1","muted":false,"status":"accepted"}}"""
+                        },
+                    )
+                }
+
+                "/xrpc/chat.bsky.convo.sendMessage" -> ok(
+                    """{"id":"m1","text":"Hello","sender":{"did":"did:plc:me"},"sentAt":"2026-12-15T10:00:00Z"}""",
+                )
+
+                else -> error("Unexpected request: ${request.url.encodedPath}")
+            }
+        }
+        val sessionStore = FakeSessionStore(testSession())
+        val client = AtProtoClient(
+            httpClient = HttpClient(engine) { install(ContentNegotiation) { json(json) } },
+            sessionStore = sessionStore,
+            json = json,
+        )
+        val viewModel = ChatConvoViewModel(
+            atProtoClient = client,
+            sessionStore = sessionStore,
+            savedStateHandle = SavedStateHandle(mapOf("convoId" to "convo-1")),
+        )
+
+        val loaded = viewModel.uiState.first { !it.isLoading }
+        assertEquals("request", loaded.convoStatus)
+        assertTrue(loaded.isRequester)
+
+        viewModel.sendMessage("Hello")
+        val afterSend = viewModel.uiState.first { it.messages.isNotEmpty() && it.convoStatus == "accepted" }
+        assertEquals("accepted", afterSend.convoStatus)
+        assertTrue(afterSend.isRequester)
+        assertEquals(2, convoCalls)
         viewModel.cancelScopeForTest()
     }
 }

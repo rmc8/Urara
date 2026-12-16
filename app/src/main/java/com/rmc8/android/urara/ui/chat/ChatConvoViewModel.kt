@@ -39,6 +39,7 @@ data class ChatConvoUiState(
     val messages: List<ChatMessageUiModel> = emptyList(),
     val currentUserDid: String? = null,
     val convoStatus: String? = null,
+    val isRequester: Boolean = false,
     val isMuted: Boolean = false,
     val isLoading: Boolean = true,
     val isSending: Boolean = false,
@@ -81,6 +82,13 @@ class ChatConvoViewModel @Inject constructor(
                     it.copy(
                         messages = parsed,
                         convoStatus = convo?.status ?: it.convoStatus,
+                        // An empty conversation has no messages to infer from; it can only
+                        // exist because the current user started it from "New message".
+                        isRequester = if (parsed.isEmpty()) {
+                            true
+                        } else {
+                            parsed.first().senderDid == currentDid
+                        },
                         isMuted = convo?.muted ?: it.isMuted,
                         isLoading = false,
                     )
@@ -105,11 +113,25 @@ class ChatConvoViewModel @Inject constructor(
                 atProtoClient.sendConvoMessage(convoId, trimmed)
             }.onSuccess { raw ->
                 val sent = parseMessage(raw)
+                val wasEmpty = _uiState.value.messages.isEmpty()
                 _uiState.update { state ->
                     state.copy(
                         isSending = false,
                         messages = if (sent != null) state.messages + sent else state.messages,
+                        isRequester = if (wasEmpty) true else state.isRequester,
                     )
+                }
+                if (wasEmpty) {
+                    // The server-side convo transitions from request to accepted for the
+                    // sender once the first message is sent; refresh so the banner clears.
+                    runCatching { atProtoClient.getConvo(convoId) }.onSuccess { convo ->
+                        _uiState.update { state ->
+                            state.copy(
+                                convoStatus = convo.status ?: state.convoStatus,
+                                isMuted = convo.muted ?: state.isMuted,
+                            )
+                        }
+                    }
                 }
             }.onFailure { error ->
                 _uiState.update {
