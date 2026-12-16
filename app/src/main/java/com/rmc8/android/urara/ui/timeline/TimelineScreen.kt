@@ -248,187 +248,181 @@ fun TimelineScreen(
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(bottom = bottomBarPadding.calculateBottomPadding()),
         ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            val realIndex = if (tabCount <= 1) 0 else ((page % tabCount) + tabCount) % tabCount
-            val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
-            val isActivePage = pageFeedUri == uiState.selectedFeedUri
-            val pagePosts = if (isActivePage) uiState.visiblePosts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
-            val pageListState = rememberLazyListState()
-            val showScrollToTop by remember(pageListState) {
-                derivedStateOf {
-                    pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400
-                }
-            }
-            val pageShouldLoadMore by remember(pageListState, isActivePage) {
-                derivedStateOf {
-                    if (!isActivePage) return@derivedStateOf false
-                    val lastVisible = pageListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    val total = pageListState.layoutInfo.totalItemsCount
-                    total > 0 && lastVisible >= total - 5
-                }
-            }
-            LaunchedEffect(
-                pageShouldLoadMore,
-                uiState.isInitialLoading,
-                uiState.isLoadingMore,
-                uiState.cursor,
-            ) {
-                if (pageShouldLoadMore && !uiState.isInitialLoading && !uiState.isLoadingMore) {
-                    viewModel.loadMore()
-                }
-            }
-
-            PullToRefreshBox(
-                isRefreshing = isActivePage && uiState.isRefreshing,
-                onRefresh = viewModel::refresh,
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-            ) {
-                if ((isActivePage && uiState.isInitialLoading && pagePosts.isEmpty()) || (!isActivePage && pagePosts.isEmpty())) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
+            ) { page ->
+                val realIndex = if (tabCount <= 1) 0 else ((page % tabCount) + tabCount) % tabCount
+                val pageFeedUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
+                val isActivePage = pageFeedUri == uiState.selectedFeedUri
+                val pagePosts =
+                    if (isActivePage) uiState.visiblePosts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
+                val pageListState = rememberLazyListState()
+                val showScrollToTop by remember(pageListState) {
+                    derivedStateOf {
+                        pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400
                     }
-                } else if (pagePosts.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isActivePage && uiState.activeFilters.isNotEmpty() && uiState.posts.isNotEmpty()) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.padding(24.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.timeline_filter_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                androidx.compose.material3.OutlinedButton(
-                                    onClick = viewModel::clearQuickFilters,
-                                ) {
-                                    Text(stringResource(R.string.timeline_filter_clear))
-                                }
-                            }
-                        } else {
-                            EmptyWithRetryState(
-                                message = stringResource(R.string.profile_empty_tab),
-                                onRetry = viewModel::loadInitial,
-                            )
-                        }
-                    }
-                } else if (mediaGalleryMode) {
-                    val mediaPosts = pagePosts.filter { it.images.isNotEmpty() || it.videoThumbUrl != null }
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        contentPadding = PaddingValues(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        gridItems(
-                            items = mediaPosts,
-                            key = { it.uri },
-                            contentType = { "media" },
-                        ) { post ->
-                            val thumb = post.images.firstOrNull()?.thumbUrl ?: post.videoThumbUrl
-                            coil3.compose.AsyncImage(
-                                model = thumb,
-                                contentDescription = post.text.take(40),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clickable { onPostClick(post.uri) },
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        state = pageListState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            bottom = innerPadding.calculateBottomPadding() + 88.dp,
-                        ),
-                    ) {
-                        items(
-                            items = pagePosts,
-                            key = { it.uri },
-                            contentType = { it.contentType },
-                        ) { post ->
-                            PostItem(
-                                post = post,
-                                onPostClick = { onPostClick(post.uri) },
-                                onLikeClick = { viewModel.toggleLike(post) },
-                                onRepostClick = { viewModel.toggleRepost(post) },
-                                onImageClick = { images, index ->
-                                    imageViewerState = images to index
-                                },
-                                onVideoClick = { playlistUrl ->
-                                    videoViewerUrl = playlistUrl
-                                },
-                                onQuoteClick = {
-                                    onQuoteClick(post)
-                                },
-                                onCollectionClick = onCollectionClick,
-                                onExternalLinkClick = { uri ->
-                                    runCatching { uriHandler.openUri(uri) }
-                                },
-                                onAuthorClick = onAuthorClick,
-                                onTagClick = onTagClick,
-                                onMuteTag = viewModel::muteTag,
-                                showPostInspector = showPostInspector,
-                                zenMode = zenMode,
-                                isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
-                                onDeleteClick = { pendingDeleteUri = post.uri },
-                                onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
-                                onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
-                            )
-                            AnimatedVisibility(visible = showQuickFilterBar || uiState.activeFilters.isNotEmpty()) {
-                    TimelineQuickFilterBar(
-                        activeFilters = uiState.activeFilters,
-                        onToggleFilter = viewModel::toggleQuickFilter,
-                        onClearFilters = viewModel::clearQuickFilters,
-                    )
                 }
-                HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                        }
+                val pageShouldLoadMore by remember(pageListState, isActivePage) {
+                    derivedStateOf {
+                        if (!isActivePage) return@derivedStateOf false
+                        val lastVisible = pageListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        val total = pageListState.layoutInfo.totalItemsCount
+                        total > 0 && lastVisible >= total - 5
+                    }
+                }
+                LaunchedEffect(
+                    pageShouldLoadMore,
+                    uiState.isInitialLoading,
+                    uiState.isLoadingMore,
+                    uiState.cursor,
+                ) {
+                    if (pageShouldLoadMore && !uiState.isInitialLoading && !uiState.isLoadingMore) {
+                        viewModel.loadMore()
+                    }
+                }
 
-                        if (isActivePage && uiState.isLoadingMore) {
-                            item(key = "loading_more", contentType = "loading") {
-                                Box(
+                PullToRefreshBox(
+                    isRefreshing = isActivePage && uiState.isRefreshing,
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if ((isActivePage && uiState.isInitialLoading && pagePosts.isEmpty()) || (!isActivePage && pagePosts.isEmpty())) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    } else if (pagePosts.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (isActivePage && uiState.activeFilters.isNotEmpty() && uiState.posts.isNotEmpty()) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.padding(24.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.timeline_filter_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    androidx.compose.material3.OutlinedButton(
+                                        onClick = viewModel::clearQuickFilters,
+                                    ) {
+                                        Text(stringResource(R.string.timeline_filter_clear))
+                                    }
+                                }
+                            } else {
+                                EmptyWithRetryState(
+                                    message = stringResource(R.string.profile_empty_tab),
+                                    onRetry = viewModel::loadInitial,
+                                )
+                            }
+                        }
+                    } else if (mediaGalleryMode) {
+                        val mediaPosts = pagePosts.filter { it.images.isNotEmpty() || it.videoThumbUrl != null }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            contentPadding = PaddingValues(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            gridItems(
+                                items = mediaPosts,
+                                key = { it.uri },
+                                contentType = { "media" },
+                            ) { post ->
+                                val thumb = post.images.firstOrNull()?.thumbUrl ?: post.videoThumbUrl
+                                coil3.compose.AsyncImage(
+                                    model = thumb,
+                                    contentDescription = post.text.take(40),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                        .aspectRatio(1f)
+                                        .clickable { onPostClick(post.uri) },
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = pageListState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                bottom = innerPadding.calculateBottomPadding() + 88.dp,
+                            ),
+                        ) {
+                            items(
+                                items = pagePosts,
+                                key = { it.uri },
+                                contentType = { it.contentType },
+                            ) { post ->
+                                PostItem(
+                                    post = post,
+                                    onPostClick = { onPostClick(post.uri) },
+                                    onLikeClick = { viewModel.toggleLike(post) },
+                                    onRepostClick = { viewModel.toggleRepost(post) },
+                                    onImageClick = { images, index ->
+                                        imageViewerState = images to index
+                                    },
+                                    onVideoClick = { playlistUrl ->
+                                        videoViewerUrl = playlistUrl
+                                    },
+                                    onQuoteClick = {
+                                        onQuoteClick(post)
+                                    },
+                                    onCollectionClick = onCollectionClick,
+                                    onExternalLinkClick = { uri ->
+                                        runCatching { uriHandler.openUri(uri) }
+                                    },
+                                    onAuthorClick = onAuthorClick,
+                                    onTagClick = onTagClick,
+                                    onMuteTag = viewModel::muteTag,
+                                    showPostInspector = showPostInspector,
+                                    zenMode = zenMode,
+                                    isOwnPost = uiState.currentUserDid != null && uiState.currentUserDid == post.authorDid,
+                                    onDeleteClick = { pendingDeleteUri = post.uri },
+                                    onMuteAuthorClick = { viewModel.muteAuthor(post.authorDid) },
+                                    onBlockAuthorClick = { viewModel.blockAuthor(post.authorDid) },
+                                )
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+
+                            if (isActivePage && uiState.isLoadingMore) {
+                                item(key = "loading_more", contentType = "loading") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
                                 }
                             }
                         }
                     }
+                    ScrollToTopButton(
+                        visible = showScrollToTop,
+                        onClick = {
+                            coroutineScope.launch {
+                                pageListState.animateScrollToItem(0)
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 16.dp, bottom = 16.dp),
+                    )
                 }
-                ScrollToTopButton(
-                    visible = showScrollToTop,
-                    onClick = {
-                        coroutineScope.launch {
-                            pageListState.animateScrollToItem(0)
-                        }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 16.dp, bottom = 16.dp),
-                )
             }
-        }
             FloatingActionButton(
                 onClick = onComposeClick,
                 shape = CircleShape,
