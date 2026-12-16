@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 
 enum class ProfileTab(val feedFilter: String?) {
@@ -72,13 +73,17 @@ data class ProfileUiState(
     val isOpeningMessage: Boolean = false,
     val cursor: String? = null,
     val localMuteRules: List<LocalMuteRule> = emptyList(),
+    val mutedWordValues: List<String> = emptyList(),
     val errorMessage: UiText? = null,
 ) {
     val visiblePosts: List<PostUiModel>
-        get() = if (localMuteRules.isEmpty()) {
+        get() = if (localMuteRules.isEmpty() && mutedWordValues.isEmpty()) {
             posts
         } else {
-            posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
+            posts.filterNot { post ->
+                LocalMuteStore.matches(post.text, localMuteRules) ||
+                        mutedWordValues.any { word -> post.text.contains(word, ignoreCase = true) }
+            }
         }
 }
 
@@ -103,6 +108,20 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update { it.copy(localMuteRules = rules) }
                 }
             }
+        }
+        viewModelScope.launch {
+            runCatching { atProtoClient.getMutedWords() }
+                .onSuccess { words ->
+                    val now = Instant.now()
+                    val active = words.filter { word ->
+                        val expires = word.expiresAt
+                        word.value.isNotBlank() && (
+                                expires == null ||
+                                        runCatching { Instant.parse(expires).isAfter(now) }.getOrDefault(true)
+                                )
+                    }.map { it.value }
+                    _uiState.update { it.copy(mutedWordValues = active) }
+                }
         }
         loadInitial()
     }

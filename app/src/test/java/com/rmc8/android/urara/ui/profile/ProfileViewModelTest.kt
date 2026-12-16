@@ -339,5 +339,8 @@ class ProfileViewModelTest {
             ),
         )
         assertTrue(state.visiblePosts.isEmpty())
+
+        val serverMuted = ProfileUiState(posts = listOf(post), mutedWordValues = listOf("CONTENT"))
+        assertTrue(serverMuted.visiblePosts.isEmpty())
     }
 }
