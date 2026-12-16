@@ -22,6 +22,8 @@ data class PostDraft(
     val id: String,
     val text: String,
     val lang: String = "en",
+    val imageUris: List<String> = emptyList(),
+    val imageAlts: List<String> = emptyList(),
     val updatedAtMs: Long = System.currentTimeMillis(),
 )
 

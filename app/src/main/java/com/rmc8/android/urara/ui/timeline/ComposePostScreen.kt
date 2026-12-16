@@ -141,6 +141,7 @@ fun ComposePostScreen(
     var showReplyControlDialog by remember { mutableStateOf(false) }
     var showAccountPickerDialog by remember { mutableStateOf(false) }
     var showDraftsDialog by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     var loadedDraftId by remember { mutableStateOf<String?>(null) }
     var selectedAccountDid by remember(uiState.currentUserDid) { mutableStateOf(uiState.currentUserDid) }
     val selectedAccount = remember(uiState.savedAccounts, selectedAccountDid) {
@@ -293,8 +294,12 @@ fun ComposePostScreen(
                     navigationIcon = {
                         TextButton(
                             onClick = {
-                                viewModel.setQuoteTarget(null)
-                                onBackClick()
+                                if (textValue.text.isNotBlank() || attachedImages.isNotEmpty()) {
+                                    showDiscardDialog = true
+                                } else {
+                                    viewModel.setQuoteTarget(null)
+                                    onBackClick()
+                                }
                             },
                             enabled = !uiState.isPosting,
                         ) {
@@ -308,7 +313,7 @@ fun ComposePostScreen(
                         )
                     },
                     actions = {
-                        if (textValue.text.isNotBlank()) {
+                        if (textValue.text.isNotBlank() || attachedImages.isNotEmpty()) {
                             TextButton(
                                 onClick = {
                                     val draftId = loadedDraftId ?: UUID.randomUUID().toString()
@@ -317,6 +322,8 @@ fun ComposePostScreen(
                                             id = draftId,
                                             text = textValue.text,
                                             lang = selectedLang,
+                                            imageUris = attachedImages.map { it.uri.toString() },
+                                            imageAlts = attachedImages.map { it.alt },
                                         ),
                                     )
                                     loadedDraftId = draftId
@@ -1098,10 +1105,55 @@ fun ComposePostScreen(
         onLoadDraft = { draft ->
             textValue = TextFieldValue(draft.text)
             selectedLang = draft.lang
+            attachedImages = draft.imageUris.mapIndexed { idx, uriStr ->
+                AttachedImageDraft(
+                    uri = Uri.parse(uriStr),
+                    alt = draft.imageAlts.getOrElse(idx) { "" },
+                )
+            }
             loadedDraftId = draft.id
         },
         onDeleteDraft = onDeleteDraft,
     )
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.composer_save_draft)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val draftId = loadedDraftId ?: UUID.randomUUID().toString()
+                        onSaveDraft(
+                            PostDraft(
+                                id = draftId,
+                                text = textValue.text,
+                                lang = selectedLang,
+                                imageUris = attachedImages.map { it.uri.toString() },
+                                imageAlts = attachedImages.map { it.alt },
+                            ),
+                        )
+                        showDiscardDialog = false
+                        viewModel.setQuoteTarget(null)
+                        onBackClick()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        viewModel.setQuoteTarget(null)
+                        onBackClick()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+        )
+    }
 }
 
 private fun splitTextForThread(text: String, maxLen: Int = 300): List<String> {

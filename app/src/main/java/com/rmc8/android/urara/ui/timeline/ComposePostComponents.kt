@@ -127,22 +127,25 @@ internal fun AttachedImagesStrip(
                     model = item.uri,
                     contentDescription = item.alt.ifBlank { null },
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(enabled = enabled) { onEditAlt(index) },
                 )
-                IconButton(
-                    onClick = { onRemove(index) },
-                    enabled = enabled,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
-                        .size(24.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .clickable(enabled = enabled) { onRemove(index) },
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.cd_close),
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(12.dp),
                     )
                 }
                 Surface(
