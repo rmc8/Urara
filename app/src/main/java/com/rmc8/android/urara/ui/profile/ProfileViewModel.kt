@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.LocalMuteRule
+import com.rmc8.android.urara.data.local.LocalMuteStore
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
@@ -69,14 +71,23 @@ data class ProfileUiState(
     val isUpdatingList: Boolean = false,
     val isOpeningMessage: Boolean = false,
     val cursor: String? = null,
+    val localMuteRules: List<LocalMuteRule> = emptyList(),
     val errorMessage: UiText? = null,
-)
+) {
+    val visiblePosts: List<PostUiModel>
+        get() = if (localMuteRules.isEmpty()) {
+            posts
+        } else {
+            posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
+        }
+}
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val atProtoClient: AtProtoClient,
     private val sessionStore: SessionStore,
+    private val localMuteStore: LocalMuteStore? = null,
 ) : ViewModel() {
 
     private val routeActor: String? = savedStateHandle["actor"]
@@ -86,6 +97,13 @@ class ProfileViewModel @Inject constructor(
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
+        if (localMuteStore != null) {
+            viewModelScope.launch {
+                localMuteStore.rulesFlow.collect { rules ->
+                    _uiState.update { it.copy(localMuteRules = rules) }
+                }
+            }
+        }
         loadInitial()
     }
 

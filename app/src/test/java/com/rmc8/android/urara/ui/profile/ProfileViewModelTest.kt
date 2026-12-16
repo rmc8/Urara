@@ -3,9 +3,11 @@ package com.rmc8.android.urara.ui.profile
 import com.rmc8.android.urara.util.cancelScopeForTest
 import androidx.lifecycle.SavedStateHandle
 import com.rmc8.android.urara.R
+import com.rmc8.android.urara.data.local.LocalMuteRule
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.fake.FakeSessionStore
+import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.util.MainDispatcherRule
 import io.ktor.client.HttpClient
@@ -308,5 +310,34 @@ class ProfileViewModelTest {
         val afterDelete = viewModel.uiState.first { it.lists.isEmpty() && !it.isUpdatingList }
         assertTrue(afterDelete.lists.isEmpty())
         viewModel.cancelScopeForTest()
+    }
+
+    @Test
+    fun `visiblePosts filters local mute rules`() {
+        val post = PostUiModel(
+            uri = "at://did:plc:bob/app.bsky.feed.post/1",
+            cid = "cid1",
+            authorDisplayName = "Bob",
+            authorHandle = "bob.bsky.social",
+            authorAvatarUrl = null,
+            text = "spoiler content",
+            facets = emptyList(),
+            images = emptyList(),
+            relativeTime = UiText.Dynamic("now"),
+            repostedBy = null,
+            replyCount = 0,
+            repostCount = 0,
+            likeCount = 0,
+            viewerLikeUri = null,
+            viewerRepostUri = null,
+        )
+        val state = ProfileUiState(
+            posts = listOf(post),
+            localMuteRules = listOf(
+                LocalMuteRule(pattern = "spoiler"),
+                LocalMuteRule(pattern = "con.*nt", isRegex = true),
+            ),
+        )
+        assertTrue(state.visiblePosts.isEmpty())
     }
 }
