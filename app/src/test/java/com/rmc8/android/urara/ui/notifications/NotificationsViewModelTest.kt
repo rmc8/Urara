@@ -53,6 +53,7 @@ class NotificationsViewModelTest {
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 path.endsWith("app.bsky.notification.listNotifications") -> respond(
                     content = """
                         {
@@ -86,6 +87,7 @@ class NotificationsViewModelTest {
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
+
                 path.endsWith("app.bsky.notification.updateSeen") -> {
                     updateSeenCalled = true
                     respond(
@@ -94,6 +96,7 @@ class NotificationsViewModelTest {
                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                     )
                 }
+
                 else -> error("Unexpected request: $path")
             }
         }
@@ -103,8 +106,8 @@ class NotificationsViewModelTest {
             json = json,
         )
         val viewModel = NotificationsViewModel(client)
-        val initial = viewModel.uiState.first { it.unreadCount == 3 }
-        assertEquals(3, initial.unreadCount)
+        val initial = viewModel.uiState.first { it.unreadCount == 2 }
+        assertEquals(2, initial.unreadCount)
 
         viewModel.loadInitial()
         val loaded = viewModel.uiState.first { !it.isInitialLoading && it.unreadCount == 0 }

@@ -78,10 +78,17 @@ class NotificationsViewModel @Inject constructor(
 
     fun refreshUnreadCount() {
         viewModelScope.launch {
-            runCatching { atProtoClient.getUnreadNotificationCount() }
-                .onSuccess { count ->
-                    _uiState.update { it.copy(unreadCount = count) }
-                }
+            // Count unread notifications from the same (mute/block-filtered) list the
+            // notifications screen shows, so the tab badge matches the visible list.
+            val count = runCatching {
+                atProtoClient.listNotifications(limit = 100)
+                    .notifications
+                    .count { !it.isRead }
+            }.getOrElse {
+                runCatching { atProtoClient.getUnreadNotificationCount() }
+                    .getOrDefault(_uiState.value.unreadCount)
+            }
+            _uiState.update { it.copy(unreadCount = count) }
         }
     }
 
@@ -264,6 +271,7 @@ internal fun groupNotifications(
             } else {
                 "item|${item.uri}"
             }
+
             "follow" -> "follow"
             else -> "item|${item.uri}"
         }
