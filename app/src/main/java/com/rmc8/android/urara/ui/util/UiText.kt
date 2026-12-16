@@ -49,9 +49,7 @@ fun Throwable.toUiText(@StringRes fallbackResId: Int): UiText = when (this) {
         AtProtoErrorReason.HTTP_ERROR -> statusCode?.let {
             UiText.Resource(R.string.error_http_status, it)
         } ?: UiText.Resource(fallbackResId)
-        null -> message?.takeIf { it.isNotBlank() }?.let { UiText.Dynamic(it) }
-            ?: UiText.Resource(fallbackResId)
+        null -> UiText.Resource(fallbackResId)
     }
-    else -> message?.takeIf { it.isNotBlank() }?.let { UiText.Dynamic(it) }
-        ?: UiText.Resource(fallbackResId)
+    else -> UiText.Resource(fallbackResId)
 }

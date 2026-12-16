@@ -174,7 +174,7 @@ class ProfileViewModelTest {
         assertEquals(10, afterFail.profile?.followersCount)
         assertNull(afterFail.profile?.viewer?.following)
         assertNotNull(afterFail.errorMessage)
-        assertEquals(UiText.Dynamic("InternalServerError"), afterFail.errorMessage)
+        assertTrue(afterFail.errorMessage is UiText.Resource)
         viewModel.cancelScopeForTest()
     }
 
