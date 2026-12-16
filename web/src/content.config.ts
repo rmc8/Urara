@@ -7,7 +7,7 @@ const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     pubDate: z.coerce.date(),
-    lang: z.enum(['en', 'ja']).default('ja'),
+    lang: z.enum(['en', 'ja', 'de', 'es', 'fr', 'ko', 'pt']).default('ja'),
   }),
 });
 

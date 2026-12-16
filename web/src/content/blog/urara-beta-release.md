@@ -1,7 +1,7 @@
 ---
 title: "Urara Beta版を公開しました"
 description: "Android向けBlueskyクライアントUraraの特徴と、Beta版でできることの紹介です。"
-pubDate: 2026-12-15
+pubDate: 2026-12-16
 lang: "ja"
 ---
 
