@@ -1162,14 +1162,21 @@ fun ComposePostScreen(
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showDiscardDialog = false
-                        viewModel.setQuoteTarget(null)
-                        onBackClick()
-                    },
-                ) {
-                    Text(stringResource(R.string.action_delete))
+                Row {
+                    TextButton(
+                        onClick = { showDiscardDialog = false },
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            showDiscardDialog = false
+                            viewModel.setQuoteTarget(null)
+                            onBackClick()
+                        },
+                    ) {
+                        Text(stringResource(R.string.action_delete))
+                    }
                 }
             },
         )
