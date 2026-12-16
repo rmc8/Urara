@@ -7,12 +7,14 @@ interface Props {
   title: string;
   description?: string;
   lang?: Locale;
+  ogImage?: string;
 }
 
 const {
   title,
   description = 'Open-source AT Protocol client for Android',
   lang = 'en',
+  ogImage = 'https://urara.rmc-8.com/ogp.png',
 } = Astro.props;
 
 const NAV_LABELS: Record<Locale, { home: string; privacy: string }> = {
@@ -46,11 +48,11 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://urara.rmc-8.com/ogp.png" />
+    <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://urara.rmc-8.com/ogp.png" />
+    <meta name="twitter:image" content={ogImage} />
     <style is:global>
       :root {
         color-scheme: light dark;
