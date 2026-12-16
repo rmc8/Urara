@@ -209,7 +209,7 @@ internal class AtProtoTransport(
             message = apiMessage ?: "Network error ($statusCode)",
             errorCode = apiError?.error,
             statusCode = statusCode,
-            reason = if (apiMessage == null) AtProtoErrorReason.HTTP_ERROR else null,
+            reason = AtProtoErrorReason.HTTP_ERROR,
         )
     }
 

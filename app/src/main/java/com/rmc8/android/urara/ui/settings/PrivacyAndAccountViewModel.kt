@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.AtProtoClient
-import com.rmc8.android.urara.data.remote.AtProtoException
 import com.rmc8.android.urara.data.remote.model.AppPasswordInfo
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.toUiText
@@ -179,14 +178,10 @@ class PrivacyAndAccountViewModel
                     .onSuccess {
                         _uiState.update { it.copy(emailAuthFactor = enabled, isUpdating = false) }
                     }.onFailure { error ->
-                        val message =
-                            (error as? AtProtoException)?.statusCode?.let { code ->
-                                UiText.Resource(R.string.error_http_status, code)
-                            } ?: error.toUiText(R.string.error_network)
                         _uiState.update {
                             it.copy(
                                 isUpdating = false,
-                                errorMessage = message,
+                                errorMessage = error.toUiText(R.string.error_network),
                             )
                         }
                     }
