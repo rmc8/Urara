@@ -8,6 +8,7 @@ interface Props {
   description?: string;
   lang?: Locale;
   ogImage?: string;
+  standardDocumentUri?: string;
 }
 
 const {
@@ -15,6 +16,7 @@ const {
   description = 'Open-source AT Protocol client for Android',
   lang = 'en',
   ogImage = 'https://urara.rmc-8.com/ogp.png',
+  standardDocumentUri,
 } = Astro.props;
 
 const NAV_LABELS: Record<Locale, { home: string; privacy: string }> = {
@@ -53,6 +55,7 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    {standardDocumentUri && <link rel="site.standard.document" href={standardDocumentUri} />}
     <style is:global>
       :root {
         color-scheme: light dark;
