@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
-import com.rmc8.android.urara.data.local.LocalMuteRule
 import com.rmc8.android.urara.data.local.LocalMuteStore
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.remote.AtProtoClient
@@ -20,6 +19,7 @@ import com.rmc8.android.urara.data.remote.model.StarterPackViewBasic
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
+import com.rmc8.android.urara.ui.util.MuteFilter
 import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.ui.util.replacePost
@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
 import javax.inject.Inject
 
 enum class ProfileTab(
@@ -74,19 +73,15 @@ data class ProfileUiState(
     val isUpdatingList: Boolean = false,
     val isOpeningMessage: Boolean = false,
     val cursor: String? = null,
-    val localMuteRules: List<LocalMuteRule> = emptyList(),
-    val mutedWordValues: List<String> = emptyList(),
+    val muteFilter: MuteFilter = MuteFilter(),
     val errorMessage: UiText? = null,
 ) {
     val visiblePosts: List<PostUiModel>
         get() =
-            if (localMuteRules.isEmpty() && mutedWordValues.isEmpty()) {
+            if (muteFilter.isEmpty) {
                 posts
             } else {
-                posts.filterNot { post ->
-                    LocalMuteStore.matches(post.text, localMuteRules) ||
-                        mutedWordValues.any { word -> post.text.contains(word, ignoreCase = true) }
-                }
+                posts.filterNot { post -> muteFilter.matches(post.text) }
             }
 }
 
@@ -109,24 +104,15 @@ class ProfileViewModel
             if (localMuteStore != null) {
                 viewModelScope.launch {
                     localMuteStore.rulesFlow.collect { rules ->
-                        _uiState.update { it.copy(localMuteRules = rules) }
+                        _uiState.update { it.copy(muteFilter = it.muteFilter.copy(localRules = rules)) }
                     }
                 }
             }
             viewModelScope.launch {
                 runCatching { atProtoClient.getMutedWords() }
                     .onSuccess { words ->
-                        val now = Instant.now()
-                        val active =
-                            words
-                                .filter { word ->
-                                    val expires = word.expiresAt
-                                    word.value.isNotBlank() && (
-                                        expires == null ||
-                                            runCatching { Instant.parse(expires).isAfter(now) }.getOrDefault(true)
-                                    )
-                                }.map { it.value }
-                        _uiState.update { it.copy(mutedWordValues = active) }
+                        val active = MuteFilter.activeServerWords(words)
+                        _uiState.update { it.copy(muteFilter = it.muteFilter.copy(serverWords = active)) }
                     }
             }
             loadInitial()

@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
-import com.rmc8.android.urara.data.local.LocalMuteRule
 import com.rmc8.android.urara.data.local.LocalMuteStore
 import com.rmc8.android.urara.data.local.SessionStore
 import com.rmc8.android.urara.data.local.TimelineCacheStore
@@ -23,6 +22,7 @@ import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.StrongRef
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
+import com.rmc8.android.urara.ui.util.MuteFilter
 import com.rmc8.android.urara.ui.util.PostActions
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.UiText
@@ -191,16 +191,16 @@ data class TimelineUiState(
     val mentionSuggestions: List<AuthorProfile> = emptyList(),
     val cursor: String? = null,
     val activeFilters: Set<TimelineQuickFilter> = emptySet(),
-    val localMuteRules: List<LocalMuteRule> = emptyList(),
+    val muteFilter: MuteFilter = MuteFilter(),
     val errorMessage: UiText? = null,
 ) {
     val visiblePosts: List<PostUiModel>
         get() {
             val base =
-                if (localMuteRules.isEmpty()) {
+                if (muteFilter.isEmpty) {
                     posts
                 } else {
-                    posts.filterNot { LocalMuteStore.matches(it.text, localMuteRules) }
+                    posts.filterNot { muteFilter.matches(it.text) }
                 }
             return if (activeFilters.isEmpty()) {
                 base
@@ -255,9 +255,12 @@ class TimelineViewModel
             if (localMuteStore != null) {
                 viewModelScope.launch {
                     localMuteStore.rulesFlow.collect { rules ->
-                        _uiState.update { it.copy(localMuteRules = rules) }
+                        _uiState.update { it.copy(muteFilter = it.muteFilter.copy(localRules = rules)) }
                     }
                 }
+            }
+            viewModelScope.launch {
+                loadServerMutedWords()
             }
             viewModelScope.launch {
                 sessionStore.accountsFlow.collect { accounts ->
@@ -286,6 +289,7 @@ class TimelineViewModel
                         if (session != null) {
                             loadInitial()
                             loadSavedFeeds()
+                            loadServerMutedWords()
                             runCatching { atProtoClient.getProfile(session.did) }
                                 .onSuccess { profile ->
                                     sessionStore.updateAccountProfile(
@@ -399,6 +403,7 @@ class TimelineViewModel
                 _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
                 fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
                 loadSavedFeeds()
+                loadServerMutedWords()
             }
         }
 
@@ -406,6 +411,14 @@ class TimelineViewModel
 
         fun refreshSavedFeeds() {
             loadSavedFeeds()
+        }
+
+        private suspend fun loadServerMutedWords() {
+            runCatching { atProtoClient.getMutedWords() }
+                .onSuccess { words ->
+                    val active = MuteFilter.activeServerWords(words)
+                    _uiState.update { it.copy(muteFilter = it.muteFilter.copy(serverWords = active)) }
+                }
         }
 
         private fun loadSavedFeeds() {

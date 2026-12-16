@@ -5,8 +5,10 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.LocalMuteRule
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
+import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.fake.FakeSessionStore
 import com.rmc8.android.urara.ui.timeline.PostUiModel
+import com.rmc8.android.urara.ui.util.MuteFilter
 import com.rmc8.android.urara.ui.util.UiText
 import com.rmc8.android.urara.util.MainDispatcherRule
 import com.rmc8.android.urara.util.cancelScopeForTest
@@ -378,15 +380,22 @@ class ProfileViewModelTest {
         val state =
             ProfileUiState(
                 posts = listOf(post),
-                localMuteRules =
-                    listOf(
-                        LocalMuteRule(pattern = "spoiler"),
-                        LocalMuteRule(pattern = "con.*nt", isRegex = true),
+                muteFilter =
+                    MuteFilter(
+                        localRules =
+                            listOf(
+                                LocalMuteRule(pattern = "spoiler"),
+                                LocalMuteRule(pattern = "con.*nt", isRegex = true),
+                            ),
                     ),
             )
         assertTrue(state.visiblePosts.isEmpty())
 
-        val serverMuted = ProfileUiState(posts = listOf(post), mutedWordValues = listOf("CONTENT"))
+        val serverMuted =
+            ProfileUiState(
+                posts = listOf(post),
+                muteFilter = MuteFilter(serverWords = listOf(MutedWord(value = "CONTENT"))),
+            )
         assertTrue(serverMuted.visiblePosts.isEmpty())
     }
 }
