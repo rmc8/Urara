@@ -1,27 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
-
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+import BlogIndexPage from '../../components/BlogIndexPage.astro';
 ---
 
-<BaseLayout title="Blog | Urara" lang="ja">
-  <main class="mx-auto max-w-3xl px-4 py-12 space-y-12">
-    <header class="space-y-4">
-      <h1 class="text-3xl font-semibold tracking-tight text-white">Blog</h1>
-      <p class="text-sm text-slate-400">Urara のリリース情報や開発ノート</p>
-    </header>
-
-    <div class="space-y-8">
-      {posts.map((post) => (
-        <a href={`/blog/${post.id}/`} class="block border-t border-slate-800 pt-8 space-y-3 group">
-          <p class="text-xs text-slate-400">{post.data.pubDate.toISOString().slice(0, 10)}</p>
-          <h2 class="text-lg font-semibold text-white group-hover:underline underline-offset-4">{post.data.title}</h2>
-          <p class="text-sm text-slate-300 leading-relaxed">{post.data.description}</p>
-        </a>
-      ))}
-    </div>
-  </main>
-</BaseLayout>
+<BlogIndexPage lang="en" />

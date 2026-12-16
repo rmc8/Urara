@@ -1,0 +1,15 @@
+---
+import BlogIndexPage from '../../../components/BlogIndexPage.astro';
+import { SUPPORTED_LOCALES, type Locale } from '../../../i18n/translations';
+
+export function getStaticPaths() {
+  return SUPPORTED_LOCALES.filter((l) => l !== 'en').map((lang) => ({
+    params: { lang },
+    props: { lang },
+  }));
+}
+
+const { lang } = Astro.props as { lang: Locale };
+---
+
+<BlogIndexPage lang={lang} />
