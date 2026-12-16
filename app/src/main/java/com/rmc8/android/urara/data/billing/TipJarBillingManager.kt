@@ -73,10 +73,10 @@ class TipJarBillingManager(
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(productList)
             .build()
-        billingClient.queryProductDetailsAsync(params) { result, detailsList ->
+        billingClient.queryProductDetailsAsync(params) { result, queryResult ->
             _isLoading.value = false
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                _tiers.value = detailsList.mapNotNull { details ->
+                _tiers.value = queryResult.productDetailsList.orEmpty().mapNotNull { details ->
                     val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: return@mapNotNull null
                     TipTierUiModel(
                         productId = details.productId,
