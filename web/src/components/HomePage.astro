@@ -39,7 +39,7 @@ const copy = HOME_COPY[lang];
       </p>
       <div class="flex flex-wrap items-center gap-3 pt-2">
         <Button id="urara-primary-cta" href="https://github.com/rmc8/Urara/releases" class="text-slate-950 dark:text-white" style="background-color: var(--urara-accent, #0ea5e9);">{copy.ctaGithub}</Button>
-        <Button variant="outline" href="/blog/" class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800">{copy.ctaBlog}</Button>
+        <Button variant="outline" href={lang === 'en' ? '/blog/' : `/${lang}/blog/`} class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800">{copy.ctaBlog}</Button>
       </div>
       <div class="pt-4 space-y-3">
         <p class="text-xs text-slate-400">Preview</p>

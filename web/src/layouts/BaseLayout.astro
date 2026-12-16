@@ -7,12 +7,16 @@ interface Props {
   title: string;
   description?: string;
   lang?: Locale;
+  ogImage?: string;
+  standardDocumentUri?: string;
 }
 
 const {
   title,
   description = 'Open-source AT Protocol client for Android',
   lang = 'en',
+  ogImage = 'https://urara.rmc-8.com/ogp.png',
+  standardDocumentUri,
 } = Astro.props;
 
 const NAV_LABELS: Record<Locale, { home: string; privacy: string }> = {
@@ -43,6 +47,15 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
       rel="stylesheet"
     />
     <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {standardDocumentUri && <link rel="site.standard.document" href={standardDocumentUri} />}
     <style is:global>
       :root {
         color-scheme: light dark;
@@ -185,7 +198,7 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
         </a>
         <nav class="site-nav" aria-label="メインナビゲーション">
           <a href={homeHref}>{navCopy.home}</a>
-          <a href="/blog/">Blog</a>
+          <a href={lang === 'en' ? '/blog/' : `/${lang}/blog/`}>Blog</a>
           <a href={privacyHref}>{navCopy.privacy}</a>
           <a href="https://github.com/rmc8/Urara" target="_blank" rel="noopener noreferrer">GitHub</a>
           <ThemeToggle class="h-9 w-9 border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800" />
