@@ -300,6 +300,7 @@ fun ExternalLinkCard(
     onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
 ) {
     val embedPlayer = remember(link.uri) { extractExternalEmbedPlayer(link.uri) }
+    val embedReferer = "https://urara.rmc-8.com/"
     var isPlayingEmbed by remember(link.uri) { mutableStateOf(false) }
 
     OutlinedCard(
@@ -319,9 +320,16 @@ fun ExternalLinkCard(
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.mediaPlaybackRequiresUserGesture = false
+                            // YouTube's embedded player requires a Referer header (otherwise
+                            // "Error 153"). Stripping the WebView "; wv" marker avoids providers
+                            // rejecting the WebView user agent.
+                            settings.userAgentString = settings.userAgentString.replace("; wv", "")
                             webChromeClient = WebChromeClient()
                             webViewClient = WebViewClient()
-                            loadUrl(embedPlayer.embedUrl)
+                            loadUrl(
+                                embedPlayer.embedUrl,
+                                mapOf("Referer" to embedReferer),
+                            )
                         }
                     },
                     modifier = Modifier
