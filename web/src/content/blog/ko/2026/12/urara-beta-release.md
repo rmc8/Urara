@@ -1,7 +1,7 @@
 ---
 title: "Urara 베타 버전이 공개되었습니다"
 description: "편안하고 맞춤 설정이 가능한 Android용 Bluesky 클라이언트 Urara와 베타 버전의 주요 기능을 소개합니다."
-pubDate: 2026-12-16
+pubDate: 2026-12-16T10:51:00+09:00
 lang: "ko"
 ---
 

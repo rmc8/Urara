@@ -1,7 +1,7 @@
 ---
 title: "Urara Beta Is Now Available"
 description: "Introducing Urara, a calm, customizable Bluesky client for Android, and what's included in the beta."
-pubDate: 2026-12-16
+pubDate: 2026-12-16T10:51:00+09:00
 lang: "en"
 ---
 
