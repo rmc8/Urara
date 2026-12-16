@@ -43,6 +43,14 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
       rel="stylesheet"
     />
     <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://urara.rmc-8.com/ogp.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://urara.rmc-8.com/ogp.png" />
     <style is:global>
       :root {
         color-scheme: light dark;
