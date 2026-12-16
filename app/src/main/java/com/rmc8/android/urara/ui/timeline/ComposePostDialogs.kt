@@ -17,6 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -152,14 +161,64 @@ internal fun ComposePostDialogs(
     }
 
     if (altEditIndex != null && altEditIndex in attachedImages.indices) {
-        AltTextDialog(
-            initialAlt = attachedImages[altEditIndex].alt,
-            onDismiss = onDismissAltDialog,
-            onSave = { newAlt ->
-                onSaveAlt(altEditIndex, newAlt)
-                onDismissAltDialog()
-            },
-        )
+        val targetImage = attachedImages[altEditIndex]
+        var altDraft by remember(altEditIndex, targetImage.alt) { mutableStateOf(targetImage.alt) }
+        Dialog(
+            onDismissRequest = onDismissAltDialog,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Scaffold(
+                topBar = {
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.composer_alt_label)) },
+                        navigationIcon = {
+                            IconButton(onClick = onDismissAltDialog) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_close),
+                                )
+                            }
+                        },
+                        actions = {
+                            TextButton(
+                                onClick = {
+                                    onSaveAlt(altEditIndex, altDraft.trim())
+                                    onDismissAltDialog()
+                                },
+                            ) {
+                                Text(stringResource(R.string.action_save))
+                            }
+                        },
+                    )
+                },
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .imePadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AsyncImage(
+                        model = targetImage.uri,
+                        contentDescription = altDraft.ifBlank { null },
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = altDraft,
+                        onValueChange = { if (it.length <= 1000) altDraft = it },
+                        label = { Text(stringResource(R.string.composer_alt_label)) },
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
     }
 
     if (showDraftsDialog) {
