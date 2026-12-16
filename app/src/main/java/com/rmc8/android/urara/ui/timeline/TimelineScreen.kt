@@ -265,8 +265,13 @@ fun TimelineScreen(
                     total > 0 && lastVisible >= total - 5
                 }
             }
-            LaunchedEffect(pageShouldLoadMore) {
-                if (pageShouldLoadMore) {
+            LaunchedEffect(
+                pageShouldLoadMore,
+                uiState.isInitialLoading,
+                uiState.isLoadingMore,
+                uiState.cursor,
+            ) {
+                if (pageShouldLoadMore && !uiState.isInitialLoading && !uiState.isLoadingMore) {
                     viewModel.loadMore()
                 }
             }

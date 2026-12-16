@@ -142,6 +142,10 @@ fun ComposePostScreen(
     var showAccountPickerDialog by remember { mutableStateOf(false) }
     var showDraftsDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val richTextVisualTransformation = remember(primaryColor) {
+        composeRichTextVisualTransformation(primaryColor)
+    }
     var loadedDraftId by remember { mutableStateOf<String?>(null) }
     var selectedAccountDid by remember(uiState.currentUserDid) { mutableStateOf(uiState.currentUserDid) }
     val selectedAccount = remember(uiState.savedAccounts, selectedAccountDid) {
@@ -982,6 +986,7 @@ fun ComposePostScreen(
                         }
                         OutlinedTextField(
                             value = extra.text,
+                            visualTransformation = richTextVisualTransformation,
                             onValueChange = { updated ->
                                 if (updated.text.length <= 300) {
                                     threadExtras = threadExtras.mapIndexed { i, item ->
@@ -1174,4 +1179,27 @@ private fun splitTextForThread(text: String, maxLen: Int = 300): List<String> {
         result += remaining
     }
     return result
+}
+
+private val COMPOSER_HIGHLIGHT_REGEX = Regex("""(https?://\S+|@[A-Za-z0-9._-]+|#[^\s#]+)""")
+
+private fun composeRichTextVisualTransformation(
+    highlightColor: androidx.compose.ui.graphics.Color,
+): androidx.compose.ui.text.input.VisualTransformation {
+    return androidx.compose.ui.text.input.VisualTransformation { text ->
+        val annotated = androidx.compose.ui.text.buildAnnotatedString {
+            append(text.text)
+            COMPOSER_HIGHLIGHT_REGEX.findAll(text.text).forEach { match ->
+                addStyle(
+                    style = androidx.compose.ui.text.SpanStyle(color = highlightColor),
+                    start = match.range.first,
+                    end = match.range.last + 1,
+                )
+            }
+        }
+        androidx.compose.ui.text.input.TransformedText(
+            annotated,
+            androidx.compose.ui.text.input.OffsetMapping.Identity,
+        )
+    }
 }
