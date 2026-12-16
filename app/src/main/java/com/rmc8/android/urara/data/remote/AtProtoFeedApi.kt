@@ -4,6 +4,7 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.data.remote.model.GetFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPopularFeedGeneratorsResponse
 import com.rmc8.android.urara.data.remote.model.GetPreferencesResponse
+import com.rmc8.android.urara.data.remote.model.GetRecordResponse
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.PutPreferencesRequest
 import com.rmc8.android.urara.data.remote.model.SavedFeedPrefItem
@@ -17,6 +18,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
@@ -307,5 +309,22 @@ internal class AtProtoFeedApi(private val t: AtProtoTransport) {
                 parameter("parentHeight", parentHeight)
             }
         }
+    }
+
+    suspend fun getThreadgateRecord(postUri: String): JsonObject? {
+        val parts = postUri.removePrefix("at://").split("/")
+        if (parts.size < 3) return null
+        val repo = parts[0]
+        val rkey = parts.last()
+        return runCatching {
+            t.executeAuthorized<GetRecordResponse> { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/com.atproto.repo.getRecord") {
+                    applyAuth(t, session)
+                    parameter("repo", repo)
+                    parameter("collection", "app.bsky.feed.threadgate")
+                    parameter("rkey", rkey)
+                }
+            }.value
+        }.getOrNull()
     }
 }

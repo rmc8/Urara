@@ -236,6 +236,7 @@
     <!-- Thread &amp; Reply -->
     <string name="thread_title">Thread</string>
     <string name="thread_reply_placeholder">Write your reply…</string>
+    <string name="thread_reply_not_allowed">You can’t reply to this post.</string>
     <string name="cd_send_reply">Send reply</string>
     <string name="error_thread_unavailable">This post cannot be displayed (deleted or restricted).</string>
     <string name="error_thread_load">Failed to load thread.</string>

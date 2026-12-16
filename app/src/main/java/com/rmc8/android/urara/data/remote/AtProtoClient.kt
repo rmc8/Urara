@@ -380,6 +380,8 @@ class AtProtoClient @Inject constructor(
         parentHeight: Int = 10,
     ): PostThreadResponse = feedApi.getPostThread(uri, depth, parentHeight)
 
+    suspend fun getThreadgateRecord(postUri: String): JsonObject? = feedApi.getThreadgateRecord(postUri)
+
     suspend fun resolveHandle(handle: String, accountDid: String? = null): String? =
         sessionApi.resolveHandle(handle, accountDid)
 

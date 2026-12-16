@@ -118,16 +118,20 @@ fun PostThreadScreen(
         },
         bottomBar = {
             if (uiState.focusPost != null) {
-                ReplyComposerBar(
-                    text = replyText,
-                    isSending = uiState.isSendingReply,
-                    onTextChange = { if (it.length <= 300) replyText = it },
-                    onSendClick = {
-                        viewModel.sendReply(replyText) {
-                            replyText = ""
-                        }
-                    },
-                )
+                if (uiState.canReply) {
+                    ReplyComposerBar(
+                        text = replyText,
+                        isSending = uiState.isSendingReply,
+                        onTextChange = { if (it.length <= 300) replyText = it },
+                        onSendClick = {
+                            viewModel.sendReply(replyText) {
+                                replyText = ""
+                            }
+                        },
+                    )
+                } else {
+                    ReplyNotAllowedBar()
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -317,6 +321,34 @@ private fun ReplyComposerBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplyNotAllowedBar() {
+    Surface(
+        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.thread_reply_not_allowed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

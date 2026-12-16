@@ -233,6 +233,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">스레드</string>
     <string name="thread_reply_placeholder">답글 입력…</string>
+    <string name="thread_reply_not_allowed">이 게시물에는 답글을 달 수 없습니다.</string>
     <string name="cd_send_reply">답글 보내기</string>
     <string name="error_thread_unavailable">이 게시물을 표시할 수 없습니다(삭제되었거나 제한됨).</string>
     <string name="error_thread_load">스레드를 불러오지 못했습니다.</string>

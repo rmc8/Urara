@@ -36,6 +36,7 @@ data class PostThreadUiState(
     val focusPost: PostUiModel? = null,
     val replies: List<PostUiModel> = emptyList(),
     val currentUserDid: String? = null,
+    val canReply: Boolean = true,
     val isLoading: Boolean = true,
     val isSendingReply: Boolean = false,
     val errorMessage: UiText? = null,
@@ -77,11 +78,14 @@ class PostThreadViewModel @Inject constructor(
                         )
                     }
                 } else {
+                    val viewerDid = _uiState.value.currentUserDid ?: sessionStore.getSession()?.did
+                    val canReply = evaluateCanReply(parsed.focusPost, viewerDid)
                     _uiState.update {
                         it.copy(
                             parents = parsed.parents,
                             focusPost = parsed.focusPost,
                             replies = parsed.replies,
+                            canReply = canReply,
                             isLoading = false,
                             errorMessage = null,
                         )
@@ -100,6 +104,7 @@ class PostThreadViewModel @Inject constructor(
 
     fun sendReply(text: String, onSuccess: () -> Unit) {
         val focus = _uiState.value.focusPost ?: return
+        if (!_uiState.value.canReply) return
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
 
@@ -164,6 +169,53 @@ class PostThreadViewModel @Inject constructor(
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
+
+    private suspend fun evaluateCanReply(focusPost: PostUiModel, viewerDid: String?): Boolean {
+        if (viewerDid == null) return true
+        if (viewerDid == focusPost.authorDid) return true
+        val gate = atProtoClient.getThreadgateRecord(focusPost.uri) ?: return true
+        val rules = gate["allow"]?.jsonArray
+            ?.mapNotNull { it.jsonObject["\$type"]?.jsonPrimitive?.contentOrNull }
+            .orEmpty()
+        if (rules.isEmpty()) return false
+        if ("app.bsky.feed.threadgate#mentionRule" in rules && isMentioned(focusPost, viewerDid)) {
+            return true
+        }
+        val needsProfile = "app.bsky.feed.threadgate#followingRule" in rules ||
+                "app.bsky.feed.threadgate#followerRule" in rules
+        if (needsProfile) {
+            val authorProfile = runCatching { atProtoClient.getProfile(focusPost.authorDid) }.getOrNull()
+            if ("app.bsky.feed.threadgate#followingRule" in rules && authorProfile?.viewer?.followedBy != null) {
+                return true
+            }
+            if ("app.bsky.feed.threadgate#followerRule" in rules && authorProfile?.viewer?.following != null) {
+                return true
+            }
+        }
+        val listUris = gate["allow"]?.jsonArray
+            ?.mapNotNull { elem ->
+                val obj = elem.jsonObject
+                if (obj["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.feed.threadgate#listRule") {
+                    obj["list"]?.jsonPrimitive?.contentOrNull
+                } else {
+                    null
+                }
+            }
+            .orEmpty()
+        for (listUri in listUris) {
+            val list = runCatching { atProtoClient.getList(listUri, limit = 100) }.getOrNull()
+            if (list?.items?.any { it.subject.did == viewerDid } == true) return true
+        }
+        return false
+    }
+
+    private fun isMentioned(post: PostUiModel, viewerDid: String): Boolean =
+        post.facets.any { facet ->
+            facet.features.any { feature ->
+                feature["\$type"]?.jsonPrimitive?.contentOrNull == "app.bsky.richtext.facet#mention" &&
+                        feature["did"]?.jsonPrimitive?.contentOrNull == viewerDid
+            }
+        }
 
     private fun updatePost(uri: String, transform: (PostUiModel) -> PostUiModel) {
         _uiState.update { state ->

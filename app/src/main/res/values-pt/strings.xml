@@ -233,6 +233,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">Tópico</string>
     <string name="thread_reply_placeholder">Escreva sua resposta…</string>
+    <string name="thread_reply_not_allowed">Você não pode responder a esta publicação.</string>
     <string name="cd_send_reply">Enviar resposta</string>
     <string name="error_thread_unavailable">Esta publicação não pode ser exibida (excluída ou restrita).</string>
     <string name="error_thread_load">Falha ao carregar o tópico.</string>

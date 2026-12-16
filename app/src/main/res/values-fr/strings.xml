@@ -233,6 +233,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">Fil de discussion</string>
     <string name="thread_reply_placeholder">Écrivez votre réponse…</string>
+    <string name="thread_reply_not_allowed">Vous ne pouvez pas répondre à cette publication.</string>
     <string name="cd_send_reply">Envoyer la réponse</string>
     <string name="error_thread_unavailable">Cette publication ne peut pas être affichée (supprimée ou restreinte).</string>
     <string name="error_thread_load">Impossible de charger le fil de discussion.</string>

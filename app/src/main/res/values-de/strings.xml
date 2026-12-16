@@ -233,6 +233,7 @@
     <!-- Thread &amp; Reply -->
     <string name="thread_title">Thread</string>
     <string name="thread_reply_placeholder">Antwort schreiben…</string>
+    <string name="thread_reply_not_allowed">Du kannst auf diesen Beitrag nicht antworten.</string>
     <string name="cd_send_reply">Antwort senden</string>
     <string name="error_thread_unavailable">Dieser Beitrag kann nicht angezeigt werden (gelöscht oder eingeschränkt).</string>
     <string name="error_thread_load">Thread konnte nicht geladen werden.</string>

@@ -233,6 +233,7 @@
     <!-- Thread & Reply -->
     <string name="thread_title">スレッド</string>
     <string name="thread_reply_placeholder">返信を入力…</string>
+    <string name="thread_reply_not_allowed">この投稿には返信できません</string>
     <string name="cd_send_reply">返信を送信</string>
     <string name="error_thread_unavailable">この投稿は表示できません（削除または制限されています）</string>
     <string name="error_thread_load">スレッドの取得に失敗しました</string>
