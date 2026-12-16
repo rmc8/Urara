@@ -41,6 +41,18 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             val serviceUrl = (dotEnv["BSKY_SERVICE_URL"] ?: "https://bsky.social").escapeForBuildConfig()
@@ -51,6 +63,9 @@ android {
             buildConfigField("String", "DEV_BSKY_APP_PASSWORD", "\"$appPassword\"")
         }
         release {
+            if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             buildConfigField("String", "DEV_BSKY_SERVICE_URL", "\"\"")
             buildConfigField("String", "DEV_BSKY_IDENTIFIER", "\"\"")
             buildConfigField("String", "DEV_BSKY_APP_PASSWORD", "\"\"")
