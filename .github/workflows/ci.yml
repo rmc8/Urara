@@ -47,8 +47,8 @@ jobs:
 
       - name: Run PR checks
         if: github.event_name == 'pull_request'
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
+        run: ./gradlew testDebugUnitTest lintDebug ktlintCheck assembleDebug --no-daemon
 
       - name: Run full checks
         if: github.event_name != 'pull_request'
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest lintDebug ktlintCheck assembleDebug assembleRelease --no-daemon

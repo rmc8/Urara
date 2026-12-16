@@ -6,8 +6,9 @@
 | 単体テストの実行 | `./gradlew testDebugUnitTest --tests "com.rmc8.android.urara.ui.util.RichTextParserTest"` |
 | 全ユニット・UIテストの実行 | `./gradlew testDebugUnitTest` |
 | Android Lintの実行 | `./gradlew lintDebug` |
+| Kotlinフォーマット | `./gradlew ktlintFormat` / `./gradlew ktlintCheck` |
 | デバッグAPKのビルド | `./gradlew assembleDebug` |
-| CIと同等の確認 | `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` |
+| CIと同等の確認 | `./gradlew testDebugUnitTest lintDebug ktlintCheck assembleDebug assembleRelease` |
 
 - `JAVA_HOME`が未設定の場合はAndroid Studio同梱のJBRを指定してください。
 
@@ -21,7 +22,7 @@
 
 ## 規約
 - 開発はGitHub Flowで行い、`main`から作業ブランチを切ってPR経由でマージしてください。
-- 変更後は`./gradlew testDebugUnitTest lintDebug`を実行してください。PRのCIでは`assembleDebug`、`main`のCIでは`assembleRelease`も実行します。
+- 変更後は`./gradlew testDebugUnitTest lintDebug ktlintCheck`を実行してください。PRのCIでは`assembleDebug`、`main`のCIでは`assembleRelease`も実行します。
 - データ境界はインターフェースとFakeでテスト可能に保ってください。ViewModel・APIのテストはKtorの`MockEngine`、`FakeSessionStore`、`MainDispatcherRule`を使います。
 - `Mutex`によるトークン更新の直列化と`didDoc`からのPDS URL解決を維持してください。
 - セッションは`SessionCipher`（Android KeystoreのAES-GCM）経由で保存し、JWTやDPoP鍵を平文保存しないでください。`enc:v1:`の旧平文読み込みフォールバックは維持してください。
