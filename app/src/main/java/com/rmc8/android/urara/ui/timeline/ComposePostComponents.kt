@@ -127,7 +127,9 @@ internal fun AttachedImagesStrip(
                     model = item.uri,
                     contentDescription = item.alt.ifBlank { null },
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(enabled = enabled) { onEditAlt(index) },
                 )
                 Box(
                     contentAlignment = Alignment.Center,
