@@ -14,7 +14,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,12 +163,32 @@ internal fun ComposePostDialogs(
     }
 
     if (showDraftsDialog) {
-        AlertDialog(
+        Dialog(
             onDismissRequest = onDismissDraftsDialog,
-            title = { Text(stringResource(R.string.composer_drafts_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    drafts.forEach { draft ->
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Scaffold(
+                topBar = {
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.composer_drafts_title)) },
+                        navigationIcon = {
+                            IconButton(onClick = onDismissDraftsDialog) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_close),
+                                )
+                            }
+                        },
+                    )
+                },
+            ) { innerPadding ->
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                ) {
+                    items(drafts, key = { it.id }) { draft ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -167,15 +197,24 @@ internal fun ComposePostDialogs(
                                     onLoadDraft(draft)
                                     onDismissDraftsDialog()
                                 }
-                                .padding(vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                         ) {
-                            Text(
-                                text = draft.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = draft.text.ifBlank { "(${draft.imageUris.size} images)" },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (draft.imageUris.isNotEmpty() && draft.text.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "${draft.imageUris.size} images",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
                             IconButton(onClick = { onDeleteDraft(draft.id) }) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -189,12 +228,7 @@ internal fun ComposePostDialogs(
                         )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = onDismissDraftsDialog) {
-                    Text(stringResource(R.string.cd_close))
-                }
-            },
-        )
+            }
+        }
     }
 }

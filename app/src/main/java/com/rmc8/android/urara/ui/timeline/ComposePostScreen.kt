@@ -308,7 +308,7 @@ fun ComposePostScreen(
                         )
                     },
                     actions = {
-                        if (textValue.text.isNotBlank()) {
+                        if (textValue.text.isNotBlank() || attachedImages.isNotEmpty()) {
                             TextButton(
                                 onClick = {
                                     val draftId = loadedDraftId ?: UUID.randomUUID().toString()
@@ -317,6 +317,8 @@ fun ComposePostScreen(
                                             id = draftId,
                                             text = textValue.text,
                                             lang = selectedLang,
+                                            imageUris = attachedImages.map { it.uri.toString() },
+                                            imageAlts = attachedImages.map { it.alt },
                                         ),
                                     )
                                     loadedDraftId = draftId
@@ -1098,6 +1100,12 @@ fun ComposePostScreen(
         onLoadDraft = { draft ->
             textValue = TextFieldValue(draft.text)
             selectedLang = draft.lang
+            attachedImages = draft.imageUris.mapIndexed { idx, uriStr ->
+                AttachedImageDraft(
+                    uri = Uri.parse(uriStr),
+                    alt = draft.imageAlts.getOrElse(idx) { "" },
+                )
+            }
             loadedDraftId = draft.id
         },
         onDeleteDraft = onDeleteDraft,
