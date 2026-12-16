@@ -440,4 +440,6 @@
     <string name="tip_jar_unavailable">Les options ne sont pas disponibles.</string>
     <string name="tip_jar_thank_you">Merci pour votre soutien !</string>
     <string name="settings_section_experimental">Fonctionnalités expérimentales</string>
+    <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer dans un instant.</string>
+    <string name="error_server">Erreur du serveur. Veuillez réessayer plus tard.</string>
 </resources>

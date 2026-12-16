@@ -440,4 +440,6 @@
     <string name="tip_jar_unavailable">Las opciones no están disponibles ahora.</string>
     <string name="tip_jar_thank_you">¡Gracias por apoyar a Urara!</string>
     <string name="settings_section_experimental">Funciones experimentales</string>
+    <string name="error_rate_limited">Demasiadas solicitudes. Inténtalo de nuevo en un momento.</string>
+    <string name="error_server">Error del servidor. Inténtalo de nuevo más tarde.</string>
 </resources>

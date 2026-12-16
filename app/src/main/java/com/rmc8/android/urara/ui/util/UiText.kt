@@ -46,9 +46,12 @@ fun Throwable.toUiText(@StringRes fallbackResId: Int): UiText = when (this) {
     is AtProtoException -> when (reason) {
         AtProtoErrorReason.NO_SESSION -> UiText.Resource(R.string.error_no_session)
         AtProtoErrorReason.SESSION_EXPIRED -> UiText.Resource(R.string.error_session_expired)
-        AtProtoErrorReason.HTTP_ERROR -> statusCode?.let {
-            UiText.Resource(R.string.error_http_status, it)
-        } ?: UiText.Resource(fallbackResId)
+        AtProtoErrorReason.HTTP_ERROR -> when {
+            statusCode == 429 -> UiText.Resource(R.string.error_rate_limited)
+            statusCode != null && statusCode in 500..599 -> UiText.Resource(R.string.error_server)
+            statusCode != null -> UiText.Resource(R.string.error_http_status, statusCode)
+            else -> UiText.Resource(fallbackResId)
+        }
         null -> UiText.Resource(fallbackResId)
     }
     else -> UiText.Resource(fallbackResId)

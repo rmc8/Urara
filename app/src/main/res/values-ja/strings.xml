@@ -440,4 +440,6 @@
     <string name="tip_jar_unavailable">現在このビルドでは支援アイテムを取得できません。</string>
     <string name="tip_jar_thank_you">Urara へのご支援ありがとうございます！</string>
     <string name="settings_section_experimental">実験的・拡張機能</string>
+    <string name="error_rate_limited">リクエストが多すぎます。しばらくしてからお試しください。</string>
+    <string name="error_server">サーバー側で一時的な問題が発生しています。しばらくしてからお試しください。</string>
 </resources>

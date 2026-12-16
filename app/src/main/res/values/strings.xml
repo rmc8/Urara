@@ -443,4 +443,6 @@
     <string name="tip_jar_unavailable">Tip options are currently unavailable on this build.</string>
     <string name="tip_jar_thank_you">Thank you for supporting Urara!</string>
     <string name="settings_section_experimental">Experimental &amp; Power Features</string>
+    <string name="error_rate_limited">Too many requests. Please try again in a moment.</string>
+    <string name="error_server">Server error. Please try again later.</string>
 </resources>

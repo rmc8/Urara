@@ -440,4 +440,6 @@
     <string name="tip_jar_unavailable">Trinkgeld-Optionen sind derzeit nicht verfügbar.</string>
     <string name="tip_jar_thank_you">Danke für deine Unterstützung!</string>
     <string name="settings_section_experimental">Experimentelle Funktionen</string>
+    <string name="error_rate_limited">Zu viele Anfragen. Bitte versuche es gleich noch einmal.</string>
+    <string name="error_server">Serverfehler. Bitte versuche es später erneut.</string>
 </resources>
