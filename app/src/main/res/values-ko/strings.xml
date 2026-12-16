@@ -144,6 +144,8 @@
     <string name="tab_coming_soon">추후 업데이트에서 지원 예정입니다</string>
     <string name="profile_follow">팔로우</string>
     <string name="profile_following">팔로잉</string>
+    <string name="profile_unfollow_confirm_title">@%1$s님 팔로우를 해제할까요?</string>
+    <string name="profile_unfollow">팔로우 해제</string>
     <string name="profile_follows_you">나를 팔로우함</string>
     <string name="profile_followers_label">팔로워</string>
     <string name="profile_following_label">팔로잉</string>

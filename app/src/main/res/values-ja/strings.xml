@@ -160,6 +160,8 @@
     <string name="thread_unmuted_notice">スレッドのミュートを解除しました</string>
     <string name="profile_follow">フォロー</string>
     <string name="profile_following">フォロー中</string>
+    <string name="profile_unfollow_confirm_title">「@%1$s」のフォローを解除しますか？</string>
+    <string name="profile_unfollow">フォロー解除</string>
     <string name="profile_follows_you">フォローされています</string>
     <string name="profile_followers_label">フォロワー</string>
     <string name="profile_following_label">フォロー</string>

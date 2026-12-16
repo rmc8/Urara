@@ -144,6 +144,8 @@
     <string name="tab_coming_soon">Próximamente en una actualización</string>
     <string name="profile_follow">Seguir</string>
     <string name="profile_following">Siguiendo</string>
+    <string name="profile_unfollow_confirm_title">¿Dejar de seguir a @%1$s?</string>
+    <string name="profile_unfollow">Dejar de seguir</string>
     <string name="profile_follows_you">Te sigue</string>
     <string name="profile_followers_label">seguidores</string>
     <string name="profile_following_label">siguiendo</string>

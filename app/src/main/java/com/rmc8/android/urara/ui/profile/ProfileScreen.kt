@@ -162,6 +162,7 @@ fun ProfileScreen(
     var pendingDeleteUri by remember { mutableStateOf<String?>(null) }
     var pendingReportAccountDid by remember { mutableStateOf<String?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showUnfollowConfirm by remember { mutableStateOf(false) }
     var showAddToListDialog by remember { mutableStateOf(false) }
     var showAddToStarterPackDialog by remember { mutableStateOf(false) }
     var showCreateListDialog by remember { mutableStateOf(false) }
@@ -254,7 +255,13 @@ fun ProfileScreen(
                                         isOwnProfile = uiState.isOwnProfile,
                                         isUpdatingFollow = uiState.isUpdatingFollow,
                                         isOpeningMessage = uiState.isOpeningMessage,
-                                        onToggleFollow = viewModel::toggleFollow,
+                                        onToggleFollow = {
+                                            if (profile.viewer?.following != null) {
+                                                showUnfollowConfirm = true
+                                            } else {
+                                                viewModel.toggleFollow()
+                                            }
+                                        },
                                         onMessageClick = { viewModel.openDirectMessage(onOpenMessage) },
                                         onEditProfileClick = onEditProfileClick,
                                         onBannerClick = { bannerUrl ->
@@ -794,6 +801,39 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val unfollowProfile = uiState.profile
+    if (showUnfollowConfirm && unfollowProfile != null) {
+        AlertDialog(
+            onDismissRequest = { showUnfollowConfirm = false },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.profile_unfollow_confirm_title,
+                        unfollowProfile.handle,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUnfollowConfirm = false
+                        viewModel.toggleFollow()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_unfollow),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnfollowConfirm = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
