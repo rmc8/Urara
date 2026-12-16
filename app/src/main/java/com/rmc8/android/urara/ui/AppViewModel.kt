@@ -159,6 +159,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -252,17 +253,23 @@ class AppViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            sessionStore.sessionFlow.collect { session ->
-                if (session == null) {
-                    _currentProfile.value = null
-                    _hiddenPostUris.value = emptySet()
-                    _mutedThreadRoots.value = emptySet()
-                } else {
-                    fetchProfileFor(session.did)
-                    runCatching { atProtoClient.getHiddenPosts() }
-                        .onSuccess { _hiddenPostUris.value = it }
+            // Collect only the active account id: fetchProfileFor() writes the profile back
+            // into the session store, which re-emits sessionFlow. Keying on the did alone
+            // keeps that write from re-triggering this collector in a loop.
+            sessionStore.sessionFlow
+                .map { it?.did }
+                .distinctUntilChanged()
+                .collect { did ->
+                    if (did == null) {
+                        _currentProfile.value = null
+                        _hiddenPostUris.value = emptySet()
+                        _mutedThreadRoots.value = emptySet()
+                    } else {
+                        fetchProfileFor(did)
+                        runCatching { atProtoClient.getHiddenPosts() }
+                            .onSuccess { _hiddenPostUris.value = it }
+                    }
                 }
-            }
         }
     }
 

@@ -179,6 +179,11 @@ class DataStoreSessionStore @Inject constructor(
         displayName: String?,
         avatarUrl: String?,
     ) {
+        val existing = decodeAccounts(context.sessionDataStore.data.first())
+            .firstOrNull { it.did == did } ?: return
+        val newDisplayName = displayName?.takeIf { it.isNotBlank() } ?: existing.displayName
+        val newAvatarUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: existing.avatarUrl
+        if (newDisplayName == existing.displayName && newAvatarUrl == existing.avatarUrl) return
         context.sessionDataStore.edit { prefs ->
             val current = decodeAccounts(prefs)
             if (current.none { it.did == did }) return@edit
