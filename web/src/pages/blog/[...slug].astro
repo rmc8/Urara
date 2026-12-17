@@ -21,7 +21,7 @@ const { Content } = await render(post);
   ogImage={`https://urara.rmc-8.com/ogp-blog-${post.id}.png`}
   standardDocumentUri={post.data.standardDocumentUri}
 >
-  <main class="py-12 space-y-8">
+  <div class="py-12 space-y-8">
     <div class="flex items-center gap-3 text-sm text-slate-400">
       <a href={post.data.lang === 'en' ? '/blog/' : `/${post.data.lang}/blog/`} class="hover:underline">← Blog</a>
       <span>/</span>
@@ -31,5 +31,5 @@ const { Content } = await render(post);
     <article class="border-t border-slate-800 pt-8 space-y-5 text-sm leading-relaxed text-slate-300 [&_h3]:pt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-white [&_ul]:space-y-2">
       <Content />
     </article>
-  </main>
+  </div>
 </BaseLayout>
