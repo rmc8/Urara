@@ -1,10 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { Button } from '@/components/starwind/button';
-import { HOME_COPY, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from '../i18n/translations';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { Button } from "@/components/starwind/button";
+import {
+    HOME_COPY,
+    LOCALE_LABELS,
+    SUPPORTED_LOCALES,
+    type Locale,
+} from "../i18n/translations";
 
 interface Props {
-  lang: Locale;
+    lang: Locale;
 }
 
 const { lang } = Astro.props;
@@ -12,210 +17,478 @@ const copy = HOME_COPY[lang];
 ---
 
 <BaseLayout title={copy.metaTitle} lang={lang}>
-  {lang === 'en' && (
+    {lang === "en" && <script is:inline>
+        (function () {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get("lang") === "en") {
+                sessionStorage.setItem("urara_lang", "en");
+                return;
+            }
+            if (sessionStorage.getItem("urara_lang") === "en") return;
+            var nav = (navigator.language || "").toLowerCase().split("-")[0];
+            var supported = ["ja", "de", "es", "fr", "ko", "pt"];
+            if (supported.indexOf(nav) !== -1) {
+                window.location.replace("/" + nav + "/");
+            }
+        })();
+    </script>}
+    <main class="py-10 space-y-12 text-slate-100">
+        <section class="space-y-6 py-8">
+            <h1 class="text-4xl font-semibold tracking-tight text-white">
+                {copy.heroTitle1}
+                {copy.heroTitle2 && (
+                    <>
+                        <br />
+                        {copy.heroTitle2}
+                    </>
+                )}
+            </h1>
+            <p class="max-w-2xl text-slate-300 leading-relaxed pt-1">
+                {copy.heroDesc}
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+                <Button
+                    id="urara-primary-cta"
+                    href="https://github.com/rmc8/Urara/releases"
+                    class="text-white"
+                    style="background-color: var(--urara-accent, #0ea5e9);"
+                >
+                    {copy.ctaGithub}
+                </Button>
+                <Button
+                    variant="outline"
+                    href={lang === "en" ? "/blog/" : `/${lang}/blog/`}
+                    class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
+                >
+                    {copy.ctaBlog}
+                </Button>
+            </div>
+            <div class="pt-4 space-y-3">
+                <p class="text-xs text-slate-400">Preview</p>
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span>Color</span>
+                        <button
+                            type="button"
+                            data-accent="#0ea5e9"
+                            aria-label="Sky"
+                            class="h-4 w-4 rounded-full bg-sky-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"
+                        ></button>
+                        <button
+                            type="button"
+                            data-accent="#6366f1"
+                            aria-label="Indigo"
+                            class="h-4 w-4 rounded-full bg-indigo-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"
+                        ></button>
+                        <button
+                            type="button"
+                            data-accent="#10b981"
+                            aria-label="Emerald"
+                            class="h-4 w-4 rounded-full bg-emerald-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"
+                        ></button>
+                        <button
+                            type="button"
+                            data-accent="#f43f5e"
+                            aria-label="Rose"
+                            class="h-4 w-4 rounded-full bg-rose-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"
+                        ></button>
+                        <button
+                            type="button"
+                            data-accent="#f59e0b"
+                            aria-label="Amber"
+                            class="h-4 w-4 rounded-full bg-amber-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"
+                        ></button>
+                    </div>
+                    <span>|</span>
+                    <div class="flex items-center gap-1.5">
+                        <span>Text</span>
+                        <button
+                            type="button"
+                            data-font="13px"
+                            class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80"
+                        >
+                            A-
+                        </button>
+                        <button
+                            type="button"
+                            data-font="14px"
+                            class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80"
+                        >
+                            A
+                        </button>
+                        <button
+                            type="button"
+                            data-font="16px"
+                            class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80"
+                        >
+                            A+
+                        </button>
+                    </div>
+                    <span>|</span>
+                    <button
+                        type="button"
+                        id="urara-preview-zen"
+                        class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80"
+                    >
+                        Zen
+                    </button>
+                    <button
+                        type="button"
+                        id="urara-preview-media"
+                        class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80"
+                    >
+                        Media: Grid
+                    </button>
+                </div>
+                <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
+                    <div class="flex items-center gap-2.5 text-xs">
+                        <div
+                            class="h-7 w-7 rounded-full flex items-center justify-center font-semibold text-slate-950 dark:text-white"
+                            style="background-color: var(--urara-accent, #0ea5e9);"
+                        >
+                            U
+                        </div>
+                        <div>
+                            <span class="font-semibold text-white">Urara</span>
+                            <span class="text-slate-400 ml-1">
+                                @urara.rmc-8.com
+                            </span>
+                        </div>
+                    </div>
+                    <p
+                        class="leading-relaxed text-slate-300"
+                        style="font-size: var(--urara-font-size, 14px);"
+                    >
+                        {lang === "ja"
+                            ? "Urara なら、色や文字サイズ、余白の広さまで自分好みに調整して、静かにタイムラインを楽しめます。"
+                            : "With Urara, you can tune colors, font size, and spacing to enjoy your timeline at your own pace."}{" "}
+                        <span style="color: var(--urara-accent, #0ea5e9);">
+                            #Urara
+                        </span>
+                    </p>
+                    <div
+                        id="urara-preview-image"
+                        class="grid grid-cols-2 gap-2"
+                    >
+                        <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
+                            <svg
+                                class="h-28 w-full"
+                                viewBox="0 0 300 120"
+                                preserveAspectRatio="xMidYMid slice"
+                                aria-hidden="true"
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="urara-sky-1"
+                                        x1="0"
+                                        y1="0"
+                                        x2="1"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stop-color="var(--urara-accent, #0ea5e9)"
+                                            stop-opacity="0.3"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stop-color="var(--urara-accent, #0ea5e9)"
+                                            stop-opacity="0.06"
+                                        />
+                                    </linearGradient>
+                                </defs>
+                                <rect
+                                    width="300"
+                                    height="120"
+                                    fill="url(#urara-sky-1)"
+                                />
+                                <circle
+                                    cx="240"
+                                    cy="34"
+                                    r="14"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.45"
+                                />
+                                <path
+                                    d="M0 100 L70 55 L145 92 L215 48 L300 100 L300 120 L0 120 Z"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.22"
+                                />
+                            </svg>
+                        </div>
+                        <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
+                            <svg
+                                class="h-28 w-full"
+                                viewBox="0 0 300 120"
+                                preserveAspectRatio="xMidYMid slice"
+                                aria-hidden="true"
+                            >
+                                <rect
+                                    width="300"
+                                    height="120"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.1"
+                                />
+                                <circle
+                                    cx="90"
+                                    cy="60"
+                                    r="28"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.25"
+                                />
+                                <circle
+                                    cx="190"
+                                    cy="52"
+                                    r="20"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.35"
+                                />
+                            </svg>
+                        </div>
+                        <div class="col-span-2 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
+                            <svg
+                                class="h-28 w-full"
+                                viewBox="0 0 300 120"
+                                preserveAspectRatio="xMidYMid slice"
+                                aria-hidden="true"
+                            >
+                                <rect
+                                    width="300"
+                                    height="120"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.08"
+                                />
+                                <path
+                                    d="M0 95 Q75 40 150 80 T300 60 L300 120 L0 120 Z"
+                                    fill="var(--urara-accent, #0ea5e9)"
+                                    fill-opacity="0.2"
+                                />
+                            </svg>
+                        </div>
+                    </div>
+                    <div
+                        id="urara-preview-meta"
+                        class="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-400"
+                    >
+                        <span
+                            class="inline-flex items-center gap-1.5"
+                            aria-label="Reply"
+                        >
+                            <svg
+                                class="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                            <span>
+                                <span class="urara-zen-count">4</span>
+                            </span>
+                        </span>
+                        <span
+                            class="inline-flex items-center gap-1.5"
+                            aria-label="Repost"
+                        >
+                            <svg
+                                class="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="m17 2 4 4-4 4" />
+                                <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                                <path d="m7 22-4-4 4-4" />
+                                <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                            </svg>
+                            <span class="urara-zen-count">12</span>
+                        </span>
+                        <button
+                            type="button"
+                            id="urara-preview-fav"
+                            class="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                            aria-label="Favorite"
+                        >
+                            <svg
+                                class="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                            </svg>
+                            <span
+                                id="urara-preview-fav-count"
+                                class="urara-zen-count"
+                            >
+                                48
+                            </span>
+                        </button>
+                        <span>2m · via Urara</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
+            {copy.cards.map((card) => (
+                <div class="border-t border-slate-800 pt-6 space-y-3">
+                    <div class="space-y-1">
+                        <h2 class="text-base font-semibold text-white">
+                            {card.title}
+                        </h2>
+                        <p class="text-xs text-slate-400">{card.desc}</p>
+                    </div>
+                    <p
+                        class="urara-feature-body text-sm text-slate-300 leading-relaxed"
+                        style="font-size: var(--urara-font-size, 14px);"
+                    >
+                        {card.body}
+                    </p>
+                </div>
+            ))}
+        </section>
+
+        <div class="border-t border-slate-800 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
+            <span>
+                © 2026{" "}
+                <a
+                    href="https://rmc-8.com/"
+                    class="hover:text-slate-200 underline"
+                >
+                    rmc-8.com
+                </a>{" "}
+                / Urara Project (GPLv3)
+            </span>
+            <div class="flex flex-wrap gap-4">
+                <a
+                    href={lang === "en" ? "/privacy/" : `/${lang}/privacy/`}
+                    class="hover:text-slate-200"
+                >
+                    {copy.footerPrivacy}
+                </a>
+                <a
+                    href="https://github.com/rmc8/Urara"
+                    class="hover:text-slate-200"
+                >
+                    GitHub
+                </a>
+                <a
+                    href="https://github.com/sponsors/rmc8"
+                    class="hover:text-slate-200"
+                >
+                    GitHub Sponsors
+                </a>
+                <a
+                    href="https://buymeacoffee.com/rmc8"
+                    class="hover:text-slate-200"
+                >
+                    Buy Me a Coffee
+                </a>
+                <a
+                    href="https://ofuse.me/65e6031f"
+                    class="hover:text-slate-200"
+                >
+                    OFUSE
+                </a>
+            </div>
+        </div>
+    </main>
     <script is:inline>
-      (function () {
-        var params = new URLSearchParams(window.location.search);
-        if (params.get('lang') === 'en') {
-          sessionStorage.setItem('urara_lang', 'en');
-          return;
-        }
-        if (sessionStorage.getItem('urara_lang') === 'en') return;
-        var nav = (navigator.language || '').toLowerCase().split('-')[0];
-        var supported = ['ja', 'de', 'es', 'fr', 'ko', 'pt'];
-        if (supported.indexOf(nav) !== -1) {
-          window.location.replace('/' + nav + '/');
-        }
-      })();
+        (function () {
+            document.querySelectorAll("[data-accent]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    document.documentElement.style.setProperty(
+                        "--urara-accent",
+                        btn.getAttribute("data-accent"),
+                    );
+                });
+            });
+            document.querySelectorAll("[data-font]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    document.documentElement.style.setProperty(
+                        "--urara-font-size",
+                        btn.getAttribute("data-font"),
+                    );
+                });
+            });
+            var zenBtn = document.getElementById("urara-preview-zen");
+            var zenCounts = document.querySelectorAll(".urara-zen-count");
+            if (zenBtn && zenCounts.length) {
+                var zenActive = false;
+                zenBtn.addEventListener("click", function () {
+                    zenActive = !zenActive;
+                    zenCounts.forEach(function (el) {
+                        el.style.display = zenActive ? "none" : "";
+                    });
+                    zenBtn.style.borderColor = zenActive
+                        ? "var(--urara-accent, #0ea5e9)"
+                        : "";
+                });
+            }
+            var mediaBtn = document.getElementById("urara-preview-media");
+            var previewImg = document.getElementById("urara-preview-image");
+            if (mediaBtn && previewImg) {
+                var mediaMode = "grid";
+                mediaBtn.addEventListener("click", function () {
+                    if (mediaMode === "grid") {
+                        mediaMode = "scroll";
+                        previewImg.className =
+                            "flex gap-2 overflow-x-auto pb-1 snap-x";
+                        Array.from(previewImg.children).forEach(
+                            function (item) {
+                                item.className =
+                                    "w-56 shrink-0 snap-start overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60";
+                            },
+                        );
+                        mediaBtn.textContent = "Media: Scroll";
+                        mediaBtn.style.borderColor =
+                            "var(--urara-accent, #0ea5e9)";
+                    } else {
+                        mediaMode = "grid";
+                        previewImg.className = "grid grid-cols-2 gap-2";
+                        Array.from(previewImg.children).forEach(
+                            function (item, idx) {
+                                item.className =
+                                    (idx === 2 ? "col-span-2 " : "") +
+                                    "overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60";
+                            },
+                        );
+                        mediaBtn.textContent = "Media: Grid";
+                        mediaBtn.style.borderColor = "";
+                    }
+                });
+            }
+            var favBtn = document.getElementById("urara-preview-fav");
+            var favCount = document.getElementById("urara-preview-fav-count");
+            if (favBtn && favCount) {
+                var liked = false;
+                favBtn.addEventListener("click", function () {
+                    liked = !liked;
+                    var svg = favBtn.querySelector("svg");
+                    if (svg)
+                        svg.setAttribute(
+                            "fill",
+                            liked ? "currentColor" : "none",
+                        );
+                    favBtn.style.color = liked
+                        ? "var(--urara-accent, #0ea5e9)"
+                        : "";
+                    favCount.textContent = liked ? "49" : "48";
+                });
+            }
+        })();
     </script>
-  )}
-  <main class="py-10 space-y-12 text-slate-100">
-    <section class="space-y-6 py-8">
-      <h1 class="text-4xl font-semibold tracking-tight text-white">
-        {copy.heroTitle1}{copy.heroTitle2 && (<><br />{copy.heroTitle2}</>)}
-      </h1>
-      <p class="max-w-2xl text-slate-300 leading-relaxed pt-1">
-        {copy.heroDesc}
-      </p>
-      <div class="flex flex-wrap items-center gap-3 pt-2">
-        <Button id="urara-primary-cta" href="https://github.com/rmc8/Urara/releases" class="text-slate-950 dark:text-white" style="background-color: var(--urara-accent, #0ea5e9);">{copy.ctaGithub}</Button>
-        <Button variant="outline" href={lang === 'en' ? '/blog/' : `/${lang}/blog/`} class="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800">{copy.ctaBlog}</Button>
-      </div>
-      <div class="pt-4 space-y-3">
-        <p class="text-xs text-slate-400">Preview</p>
-        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-          <div class="flex items-center gap-2">
-            <span>Color</span>
-            <button type="button" data-accent="#0ea5e9" aria-label="Sky" class="h-4 w-4 rounded-full bg-sky-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-            <button type="button" data-accent="#6366f1" aria-label="Indigo" class="h-4 w-4 rounded-full bg-indigo-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-            <button type="button" data-accent="#10b981" aria-label="Emerald" class="h-4 w-4 rounded-full bg-emerald-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-            <button type="button" data-accent="#f43f5e" aria-label="Rose" class="h-4 w-4 rounded-full bg-rose-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-            <button type="button" data-accent="#f59e0b" aria-label="Amber" class="h-4 w-4 rounded-full bg-amber-500 ring-offset-2 ring-offset-slate-950 hover:scale-110 transition-transform"></button>
-          </div>
-          <span>|</span>
-          <div class="flex items-center gap-1.5">
-            <span>Text</span>
-            <button type="button" data-font="13px" class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80">A-</button>
-            <button type="button" data-font="14px" class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80">A</button>
-            <button type="button" data-font="16px" class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80">A+</button>
-          </div>
-          <span>|</span>
-          <button type="button" id="urara-preview-zen" class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80">Zen</button>
-          <button type="button" id="urara-preview-media" class="rounded border border-slate-700 px-2 py-0.5 hover:opacity-80">Media: Grid</button>
-        </div>
-        <div class="border border-slate-800 rounded-xl p-5 max-w-xl space-y-2.5">
-        <div class="flex items-center gap-2.5 text-xs">
-          <div class="h-7 w-7 rounded-full flex items-center justify-center font-semibold text-slate-950 dark:text-white" style="background-color: var(--urara-accent, #0ea5e9);">U</div>
-          <div>
-            <span class="font-semibold text-white">Urara</span>
-            <span class="text-slate-400 ml-1">@urara.rmc-8.com</span>
-          </div>
-        </div>
-        <p class="leading-relaxed text-slate-300" style="font-size: var(--urara-font-size, 14px);">
-          {lang === 'ja'
-            ? 'Urara なら、色や文字サイズ、余白の広さまで自分好みに調整して、静かにタイムラインを楽しめます。'
-            : 'With Urara, you can tune colors, font size, and spacing to enjoy your timeline at your own pace.'}{' '}
-          <span style="color: var(--urara-accent, #0ea5e9);">#Urara</span>
-        </p>
-        <div id="urara-preview-image" class="grid grid-cols-2 gap-2">
-          <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
-            <svg class="h-28 w-full" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs>
-                <linearGradient id="urara-sky-1" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="var(--urara-accent, #0ea5e9)" stop-opacity="0.3" />
-                  <stop offset="100%" stop-color="var(--urara-accent, #0ea5e9)" stop-opacity="0.06" />
-                </linearGradient>
-              </defs>
-              <rect width="300" height="120" fill="url(#urara-sky-1)" />
-              <circle cx="240" cy="34" r="14" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.45" />
-              <path d="M0 100 L70 55 L145 92 L215 48 L300 100 L300 120 L0 120 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.22" />
-            </svg>
-          </div>
-          <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
-            <svg class="h-28 w-full" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <rect width="300" height="120" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.1" />
-              <circle cx="90" cy="60" r="28" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.25" />
-              <circle cx="190" cy="52" r="20" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.35" />
-            </svg>
-          </div>
-          <div class="col-span-2 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60">
-            <svg class="h-28 w-full" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <rect width="300" height="120" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.08" />
-              <path d="M0 95 Q75 40 150 80 T300 60 L300 120 L0 120 Z" fill="var(--urara-accent, #0ea5e9)" fill-opacity="0.2" />
-            </svg>
-          </div>
-        </div>
-        <div id="urara-preview-meta" class="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-400">
-          <span class="inline-flex items-center gap-1.5" aria-label="Reply">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-            <span><span class="urara-zen-count">4</span></span>
-          </span>
-          <span class="inline-flex items-center gap-1.5" aria-label="Repost">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m17 2 4 4-4 4" />
-              <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-              <path d="m7 22-4-4 4-4" />
-              <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-            </svg>
-            <span class="urara-zen-count">12</span>
-          </span>
-          <button type="button" id="urara-preview-fav" class="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity" aria-label="Favorite">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-            </svg>
-            <span id="urara-preview-fav-count" class="urara-zen-count">48</span>
-          </button>
-          <span>2m · via Urara</span>
-        </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-      {copy.cards.map((card) => (
-        <div class="border-t border-slate-800 pt-6 space-y-3">
-          <div class="space-y-1">
-            <h2 class="text-base font-semibold text-white">{card.title}</h2>
-            <p class="text-xs text-slate-400">{card.desc}</p>
-          </div>
-          <p class="urara-feature-body text-sm text-slate-300 leading-relaxed" style="font-size: var(--urara-font-size, 14px);">{card.body}</p>
-        </div>
-      ))}
-    </section>
-
-    <div class="border-t border-slate-800 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
-      <span>© 2026 <a href="https://rmc-8.com/" class="hover:text-slate-200 underline">rmc-8.com</a> / Urara Project (GPLv3)</span>
-      <div class="flex flex-wrap gap-4">
-        <a href={lang === 'en' ? '/privacy/' : `/${lang}/privacy/`} class="hover:text-slate-200">{copy.footerPrivacy}</a>
-        <a href="https://github.com/rmc8/Urara" class="hover:text-slate-200">GitHub</a>
-        <a href="https://github.com/sponsors/rmc8" class="hover:text-slate-200">GitHub Sponsors</a>
-        <a href="https://buymeacoffee.com/rmc8" class="hover:text-slate-200">Buy Me a Coffee</a>
-        <a href="https://ofuse.me/65e6031f" class="hover:text-slate-200">OFUSE</a>
-      </div>
-    </div>
-  </main>
-  <script is:inline>
-    (function () {
-      document.querySelectorAll('[data-accent]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.documentElement.style.setProperty('--urara-accent', btn.getAttribute('data-accent'));
-        });
-      });
-      document.querySelectorAll('[data-font]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.documentElement.style.setProperty('--urara-font-size', btn.getAttribute('data-font'));
-        });
-      });
-      var zenBtn = document.getElementById('urara-preview-zen');
-      var zenCounts = document.querySelectorAll('.urara-zen-count');
-      if (zenBtn && zenCounts.length) {
-        var zenActive = false;
-        zenBtn.addEventListener('click', function () {
-          zenActive = !zenActive;
-          zenCounts.forEach(function (el) {
-            el.style.display = zenActive ? 'none' : '';
-          });
-          zenBtn.style.borderColor = zenActive ? 'var(--urara-accent, #0ea5e9)' : '';
-        });
-      }
-      var mediaBtn = document.getElementById('urara-preview-media');
-      var previewImg = document.getElementById('urara-preview-image');
-      if (mediaBtn && previewImg) {
-        var mediaMode = 'grid';
-        mediaBtn.addEventListener('click', function () {
-          if (mediaMode === 'grid') {
-            mediaMode = 'scroll';
-            previewImg.className = 'flex gap-2 overflow-x-auto pb-1 snap-x';
-            Array.from(previewImg.children).forEach(function (item) {
-              item.className = 'w-56 shrink-0 snap-start overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60';
-            });
-            mediaBtn.textContent = 'Media: Scroll';
-            mediaBtn.style.borderColor = 'var(--urara-accent, #0ea5e9)';
-          } else {
-            mediaMode = 'grid';
-            previewImg.className = 'grid grid-cols-2 gap-2';
-            Array.from(previewImg.children).forEach(function (item, idx) {
-              item.className = (idx === 2 ? 'col-span-2 ' : '') + 'overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/60';
-            });
-            mediaBtn.textContent = 'Media: Grid';
-            mediaBtn.style.borderColor = '';
-          }
-        });
-      }
-      var favBtn = document.getElementById('urara-preview-fav');
-      var favCount = document.getElementById('urara-preview-fav-count');
-      if (favBtn && favCount) {
-        var liked = false;
-        favBtn.addEventListener('click', function () {
-          liked = !liked;
-          var svg = favBtn.querySelector('svg');
-          if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
-          favBtn.style.color = liked ? 'var(--urara-accent, #0ea5e9)' : '';
-          favCount.textContent = liked ? '49' : '48';
-        });
-      }
-    })();
-  </script>
 </BaseLayout>
