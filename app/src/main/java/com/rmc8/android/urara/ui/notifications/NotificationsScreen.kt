@@ -46,6 +46,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,17 +106,17 @@ fun NotificationsScreen(
             pagerState.animateScrollToPage(selectedTab)
         }
     }
-    LaunchedEffect(pagerState.settledPage) {
+    SideEffect(pagerState.settledPage) {
         if (selectedTab != pagerState.settledPage) {
             selectedTab = pagerState.settledPage
         }
     }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         viewModel.loadInitial()
     }
 
-    LaunchedEffect(selectedTab) {
+    SideEffect(selectedTab) {
         if (selectedTab == 1) {
             viewModel.loadMentionsIfNeeded()
         }

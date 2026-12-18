@@ -79,6 +79,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -143,7 +144,7 @@ fun FullscreenImageDialog(
         )
     var isCurrentPageZoomed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(pagerState.currentPage) {
+    SideEffect(pagerState.currentPage) {
         isCurrentPageZoomed = false
     }
 
@@ -240,7 +241,7 @@ internal fun ZoomableFullscreenImagePage(
     var offset by remember(image.fullsizeUrl) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(isCurrentPage) {
+    SideEffect(isCurrentPage) {
         if (!isCurrentPage && scale > 1f) {
             scale = 1f
             offset = Offset.Zero

@@ -46,6 +46,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,8 +126,8 @@ fun TimelineScreen(
         }
     }
 
-    LaunchedEffect(pagerState.settledPage, uiState.feeds) {
-        if (tabCount <= 1) return@LaunchedEffect
+    SideEffect(pagerState.settledPage, uiState.feeds) {
+        if (tabCount <= 1) return@SideEffect
         val realIndex = ((pagerState.settledPage % tabCount) + tabCount) % tabCount
         val targetUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
         viewModel.selectFeed(targetUri)

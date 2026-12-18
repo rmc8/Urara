@@ -1,6 +1,6 @@
 package com.rmc8.android.urara.ui
 
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,7 +31,7 @@ internal fun NavGraphBuilder.uraraProfileRoutes(ctx: UraraNavContext) {
             val profileUpdated by backStackEntry.savedStateHandle
                 .getStateFlow("profile_updated", false)
                 .collectAsStateWithLifecycle()
-            LaunchedEffect(profileUpdated) {
+            SideEffect(profileUpdated) {
                 if (profileUpdated) {
                     backStackEntry.savedStateHandle["profile_updated"] = false
                     profileViewModel.refresh()
@@ -113,7 +113,7 @@ internal fun NavGraphBuilder.uraraProfileRoutes(ctx: UraraNavContext) {
             val profileUpdated by backStackEntry.savedStateHandle
                 .getStateFlow("profile_updated", false)
                 .collectAsStateWithLifecycle()
-            LaunchedEffect(profileUpdated) {
+            SideEffect(profileUpdated) {
                 if (profileUpdated) {
                     backStackEntry.savedStateHandle["profile_updated"] = false
                     profileViewModel.refresh()

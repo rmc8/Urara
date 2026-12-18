@@ -30,6 +30,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -124,7 +125,7 @@ fun UraraApp(
                     val currentUserDid by appViewModel.currentUserDid.collectAsStateWithLifecycle()
                     val savedAccounts by appViewModel.savedAccounts.collectAsStateWithLifecycle()
                     val notificationsViewModel: NotificationsViewModel = hiltViewModel()
-                    LaunchedEffect(currentUserDid) {
+                    SideEffect(currentUserDid) {
                         if (currentUserDid != null) {
                             notificationsViewModel.resetForAccountChange()
                             appViewModel.refreshCurrentProfile()
@@ -145,7 +146,7 @@ fun UraraApp(
                         val context = LocalContext.current
                         val resources = LocalResources.current
 
-                        LaunchedEffect(pendingSharePayload) {
+                        SideEffect(pendingSharePayload) {
                             if (pendingSharePayload != null) {
                                 navController.navigate(ComposePostRoute) {
                                     launchSingleTop = true
@@ -199,7 +200,7 @@ fun UraraApp(
                             onConsumeDeepLink()
                         }
 
-                        LaunchedEffect(currentUserDid) {
+                        SideEffect(currentUserDid) {
                             if (currentUserDid != null) {
                                 appViewModel.refreshBookmarks()
                             }
@@ -212,7 +213,7 @@ fun UraraApp(
                         val backStackEntry by navController.currentBackStackEntryAsState()
                         val currentDest = backStackEntry?.destination
 
-                        LaunchedEffect(Unit) {
+                        SideEffect(Unit) {
                             appViewModel.refreshCurrentProfileIfNeeded()
                         }
                         val showBottomBar =

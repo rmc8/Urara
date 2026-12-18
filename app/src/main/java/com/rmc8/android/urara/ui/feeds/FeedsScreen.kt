@@ -47,6 +47,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -83,10 +84,12 @@ fun FeedsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
+    val currentHasChanges by rememberUpdatedState(uiState.hasChanges)
+    val currentOnFeedsUpdated by rememberUpdatedState(onFeedsUpdated)
     DisposableEffect(Unit) {
         onDispose {
-            if (uiState.hasChanges) {
-                onFeedsUpdated()
+            if (currentHasChanges) {
+                currentOnFeedsUpdated()
             }
         }
     }
@@ -111,7 +114,7 @@ fun FeedsScreen(
             pagerState.animateScrollToPage(selectedTab)
         }
     }
-    LaunchedEffect(pagerState.settledPage) {
+    SideEffect(pagerState.settledPage) {
         if (selectedTab != pagerState.settledPage) {
             selectedTab = pagerState.settledPage
         }

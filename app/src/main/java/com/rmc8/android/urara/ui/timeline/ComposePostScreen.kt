@@ -64,6 +64,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -171,8 +172,8 @@ fun ComposePostScreen(
             extractActiveMentionToken(textValue.text, textValue.selection.end)
         }
 
-    LaunchedEffect(pendingSharePayload) {
-        val payload = pendingSharePayload ?: return@LaunchedEffect
+    SideEffect(pendingSharePayload) {
+        val payload = pendingSharePayload ?: return@SideEffect
         val sharedText = payload.text.take(300)
         if (sharedText.isNotBlank()) {
             textValue = TextFieldValue(text = sharedText, selection = TextRange(sharedText.length))
@@ -185,15 +186,15 @@ fun ComposePostScreen(
         onConsumeSharePayload()
     }
 
-    LaunchedEffect(uiState.composePrefillText) {
-        val prefill = uiState.composePrefillText ?: return@LaunchedEffect
+    SideEffect(uiState.composePrefillText) {
+        val prefill = uiState.composePrefillText ?: return@SideEffect
         if (textValue.text.isEmpty()) {
             textValue = TextFieldValue(text = prefill, selection = TextRange(prefill.length))
         }
         viewModel.setComposePrefillText(null)
     }
 
-    LaunchedEffect(activeMention?.second) {
+    SideEffect(activeMention?.second) {
         viewModel.updateMentionQuery(activeMention?.second)
     }
 
@@ -253,7 +254,7 @@ fun ComposePostScreen(
             }
         }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         focusRequester.requestFocus()
     }
 
