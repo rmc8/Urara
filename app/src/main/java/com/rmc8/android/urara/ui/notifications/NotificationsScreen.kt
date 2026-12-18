@@ -46,6 +46,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +70,7 @@ import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,40 +106,38 @@ fun NotificationsScreen(
             pagerState.animateScrollToPage(selectedTab)
         }
     }
-    LaunchedEffect(pagerState.settledPage) {
+    SideEffect(pagerState.settledPage) {
         if (selectedTab != pagerState.settledPage) {
             selectedTab = pagerState.settledPage
         }
     }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         viewModel.loadInitial()
     }
 
-    LaunchedEffect(selectedTab) {
+    SideEffect(selectedTab) {
         if (selectedTab == 1) {
             viewModel.loadMentionsIfNeeded()
         }
     }
 
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val activeState = if (selectedTab == 0) allListState else mentionsListState
+    LaunchedEffect(selectedTab, allListState, mentionsListState) {
+        val activeState = if (selectedTab == 0) allListState else mentionsListState
+        snapshotFlow {
             val lastVisible =
                 activeState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
             val total = activeState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore, selectedTab) {
-        if (shouldLoadMore) {
-            if (selectedTab == 0) {
-                viewModel.loadMore()
-            } else {
-                viewModel.loadMoreMentions()
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                if (selectedTab == 0) {
+                    viewModel.loadMore()
+                } else {
+                    viewModel.loadMoreMentions()
+                }
             }
         }
     }

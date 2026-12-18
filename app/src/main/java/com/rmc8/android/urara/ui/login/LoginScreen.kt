@@ -45,7 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,7 +78,7 @@ fun LoginScreen(
     val context = LocalContext.current
     val fieldShape = RoundedCornerShape(14.dp)
 
-    LaunchedEffect(isAddingAccount, prefillHandle, prefillServiceUrl) {
+    SideEffect(isAddingAccount, prefillHandle, prefillServiceUrl) {
         if (isAddingAccount) {
             viewModel.prepareForAddAccount(
                 prefillHandle = prefillHandle,
@@ -276,7 +276,7 @@ fun LoginScreen(
                         )
                     var passwordHidden by remember { mutableStateOf(true) }
 
-                    LaunchedEffect(passwordState.text) {
+                    SideEffect(passwordState.text) {
                         viewModel.onAppPasswordChange(passwordState.text.toString())
                     }
 

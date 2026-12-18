@@ -46,12 +46,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -73,6 +75,7 @@ import com.rmc8.android.urara.ui.components.ScrollToTopButton
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.grid.items as gridItems
 
@@ -123,8 +126,8 @@ fun TimelineScreen(
         }
     }
 
-    LaunchedEffect(pagerState.settledPage, uiState.feeds) {
-        if (tabCount <= 1) return@LaunchedEffect
+    SideEffect(pagerState.settledPage, uiState.feeds) {
+        if (tabCount <= 1) return@SideEffect
         val realIndex = ((pagerState.settledPage % tabCount) + tabCount) % tabCount
         val targetUri = if (realIndex == 0) null else uiState.feeds.getOrNull(realIndex - 1)?.uri
         viewModel.selectFeed(targetUri)
@@ -269,25 +272,20 @@ fun TimelineScreen(
                         pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400
                     }
                 }
-                val pageShouldLoadMore by remember(pageListState, isActivePage) {
-                    derivedStateOf {
-                        if (!isActivePage) return@derivedStateOf false
+                LaunchedEffect(pageListState, isActivePage) {
+                    snapshotFlow {
+                        if (!isActivePage) return@snapshotFlow false
                         val lastVisible =
                             pageListState.layoutInfo.visibleItemsInfo
                                 .lastOrNull()
                                 ?.index ?: 0
                         val total = pageListState.layoutInfo.totalItemsCount
-                        total > 0 && lastVisible >= total - 5
-                    }
-                }
-                LaunchedEffect(
-                    pageShouldLoadMore,
-                    uiState.isInitialLoading,
-                    uiState.isLoadingMore,
-                    uiState.cursor,
-                ) {
-                    if (pageShouldLoadMore && !uiState.isInitialLoading && !uiState.isLoadingMore) {
-                        viewModel.loadMore()
+                        val nearEnd = total > 0 && lastVisible >= total - 5
+                        nearEnd && !uiState.isInitialLoading && !uiState.isLoadingMore
+                    }.distinctUntilChanged().collect { shouldLoad ->
+                        if (shouldLoad) {
+                            viewModel.loadMore()
+                        }
                     }
                 }
 

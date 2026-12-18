@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,7 @@ import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @Composable
@@ -125,7 +127,7 @@ fun SearchScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
     val queryFieldState = rememberTextFieldState(initialText = uiState.query)
 
-    LaunchedEffect(uiState.query) {
+    SideEffect(uiState.query) {
         if (queryFieldState.text.toString() != uiState.query) {
             queryFieldState.setTextAndPlaceCursorAtEnd(uiState.query)
         }
@@ -133,6 +135,7 @@ fun SearchScreen(
 
     LaunchedEffect(queryFieldState) {
         snapshotFlow { queryFieldState.text.toString() }
+            .distinctUntilChanged()
             .collect { query -> viewModel.onQueryChange(query) }
     }
 
@@ -143,28 +146,26 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(pagerState.settledPage) {
-        val tab = SearchTab.entries.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
+    SideEffect(pagerState.settledPage) {
+        val tab = SearchTab.entries.getOrNull(pagerState.settledPage) ?: return@SideEffect
         if (uiState.selectedTab != tab) {
             viewModel.selectTab(tab)
         }
     }
 
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val activeState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+    val activeListState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+    LaunchedEffect(activeListState) {
+        snapshotFlow {
             val lastVisible =
-                activeState.layoutInfo.visibleItemsInfo
+                activeListState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
-            val total = activeState.layoutInfo.totalItemsCount
+            val total = activeListState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            viewModel.loadMore()
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                viewModel.loadMore()
+            }
         }
     }
 

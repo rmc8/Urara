@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,9 +40,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +55,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -72,10 +79,29 @@ import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import kotlinx.coroutines.delay
 
 private const val MAX_POST_LENGTH = 300
 
+private val CustomLinkSpanListSaver =
+    listSaver<List<CustomLinkSpan>, Any>(
+        save = { links -> links.flatMap { listOf(it.startChar, it.endChar, it.uri) } },
+        restore = { values ->
+            values.chunked(3).mapNotNull { chunk ->
+                val start = chunk.getOrNull(0) as? Int
+                val end = chunk.getOrNull(1) as? Int
+                val uri = chunk.getOrNull(2) as? String
+                if (start != null && end != null && uri != null) {
+                    CustomLinkSpan(startChar = start, endChar = end, uri = uri)
+                } else {
+                    null
+                }
+            }
+        },
+    )
+
+@TraceRecomposition(traceStates = true)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostEditDialog(
@@ -88,17 +114,21 @@ internal fun PostEditDialog(
     if (!state.visible) return
     val target = state.target
     val post = state.post
-    var textValue by remember { mutableStateOf(TextFieldValue("")) }
-    var customLinks by remember { mutableStateOf<List<CustomLinkSpan>>(emptyList()) }
-    var selectedLang by remember { mutableStateOf("") }
-    var otherLangs by remember { mutableStateOf<List<String>>(emptyList()) }
-    var alts by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedLabels by remember { mutableStateOf<List<String>>(emptyList()) }
-    var loadedKey by remember { mutableStateOf("") }
-    var showLanguageDialog by remember { mutableStateOf(false) }
-    var showLinkTextDialog by remember { mutableStateOf(false) }
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var textValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    var customLinks by rememberSaveable(stateSaver = CustomLinkSpanListSaver) {
+        mutableStateOf<List<CustomLinkSpan>>(emptyList())
+    }
+    var selectedLang by rememberSaveable { mutableStateOf("") }
+    var otherLangs by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var alts by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var selectedLabels by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var loadedKey by rememberSaveable { mutableStateOf("") }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+    var showLinkTextDialog by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val currentOnMentionQueryChange by rememberUpdatedState(onMentionQueryChange)
     val primaryColor = MaterialTheme.colorScheme.primary
     val richTextVisualTransformation =
         remember(primaryColor, customLinks) {
@@ -117,10 +147,10 @@ internal fun PostEditDialog(
                 }.orEmpty()
         }
 
-    LaunchedEffect(target, post?.uri) {
-        if (target == null) return@LaunchedEffect
+    SideEffect(target, post?.uri) {
+        if (target == null) return@SideEffect
         val key = "${post?.uri}:${target.cid}"
-        if (key == loadedKey) return@LaunchedEffect
+        if (key == loadedKey) return@SideEffect
         loadedKey = key
         textValue = TextFieldValue(target.text, selection = TextRange(target.text.length))
         customLinks = initialLinks
@@ -129,13 +159,7 @@ internal fun PostEditDialog(
         alts = target.imageAlts
         selectedLabels = emptyList()
     }
-    LaunchedEffect(state.visible) {
-        while (state.visible) {
-            now = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-    LaunchedEffect(state.loading, state.blocked, target != null) {
+    SideEffect(state.loading, state.blocked, target != null) {
         if (!state.loading && state.blocked == null && target != null) {
             runCatching { focusRequester.requestFocus() }
         }
@@ -144,16 +168,16 @@ internal fun PostEditDialog(
         remember(textValue.text, textValue.selection) {
             extractActiveMentionToken(textValue.text, textValue.selection.end)
         }
-    LaunchedEffect(activeMention?.second) {
-        onMentionQueryChange(activeMention?.second)
+    SideEffect(activeMention?.second) {
+        currentOnMentionQueryChange(activeMention?.second)
     }
     DisposableEffect(Unit) {
-        onDispose { onMentionQueryChange(null) }
+        onDispose { currentOnMentionQueryChange(null) }
     }
 
     val remaining =
         if (post != null) {
-            PostEditRules.editTimeRemaining(post.indexedAtIso, post.createdAtIso, now)
+            PostEditRules.editTimeRemaining(post.indexedAtIso, post.createdAtIso)
         } else {
             0L
         }
@@ -199,7 +223,11 @@ internal fun PostEditDialog(
         onDismissRequest = {
             if (!state.saving) onDismiss()
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -263,6 +291,7 @@ internal fun PostEditDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .navigationBarsPadding()
                                     .imePadding(),
                         ) {
                             HorizontalDivider(
@@ -385,23 +414,10 @@ internal fun PostEditDialog(
                     }
 
                     target != null -> {
-                        if (remaining > 0L) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.post_edit_remaining,
-                                        PostEditRules.formatRemaining(remaining),
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.post_edit_expired),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                        PostEditRemainingTime(
+                            indexedAtIso = post?.indexedAtIso.orEmpty(),
+                            createdAtIso = post?.createdAtIso.orEmpty(),
+                        )
                         OutlinedTextField(
                             value = textValue,
                             onValueChange = { updated ->
@@ -554,19 +570,26 @@ internal fun PostEditDialog(
                                         val checked = value in selectedLabels
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .toggleable(
+                                                        value = checked,
+                                                        enabled = !state.saving,
+                                                        role = Role.Checkbox,
+                                                    ) { next ->
+                                                        selectedLabels =
+                                                            if (next) {
+                                                                selectedLabels + value
+                                                            } else {
+                                                                selectedLabels - value
+                                                            }
+                                                    },
                                         ) {
                                             Checkbox(
                                                 checked = checked,
                                                 enabled = !state.saving,
-                                                onCheckedChange = { next ->
-                                                    selectedLabels =
-                                                        if (next) {
-                                                            selectedLabels + value
-                                                        } else {
-                                                            selectedLabels - value
-                                                        }
-                                                },
+                                                onCheckedChange = null,
                                             )
                                             Text(
                                                 text = name,
@@ -644,6 +667,40 @@ internal fun PostEditDialog(
                 }
                 showLinkTextDialog = false
             },
+        )
+    }
+}
+
+@TraceRecomposition(traceStates = true)
+@Composable
+private fun PostEditRemainingTime(
+    indexedAtIso: String,
+    createdAtIso: String,
+) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(indexedAtIso, createdAtIso) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (PostEditRules.editTimeRemaining(indexedAtIso, createdAtIso, now) <= 0L) break
+            delay(1000)
+        }
+    }
+    val remaining = PostEditRules.editTimeRemaining(indexedAtIso, createdAtIso, now)
+    if (remaining > 0L) {
+        Text(
+            text =
+                stringResource(
+                    R.string.post_edit_remaining,
+                    PostEditRules.formatRemaining(remaining),
+                ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.post_edit_expired),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }

@@ -170,7 +170,11 @@ internal fun ComposePostDialogs(
         var altDraft by remember(altEditIndex, targetImage.alt) { mutableStateOf(targetImage.alt) }
         Dialog(
             onDismissRequest = onDismissAltDialog,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties =
+                DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
         ) {
             Scaffold(
                 topBar = {
@@ -231,7 +235,11 @@ internal fun ComposePostDialogs(
     if (showDraftsDialog) {
         Dialog(
             onDismissRequest = onDismissDraftsDialog,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties =
+                DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
         ) {
             Scaffold(
                 topBar = {
@@ -250,13 +258,11 @@ internal fun ComposePostDialogs(
                 },
             ) { innerPadding ->
                 LazyColumn(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = innerPadding,
                 ) {
                     if (drafts.isEmpty()) {
-                        item(key = "drafts_empty") {
+                        item(key = "drafts_empty", contentType = "empty") {
                             Box(
                                 modifier =
                                     Modifier
@@ -272,7 +278,11 @@ internal fun ComposePostDialogs(
                             }
                         }
                     }
-                    items(drafts, key = { it.id }) { draft ->
+                    items(
+                        items = drafts,
+                        key = { it.id },
+                        contentType = { "draft" },
+                    ) { draft ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier =

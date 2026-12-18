@@ -47,12 +47,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +69,7 @@ import com.rmc8.android.urara.data.remote.model.GeneratorView
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,10 +84,12 @@ fun FeedsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
+    val currentHasChanges by rememberUpdatedState(uiState.hasChanges)
+    val currentOnFeedsUpdated by rememberUpdatedState(onFeedsUpdated)
     DisposableEffect(Unit) {
         onDispose {
-            if (uiState.hasChanges) {
-                onFeedsUpdated()
+            if (currentHasChanges) {
+                currentOnFeedsUpdated()
             }
         }
     }
@@ -109,7 +114,7 @@ fun FeedsScreen(
             pagerState.animateScrollToPage(selectedTab)
         }
     }
-    LaunchedEffect(pagerState.settledPage) {
+    SideEffect(pagerState.settledPage) {
         if (selectedTab != pagerState.settledPage) {
             selectedTab = pagerState.settledPage
         }
@@ -353,20 +358,21 @@ private fun DiscoverFeedsTab(
     onLoadMore: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val shouldLoadMore by remember(uiState.discoverFeeds.size, uiState.discoverCursor) {
-        derivedStateOf {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, uiState.discoverFeeds.size, uiState.discoverCursor) {
+        val feedCount = uiState.discoverFeeds.size
+        if (uiState.discoverCursor == null || feedCount == 0) return@LaunchedEffect
+        snapshotFlow {
             val lastVisible =
                 listState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
-            uiState.discoverCursor != null &&
-                uiState.discoverFeeds.isNotEmpty() &&
-                lastVisible >= uiState.discoverFeeds.size - 4
-        }
-    }
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            onLoadMore()
+            val total = listState.layoutInfo.totalItemsCount
+            total > 0 && lastVisible >= feedCount - 4
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                currentOnLoadMore()
+            }
         }
     }
 

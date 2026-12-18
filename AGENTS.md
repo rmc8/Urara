@@ -17,6 +17,7 @@
 | Need | File |
 |------|------|
 | Setup & stack | `README.md` |
+| Profiling guide | `docs/performance-profiling.md` |
 | Debug env template | `.example.env` |
 | License (GPLv3) | `LICENSE` |
 | Japanese instructions | `docs/JA/AGENTS.ja.md` |

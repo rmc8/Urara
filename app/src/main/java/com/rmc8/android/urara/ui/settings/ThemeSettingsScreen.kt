@@ -41,7 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,7 +84,7 @@ fun ThemeSettingsScreen(
             ThemeMode.DARK -> true
         }
     var editingDarkAccent by remember { mutableStateOf(isCurrentDark) }
-    LaunchedEffect(isCurrentDark) {
+    SideEffect(isCurrentDark) {
         editingDarkAccent = isCurrentDark
     }
 
@@ -385,7 +385,7 @@ fun ThemeSettingsScreen(
                         steps = 8,
                         trackRange = ThemeSettings.MIN_FONT_SCALE..ThemeSettings.MAX_FONT_SCALE,
                     )
-                LaunchedEffect(themeSettings.fontScale) {
+                SideEffect(themeSettings.fontScale) {
                     if (fontScaleState.value != themeSettings.fontScale) {
                         fontScaleState.value = themeSettings.fontScale
                     }

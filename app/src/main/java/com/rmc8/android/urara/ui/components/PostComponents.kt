@@ -132,6 +132,7 @@ import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -166,6 +167,7 @@ data class PostExtraActions(
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
 val LocalAccountReportAction = compositionLocalOf<((did: String, reasonType: String, note: String) -> Unit)?> { null }
 
+@TraceRecomposition(traceStates = true)
 @Composable
 fun PostItem(
     postModel: PostUiModel,

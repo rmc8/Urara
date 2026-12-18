@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.stability.analyzer)
 }
 
 fun loadDotEnv(file: File): Map<String, String> {
@@ -44,8 +45,8 @@ android {
         applicationId = "com.rmc8.android.urara"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.2"
+        versionCode = 6
+        versionName = "0.1.3"
     }
 
     signingConfigs {
@@ -131,6 +132,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.runtime.tracing)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -164,4 +166,8 @@ dependencies {
 ktlint {
     android.set(true)
     version.set("1.8.0")
+}
+
+composeStabilityAnalyzer {
+    enabled.set(true)
 }

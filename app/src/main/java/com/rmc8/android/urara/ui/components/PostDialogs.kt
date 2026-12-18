@@ -79,12 +79,15 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,6 +125,7 @@ import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -140,7 +144,7 @@ fun FullscreenImageDialog(
         )
     var isCurrentPageZoomed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(pagerState.currentPage) {
+    SideEffect(pagerState.currentPage) {
         isCurrentPageZoomed = false
     }
 
@@ -237,15 +241,18 @@ internal fun ZoomableFullscreenImagePage(
     var offset by remember(image.fullsizeUrl) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(isCurrentPage) {
+    SideEffect(isCurrentPage) {
         if (!isCurrentPage && scale > 1f) {
             scale = 1f
             offset = Offset.Zero
         }
     }
 
-    LaunchedEffect(scale) {
-        onZoomChanged(scale > 1.01f)
+    val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
+    LaunchedEffect(Unit) {
+        snapshotFlow { scale > 1.01f }
+            .distinctUntilChanged()
+            .collect { currentOnZoomChanged(it) }
     }
 
     fun clampOffset(

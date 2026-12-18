@@ -130,3 +130,6 @@ keystore.properties
 web/node_modules/
 web/dist/
 web/.astro/
+
+# Local scratch output (profiling, audits)
+.scratch/
