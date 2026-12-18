@@ -32,9 +32,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +49,7 @@ import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.components.EmptyWithRetryState
 import com.rmc8.android.urara.ui.components.UserAvatar
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,20 +63,18 @@ fun ActorListScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
-    val shouldLoadMore by remember {
-        derivedStateOf {
+    LaunchedEffect(listState) {
+        snapshotFlow {
             val lastVisible =
                 listState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            viewModel.loadMore()
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                viewModel.loadMore()
+            }
         }
     }
 

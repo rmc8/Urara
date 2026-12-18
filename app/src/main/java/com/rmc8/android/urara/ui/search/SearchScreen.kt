@@ -89,6 +89,7 @@ import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @Composable
@@ -150,21 +151,19 @@ fun SearchScreen(
         }
     }
 
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val activeState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+    val activeListState = if (uiState.selectedTab == SearchTab.POSTS) postsListState else usersListState
+    LaunchedEffect(activeListState) {
+        snapshotFlow {
             val lastVisible =
-                activeState.layoutInfo.visibleItemsInfo
+                activeListState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
-            val total = activeState.layoutInfo.totalItemsCount
+            val total = activeListState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 5
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            viewModel.loadMore()
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                viewModel.loadMore()
+            }
         }
     }
 

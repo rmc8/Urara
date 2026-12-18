@@ -31,10 +31,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +47,7 @@ import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.profile.ActorListRow
 import com.rmc8.android.urara.ui.util.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,20 +149,18 @@ private fun ReactionsActorPage(
     onToggleFollow: (AuthorProfile) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val shouldLoadMore by remember {
-        derivedStateOf {
+    LaunchedEffect(listState) {
+        snapshotFlow {
             val lastVisible =
                 listState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
                     ?.index ?: 0
             val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 4
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) {
-            onLoadMore()
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd) {
+                onLoadMore()
+            }
         }
     }
 
