@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,12 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -252,19 +255,46 @@ fun UraraApp(
                             drawerState = drawerState,
                             gesturesEnabled = showBottomBar,
                             drawerContent = {
-                                UraraDrawerSheet(
-                                    currentProfile = currentProfile,
-                                    currentUserHandle = currentUserHandle.orEmpty(),
-                                    onNavigate = { route -> navigateFromDrawer(route) },
-                                    onSwitchAccountClick = {
-                                        drawerScope.launch { drawerState.close() }
-                                        showAccountSwitcher = true
-                                    },
-                                    onSignOutClick = {
-                                        drawerScope.launch { drawerState.close() }
-                                        showSignOutConfirm = true
-                                    },
-                                )
+                                /*
+                                 * The drawer sheet is expensive to compose (profile header,
+                                 * navigation items, icons) and ModalNavigationDrawer always
+                                 * invokes drawerContent, even while closed. Defer composing it
+                                 * until the drawer is opened, dragged, or has been opened once.
+                                 */
+                                var hasBeenOpened by remember { mutableStateOf(false) }
+                                if (!hasBeenOpened) {
+                                    LaunchedEffect(drawerState) {
+                                        var lastOffset: Float? = null
+                                        snapshotFlow { drawerState.drawerOffset.value }
+                                            .collect { offset ->
+                                                if (offset.isFinite()) {
+                                                    val previous = lastOffset
+                                                    if (previous != null && offset != previous) {
+                                                        hasBeenOpened = true
+                                                    }
+                                                    lastOffset = offset
+                                                }
+                                            }
+                                    }
+                                }
+                                val isDrawerRevealed =
+                                    !drawerState.isClosed ||
+                                        drawerState.targetValue == DrawerValue.Open
+                                if (hasBeenOpened || isDrawerRevealed) {
+                                    UraraDrawerSheet(
+                                        currentProfile = currentProfile,
+                                        currentUserHandle = currentUserHandle.orEmpty(),
+                                        onNavigate = { route -> navigateFromDrawer(route) },
+                                        onSwitchAccountClick = {
+                                            drawerScope.launch { drawerState.close() }
+                                            showAccountSwitcher = true
+                                        },
+                                        onSignOutClick = {
+                                            drawerScope.launch { drawerState.close() }
+                                            showSignOutConfirm = true
+                                        },
+                                    )
+                                }
                             },
                         ) {
                             Scaffold(
@@ -546,3 +576,12 @@ fun UraraApp(
         }
     }
 }
+
+/*
+ * The drawer's offset is exposed as a State through the deprecated property; currentOffset
+ * throws before the drawer's anchors are laid out, so observe the State instead to detect
+ * drags that start while the drawer is still closed.
+ */
+@Suppress("DEPRECATION")
+private val DrawerState.drawerOffset: State<Float>
+    get() = offset
