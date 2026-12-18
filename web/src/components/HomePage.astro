@@ -361,6 +361,106 @@ const copy = HOME_COPY[lang];
             ))}
         </section>
 
+        <section
+            class="space-y-6 border-t border-slate-800 pt-8"
+            aria-labelledby="urara-support-heading"
+        >
+            <div class="space-y-2">
+                <h2
+                    id="urara-support-heading"
+                    class="text-base font-semibold text-white"
+                >
+                    {copy.supportTitle}
+                </h2>
+                <p class="max-w-2xl text-sm leading-relaxed text-slate-300">
+                    {copy.supportDesc}
+                </p>
+            </div>
+            <div class="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                <div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-semibold text-white">
+                            GitHub Sponsors
+                        </h3>
+                        <p class="text-xs leading-relaxed text-slate-400">
+                            {copy.supportGithubDesc}
+                        </p>
+                    </div>
+                    <iframe
+                        src="https://github.com/sponsors/rmc8/card"
+                        title="Sponsor rmc8"
+                        width="600"
+                        height="225"
+                        loading="lazy"
+                        style="border: 0; border-radius: 8px; width: 100%; max-width: 600px; height: 225px; background: #ffffff;"
+                    ></iframe>
+                    <a
+                        href="https://github.com/sponsors/rmc8"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-xs text-slate-400 underline transition-colors hover:text-slate-200"
+                    >
+                        {copy.supportLink} →
+                    </a>
+                </div>
+                <div class="grid gap-4">
+                    <div class="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                        <img
+                            src="/support/bmac-qr-code.png"
+                            alt="Buy Me a Coffee QR code"
+                            width="112"
+                            height="112"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-28 w-28 shrink-0 rounded-lg border border-slate-700 bg-white p-1.5 object-contain"
+                        />
+                        <div class="min-w-0 space-y-1.5">
+                            <h3 class="text-sm font-semibold text-white">
+                                Buy Me a Coffee
+                            </h3>
+                            <p class="text-xs leading-relaxed text-slate-400">
+                                {copy.supportBmacDesc}
+                            </p>
+                            <a
+                                href="https://buymeacoffee.com/rmc8"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-block text-xs text-slate-400 underline transition-colors hover:text-slate-200"
+                            >
+                                {copy.supportLink} →
+                            </a>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                        <img
+                            src="/support/ofuse-qrcode.svg"
+                            alt="OFUSE QR code"
+                            width="112"
+                            height="112"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-28 w-28 shrink-0 rounded-lg border border-slate-700 bg-white p-1.5 object-contain"
+                        />
+                        <div class="min-w-0 space-y-1.5">
+                            <h3 class="text-sm font-semibold text-white">
+                                OFUSE
+                            </h3>
+                            <p class="text-xs leading-relaxed text-slate-400">
+                                {copy.supportOfuseDesc}
+                            </p>
+                            <a
+                                href="https://ofuse.me/rmc8"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-block text-xs text-slate-400 underline transition-colors hover:text-slate-200"
+                            >
+                                {copy.supportLink} →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
     <script is:inline>
         (function () {

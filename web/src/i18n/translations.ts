@@ -22,6 +22,12 @@ export interface HomeCopy {
   navPrivacy: string;
   cards: { title: string; desc: string; body: string }[];
   footerPrivacy: string;
+  supportTitle: string;
+  supportDesc: string;
+  supportGithubDesc: string;
+  supportBmacDesc: string;
+  supportOfuseDesc: string;
+  supportLink: string;
 }
 
 export const HOME_COPY: Record<Locale, HomeCopy> = {
@@ -57,6 +63,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: 'Write connected multi-post threads on one screen, or paste long text and split it automatically.',
       },
     ],
+    supportTitle: 'Support Urara',
+    supportDesc: 'Urara is developed independently. If it helps you, you can support development through these services.',
+    supportGithubDesc: 'Recurring or one-time sponsorship via GitHub.',
+    supportBmacDesc: 'Send a one-time tip via Buy Me a Coffee.',
+    supportOfuseDesc: 'Support with OFUSE tips and reactions.',
+    supportLink: 'Open',
     footerPrivacy: 'Privacy Policy',
   },
   ja: {
@@ -91,6 +103,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: '複数の投稿をつなげて一度に投稿できます。300文字を超える長文もボタンひとつでちょうど良い長さに分けられます。',
       },
     ],
+    supportTitle: 'Uraraを応援する',
+    supportDesc: 'Uraraは個人で開発しています。役に立ったら、以下のサービスから開発を支援できます。',
+    supportGithubDesc: 'GitHubで継続的または一回限りのスポンサーができます。',
+    supportBmacDesc: 'Buy Me a Coffeeで一回限りの支援ができます。',
+    supportOfuseDesc: 'OFUSEで応援やリアクションを送れます。',
+    supportLink: '開く',
     footerPrivacy: 'プライバシーポリシー',
   },
   de: {
@@ -125,6 +143,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: 'Erstelle ganze Threads auf einem Bildschirm oder teile lange Texte per Fingertipp auf.',
       },
     ],
+    supportTitle: 'Urara unterstützen',
+    supportDesc: 'Urara wird unabhängig entwickelt. Wenn es dir hilft, kannst du die Entwicklung über diese Dienste unterstützen.',
+    supportGithubDesc: 'Wiederkehrende oder einmalige Unterstützung über GitHub.',
+    supportBmacDesc: 'Sende ein einmaliges Trinkgeld über Buy Me a Coffee.',
+    supportOfuseDesc: 'Unterstütze mit OFUSE-Trinkgeld und Reaktionen.',
+    supportLink: 'Öffnen',
     footerPrivacy: 'Datenschutz',
   },
   es: {
@@ -159,6 +183,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: 'Redacta hilos completos en una pantalla o divide textos largos con un solo toque.',
       },
     ],
+    supportTitle: 'Apoyar a Urara',
+    supportDesc: 'Urara se desarrolla de forma independiente. Si te resulta útil, puedes apoyar el desarrollo a través de estos servicios.',
+    supportGithubDesc: 'Patrocinio recurrente o único a través de GitHub.',
+    supportBmacDesc: 'Envía una propina única a través de Buy Me a Coffee.',
+    supportOfuseDesc: 'Apoya con propinas y reacciones en OFUSE.',
+    supportLink: 'Abrir',
     footerPrivacy: 'Política de privacidad',
   },
   fr: {
@@ -193,6 +223,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: 'Rédigez des fils complets sur un seul écran ou découpez un long texte en un geste.',
       },
     ],
+    supportTitle: 'Soutenir Urara',
+    supportDesc: 'Urara est développé de manière indépendante. S’il vous est utile, vous pouvez soutenir le développement via ces services.',
+    supportGithubDesc: 'Un parrainage récurrent ou ponctuel via GitHub.',
+    supportBmacDesc: 'Envoyez un don unique via Buy Me a Coffee.',
+    supportOfuseDesc: 'Soutenez avec des dons et des réactions OFUSE.',
+    supportLink: 'Ouvrir',
     footerPrivacy: 'Politique de confidentialité',
   },
   ko: {
@@ -227,6 +263,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: '한 화면에서 여러 스레드를 작성하고 300자 이상의 글도 탭 한 번으로 분할할 수 있습니다.',
       },
     ],
+    supportTitle: 'Urara 응원하기',
+    supportDesc: 'Urara는 개인이 개발하고 있습니다. 도움이 되었다면 아래 서비스로 개발을 지원할 수 있습니다.',
+    supportGithubDesc: 'GitHub에서 정기 또는 일회성 후원을 할 수 있습니다.',
+    supportBmacDesc: 'Buy Me a Coffee로 일회성 후원을 보낼 수 있습니다.',
+    supportOfuseDesc: 'OFUSE로 후원과 리액션을 보낼 수 있습니다.',
+    supportLink: '열기',
     footerPrivacy: '개인정보 처리방침',
   },
   pt: {
@@ -261,6 +303,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         body: 'Escreva tópicos completos em uma tela ou divida textos longos com um toque.',
       },
     ],
+    supportTitle: 'Apoiar o Urara',
+    supportDesc: 'O Urara é desenvolvido de forma independente. Se ele ajuda você, você pode apoiar o desenvolvimento por meio destes serviços.',
+    supportGithubDesc: 'Patrocínio recorrente ou único pelo GitHub.',
+    supportBmacDesc: 'Envie uma gorjeta única pelo Buy Me a Coffee.',
+    supportOfuseDesc: 'Apoie com gorjetas e reações no OFUSE.',
+    supportLink: 'Abrir',
     footerPrivacy: 'Política de Privacidade',
   },
 };
