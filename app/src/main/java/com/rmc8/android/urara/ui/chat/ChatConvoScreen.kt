@@ -71,6 +71,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.ui.util.asString
 
+private val MessageBubbleShape = RoundedCornerShape(16.dp)
+private val ReactionChipShape = RoundedCornerShape(12.dp)
+
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
@@ -276,6 +279,8 @@ fun ChatConvoScreen(
                 CircularProgressIndicator()
             }
         } else {
+            val reactionBorderMine = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary)
+            val reactionBorderOther = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -285,7 +290,11 @@ fun ChatConvoScreen(
                         .fillMaxSize()
                         .padding(innerPadding),
             ) {
-                items(uiState.messages, key = { it.id }) { message ->
+                items(
+                    items = uiState.messages,
+                    key = { it.id },
+                    contentType = { "message" },
+                ) { message ->
                     val isMine = uiState.currentUserDid != null && message.senderDid == uiState.currentUserDid
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -298,11 +307,11 @@ fun ChatConvoScreen(
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MessageBubbleShape,
                             modifier =
                                 Modifier
                                     .widthIn(max = 280.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(MessageBubbleShape)
                                     .then(
                                         if (!message.isDeleted) {
                                             Modifier.combinedClickable(
@@ -327,7 +336,7 @@ fun ChatConvoScreen(
                             )
                         }
                         if (!message.isDeleted && message.reactions.isNotEmpty()) {
-                            val grouped = message.reactions.groupBy { it.value }
+                            val grouped = remember(message.reactions) { message.reactions.groupBy { it.value } }
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -336,25 +345,17 @@ fun ChatConvoScreen(
                                 grouped.forEach { (emoji, list) ->
                                     val mineReacted = list.any { it.senderDid == uiState.currentUserDid }
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = ReactionChipShape,
                                         color =
                                             if (mineReacted) {
                                                 MaterialTheme.colorScheme.primaryContainer
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainerLow
                                             },
-                                        border =
-                                            BorderStroke(
-                                                0.5.dp,
-                                                if (mineReacted) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                },
-                                            ),
+                                        border = if (mineReacted) reactionBorderMine else reactionBorderOther,
                                         modifier =
                                             Modifier
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(ReactionChipShape)
                                                 .clickable { viewModel.toggleReaction(message, emoji) },
                                     ) {
                                         Text(

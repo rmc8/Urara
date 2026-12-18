@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -113,11 +112,14 @@ internal fun AttachedImagesStrip(
     onEditAlt: (Int) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    LazyRow(
+    Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
     ) {
-        itemsIndexed(images) { index, item ->
+        images.forEachIndexed { index, item ->
             Box(
                 modifier =
                     Modifier
@@ -536,11 +538,14 @@ internal fun CustomLinkChipsRow(
     enabled: Boolean,
     onRemove: (Int) -> Unit,
 ) {
-    LazyRow(
+    Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
     ) {
-        itemsIndexed(links) { index, span ->
+        links.forEachIndexed { index, span ->
             val label =
                 if (span.startChar in 0 until span.endChar && span.endChar <= text.length) {
                     text.substring(span.startChar, span.endChar)

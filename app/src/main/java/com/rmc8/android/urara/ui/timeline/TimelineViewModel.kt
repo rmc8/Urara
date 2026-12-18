@@ -2,6 +2,7 @@ package com.rmc8.android.urara.ui.timeline
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rmc8.android.urara.R
@@ -151,6 +152,7 @@ data class PostUiModel(
             }
 }
 
+@Immutable
 data class AttachedImageDraft(
     val uri: Uri,
     val alt: String = "",
