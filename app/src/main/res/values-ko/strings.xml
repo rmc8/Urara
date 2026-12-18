@@ -469,4 +469,5 @@
     <string name="settings_section_experimental">실험적 및 확장 기능</string>
     <string name="error_rate_limited">요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="error_server">서버 오류가 발생했습니다. 나중에 다시 시도해 주세요.</string>
+
 </resources>

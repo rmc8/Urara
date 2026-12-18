@@ -487,6 +487,12 @@ class AtProtoClient
             accountDid: String? = null,
         ) = postApi.createPostgateDisableQuotes(postUri, accountDid)
 
+        suspend fun editPost(
+            postUri: String,
+            text: String,
+            facets: List<Facet> = emptyList(),
+        ): CreateRecordResponse = postApi.editPost(postUri, text, facets)
+
         suspend fun deletePost(postUri: String) = postApi.deletePost(postUri)
 
         suspend fun getPostEditTarget(postUri: String): PostEditTarget = postApi.getPostEditTarget(postUri)

@@ -290,6 +290,9 @@ class AppViewModel
                     .map { it?.did }
                     .distinctUntilChanged()
                     .collect { did ->
+                        _postEditOverlays.value = emptyMap()
+                        _postEditUi.value = PostEditUiState()
+                        _postEditHistoryUi.value = PostEditHistoryUiState()
                         if (did == null) {
                             _currentProfile.value = null
                             _hiddenPostUris.value = emptySet()

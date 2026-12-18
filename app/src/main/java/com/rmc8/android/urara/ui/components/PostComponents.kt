@@ -195,9 +195,69 @@ fun PostItem(
     showTopThreadLine: Boolean = false,
     showBottomThreadLine: Boolean = false,
 ) {
-    val accentColor = MaterialTheme.colorScheme.primary
     val extraActions = LocalPostExtraActions.current
     val post = extraActions.editedPosts[postModel.uri]?.let { postModel.applyEditOverlay(it) } ?: postModel
+    PostItemContent(
+        post = post,
+        onPostClick = onPostClick,
+        onLikeClick = onLikeClick,
+        onRepostClick = onRepostClick,
+        onImageClick = onImageClick,
+        onExternalLinkClick = onExternalLinkClick,
+        modifier = modifier,
+        onReplyClick = onReplyClick,
+        onAuthorClick = onAuthorClick,
+        onTagClick = onTagClick,
+        onMuteTag = onMuteTag,
+        showPostInspector = showPostInspector,
+        zenMode = zenMode,
+        onVideoClick = onVideoClick,
+        onQuoteClick = onQuoteClick,
+        onCollectionClick = onCollectionClick,
+        onRepostCountClick = onRepostCountClick,
+        onLikeCountClick = onLikeCountClick,
+        onQuoteCountClick = onQuoteCountClick,
+        isOwnPost = isOwnPost,
+        onDeleteClick = onDeleteClick,
+        onMuteAuthorClick = onMuteAuthorClick,
+        onBlockAuthorClick = onBlockAuthorClick,
+        isFocused = isFocused,
+        showTopThreadLine = showTopThreadLine,
+        showBottomThreadLine = showBottomThreadLine,
+    )
+}
+
+@Composable
+private fun PostItemContent(
+    post: PostUiModel,
+    onPostClick: () -> Unit,
+    onLikeClick: () -> Unit,
+    onRepostClick: () -> Unit,
+    onImageClick: (List<PostImageUiModel>, Int) -> Unit,
+    onExternalLinkClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onReplyClick: () -> Unit = onPostClick,
+    onAuthorClick: ((String) -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
+    onMuteTag: ((String) -> Unit)? = null,
+    showPostInspector: Boolean = false,
+    zenMode: Boolean = false,
+    onVideoClick: ((String) -> Unit)? = null,
+    onQuoteClick: (() -> Unit)? = null,
+    onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
+    onRepostCountClick: (() -> Unit)? = null,
+    onLikeCountClick: (() -> Unit)? = null,
+    onQuoteCountClick: (() -> Unit)? = null,
+    isOwnPost: Boolean = false,
+    onDeleteClick: (() -> Unit)? = null,
+    onMuteAuthorClick: (() -> Unit)? = null,
+    onBlockAuthorClick: (() -> Unit)? = null,
+    isFocused: Boolean = false,
+    showTopThreadLine: Boolean = false,
+    showBottomThreadLine: Boolean = false,
+) {
+    val accentColor = MaterialTheme.colorScheme.primary
+    val extraActions = LocalPostExtraActions.current
     if (!isFocused && post.uri in extraActions.hiddenPostUris) {
         return
     }

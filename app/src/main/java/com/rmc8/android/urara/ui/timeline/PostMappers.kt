@@ -64,7 +64,7 @@ internal fun PostView.toUiModel(
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
         createdAtIso = record.createdAt.ifBlank { indexedAt },
         indexedAtIso = indexedAt,
-        editedAt = editedAt,
+        editedAt = editedAt?.trim()?.takeIf { it.isNotBlank() },
         langs = record.langs.orEmpty(),
         quotedRecordCid = extractQuotedRecordCid(record.embed),
         via = record.via?.trim()?.takeIf { it.isNotBlank() },

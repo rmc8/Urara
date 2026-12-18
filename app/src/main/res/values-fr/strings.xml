@@ -469,4 +469,5 @@
     <string name="settings_section_experimental">Fonctionnalités expérimentales</string>
     <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer dans un instant.</string>
     <string name="error_server">Erreur du serveur. Veuillez réessayer plus tard.</string>
+
 </resources>

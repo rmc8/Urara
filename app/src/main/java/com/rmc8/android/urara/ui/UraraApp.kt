@@ -138,6 +138,7 @@ fun UraraApp(
                         var showAccountSwitcher by remember { mutableStateOf(false) }
                         var showSignOutConfirm by remember { mutableStateOf(false) }
                         var pendingReportPost by remember { mutableStateOf<PostUiModel?>(null) }
+
                         val appSnackbarHostState = remember { SnackbarHostState() }
                         val context = LocalContext.current
                         val resources = LocalResources.current

@@ -469,4 +469,5 @@
     <string name="settings_section_experimental">Experimentelle Funktionen</string>
     <string name="error_rate_limited">Zu viele Anfragen. Bitte versuche es gleich noch einmal.</string>
     <string name="error_server">Serverfehler. Bitte versuche es später erneut.</string>
+
 </resources>
