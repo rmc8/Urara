@@ -1252,7 +1252,10 @@ private fun splitTextForThread(
 
 private val COMPOSER_HIGHLIGHT_REGEX = Regex("""(https?://\S+|@[A-Za-z0-9._-]+|#[^\s#]+)""")
 
-private fun composeRichTextVisualTransformation(highlightColor: androidx.compose.ui.graphics.Color): androidx.compose.ui.text.input.VisualTransformation =
+internal fun composeRichTextVisualTransformation(
+    highlightColor: androidx.compose.ui.graphics.Color,
+    customLinks: List<com.rmc8.android.urara.ui.util.CustomLinkSpan> = emptyList(),
+): androidx.compose.ui.text.input.VisualTransformation =
     androidx.compose.ui.text.input.VisualTransformation { text ->
         val annotated =
             androidx.compose.ui.text.buildAnnotatedString {
@@ -1265,6 +1268,19 @@ private fun composeRichTextVisualTransformation(highlightColor: androidx.compose
                         start = match.range.first,
                         end = match.range.last + 1,
                     )
+                }
+                customLinks.forEach { span ->
+                    if (span.startChar in 0 until span.endChar && span.endChar <= text.text.length) {
+                        addStyle(
+                            style =
+                                androidx.compose.ui.text.SpanStyle(
+                                    color = highlightColor,
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                                ),
+                            start = span.startChar,
+                            end = span.endChar,
+                        )
+                    }
                 }
             }
         androidx.compose.ui.text.input.TransformedText(

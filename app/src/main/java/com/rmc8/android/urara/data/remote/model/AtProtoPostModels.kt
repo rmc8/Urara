@@ -104,6 +104,12 @@ data class LinkAssociatedRef(
     val cid: String,
 )
 
+data class PostEditLink(
+    val startChar: Int,
+    val endChar: Int,
+    val uri: String,
+)
+
 data class PostEditTarget(
     val cid: String = "",
     val text: String = "",
@@ -111,6 +117,7 @@ data class PostEditTarget(
     val imageAlts: List<String> = emptyList(),
     val labels: List<String> = emptyList(),
     val canLabel: Boolean = false,
+    val links: List<PostEditLink> = emptyList(),
 )
 
 enum class PostEditFailure {

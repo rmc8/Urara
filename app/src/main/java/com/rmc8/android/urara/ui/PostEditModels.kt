@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.ui
 
+import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.PostEditTarget
 import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.util.UiText
@@ -35,6 +36,7 @@ data class PostEditOverlay(
     val editedAt: String,
     val langs: List<String>,
     val imageAlts: List<String>? = null,
+    val facets: List<Facet>? = null,
 )
 
 internal fun PostUiModel.applyEditOverlay(overlay: PostEditOverlay): PostUiModel {
@@ -50,5 +52,6 @@ internal fun PostUiModel.applyEditOverlay(overlay: PostEditOverlay): PostUiModel
         editedAt = overlay.editedAt,
         langs = overlay.langs,
         images = updatedImages,
+        facets = overlay.facets ?: facets,
     )
 }
