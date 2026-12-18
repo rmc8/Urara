@@ -50,9 +50,11 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircleFilled
@@ -116,6 +118,8 @@ import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.ImageLayoutMode
+import com.rmc8.android.urara.ui.PostEditOverlay
+import com.rmc8.android.urara.ui.applyEditOverlay
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -125,6 +129,7 @@ import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedUnavailableReason
 import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
 import java.time.Instant
@@ -153,6 +158,9 @@ data class PostExtraActions(
     val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
     val standardSiteReactions: Map<String, StandardSiteReactionState> = emptyMap(),
     val onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
+    val editedPosts: Map<String, PostEditOverlay> = emptyMap(),
+    val onEditPost: ((PostUiModel) -> Unit)? = null,
+    val onOpenEditHistory: ((PostUiModel) -> Unit)? = null,
 )
 
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
@@ -160,7 +168,7 @@ val LocalAccountReportAction = compositionLocalOf<((did: String, reasonType: Str
 
 @Composable
 fun PostItem(
-    post: PostUiModel,
+    postModel: PostUiModel,
     onPostClick: () -> Unit,
     onLikeClick: () -> Unit,
     onRepostClick: () -> Unit,
@@ -189,6 +197,7 @@ fun PostItem(
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     val extraActions = LocalPostExtraActions.current
+    val post = extraActions.editedPosts[postModel.uri]?.let { postModel.applyEditOverlay(it) } ?: postModel
     if (!isFocused && post.uri in extraActions.hiddenPostUris) {
         return
     }
@@ -338,6 +347,19 @@ fun PostItem(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                        )
+                    }
+                    if (!post.editedAt.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.post_edited),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier =
+                                Modifier.clickable(enabled = extraActions.onOpenEditHistory != null) {
+                                    extraActions.onOpenEditHistory?.invoke(post)
+                                },
                         )
                     }
                 }
@@ -490,6 +512,7 @@ fun PostItem(
                     QuotedPostCard(
                         quoted = post.quotedPost,
                         onImageClick = { index -> onImageClick(post.quotedPost.images, index) },
+                        quotedCid = post.quotedRecordCid,
                     )
                 } else if (post.quotedCollection != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -883,6 +906,46 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         extraActions.onTogglePinPost.invoke(post)
+                                    },
+                                )
+                            }
+                            if (isOwnPost &&
+                                extraActions.onEditPost != null &&
+                                PostEditRules.canEditPost(
+                                    isOwnPost = true,
+                                    editedAt = post.editedAt,
+                                    indexedAt = post.indexedAtIso,
+                                    createdAt = post.createdAtIso,
+                                )
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_edit)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onEditPost.invoke(post)
+                                    },
+                                )
+                            }
+                            if (!post.editedAt.isNullOrBlank() && extraActions.onOpenEditHistory != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_edit_history)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onOpenEditHistory.invoke(post)
                                     },
                                 )
                             }

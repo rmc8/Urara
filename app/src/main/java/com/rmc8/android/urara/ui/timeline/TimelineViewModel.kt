@@ -75,10 +75,12 @@ data class ExternalLinkUiModel(
 
 data class QuotedPostUiModel(
     val uri: String,
+    val cid: String? = null,
     val authorDisplayName: String,
     val authorHandle: String,
     val authorAvatarUrl: String?,
     val text: String,
+    val editedAt: String? = null,
     val images: List<PostImageUiModel> = emptyList(),
 )
 
@@ -123,6 +125,10 @@ data class PostUiModel(
     val quotedCollection: QuotedCollectionUiModel? = null,
     val relativeTime: UiText,
     val createdAtIso: String = "",
+    val indexedAtIso: String = "",
+    val editedAt: String? = null,
+    val langs: List<String> = emptyList(),
+    val quotedRecordCid: String? = null,
     val via: String? = null,
     val repostedBy: String?,
     val isPinned: Boolean = false,

@@ -27,6 +27,7 @@ data class PostView(
     val likeCount: Int = 0,
     val quoteCount: Int = 0,
     val indexedAt: String = "",
+    val editedAt: String? = null,
     val viewer: ViewerState? = null,
 )
 
@@ -37,6 +38,19 @@ data class PostRecord(
     val facets: List<Facet> = emptyList(),
     val reply: ReplyRef? = null,
     val via: String? = null,
+    val langs: List<String>? = null,
+    val embed: JsonObject? = null,
+    val labels: JsonObject? = null,
+)
+
+@Serializable
+data class GetPostVersionsResponse(
+    val versions: List<PostView> = emptyList(),
+)
+
+@Serializable
+data class GetPostsResponse(
+    val posts: List<PostView> = emptyList(),
 )
 
 @Serializable

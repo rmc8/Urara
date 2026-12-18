@@ -185,7 +185,7 @@ fun BookmarksScreen(
                         ) { post ->
                             CompositionLocalProvider(LocalPostExtraActions provides localExtraActions) {
                                 PostItem(
-                                    post = post,
+                                    postModel = post,
                                     onPostClick = { onPostClick(post.uri) },
                                     onReplyClick = { onPostClick(post.uri) },
                                     onLikeClick = { viewModel.toggleLike(post) },

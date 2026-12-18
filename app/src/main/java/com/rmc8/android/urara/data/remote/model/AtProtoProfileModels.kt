@@ -19,6 +19,7 @@ data class AuthorProfile(
     val associated: AssociatedState? = null,
     val links: List<ProfileLink> = emptyList(),
     val pinnedPost: StrongRef? = null,
+    val createdAt: String? = null,
 )
 
 @Serializable

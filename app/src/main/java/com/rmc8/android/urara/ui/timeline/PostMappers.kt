@@ -63,6 +63,10 @@ internal fun PostView.toUiModel(
         quotedCollection = quoteInfo.collection,
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
         createdAtIso = record.createdAt.ifBlank { indexedAt },
+        indexedAtIso = indexedAt,
+        editedAt = editedAt,
+        langs = record.langs.orEmpty(),
+        quotedRecordCid = extractQuotedRecordCid(record.embed),
         via = record.via?.trim()?.takeIf { it.isNotBlank() },
         repostedBy = repostedBy,
         isPinned = isPinned,
@@ -268,6 +272,31 @@ internal fun extractStandardSiteSubjectUri(
     }
 }
 
+private fun extractQuotedRecordCid(embed: JsonObject?): String? {
+    if (embed == null) return null
+    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull ?: return null
+    val recordRef =
+        when (type) {
+            "app.bsky.embed.record" -> {
+                embed["record"]?.jsonObject
+            }
+
+            "app.bsky.embed.recordWithMedia" -> {
+                val recordObj = embed["record"]?.jsonObject
+                recordObj?.get("record")?.jsonObject ?: recordObj
+            }
+
+            else -> {
+                null
+            }
+        } ?: return null
+    return recordRef["cid"]
+        ?.jsonPrimitive
+        ?.contentOrNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+}
+
 private data class QuotedEmbedResult(
     val post: QuotedPostUiModel? = null,
     val unavailableReason: QuotedUnavailableReason? = null,
@@ -308,10 +337,12 @@ private fun extractQuotedEmbed(embed: JsonObject?): QuotedEmbedResult {
                 post =
                     QuotedPostUiModel(
                         uri = uri,
+                        cid = viewRecord["cid"]?.jsonPrimitive?.contentOrNull,
                         authorDisplayName = displayName,
                         authorHandle = handle,
                         authorAvatarUrl = avatarUrl,
                         text = valueText,
+                        editedAt = viewRecord["editedAt"]?.jsonPrimitive?.contentOrNull,
                         images = quotedImages,
                     ),
             )

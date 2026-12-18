@@ -416,7 +416,7 @@ fun SearchScreen(
                                         contentType = { it.contentType },
                                     ) { post ->
                                         PostItem(
-                                            post = post,
+                                            postModel = post,
                                             onPostClick = { onPostClick(post.uri) },
                                             onReplyClick = { onPostClick(post.uri) },
                                             onLikeClick = { viewModel.toggleLike(post) },

@@ -374,7 +374,7 @@ fun TimelineScreen(
                                 contentType = { it.contentType },
                             ) { post ->
                                 PostItem(
-                                    post = post,
+                                    postModel = post,
                                     onPostClick = { onPostClick(post.uri) },
                                     onLikeClick = { viewModel.toggleLike(post) },
                                     onRepostClick = { viewModel.toggleRepost(post) },

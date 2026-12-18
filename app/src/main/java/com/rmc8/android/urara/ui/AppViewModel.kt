@@ -111,6 +111,8 @@ import com.rmc8.android.urara.data.local.ThemeSettings
 import com.rmc8.android.urara.data.local.UserSession
 import com.rmc8.android.urara.data.remote.AtProtoClient
 import com.rmc8.android.urara.data.remote.model.AuthorProfile
+import com.rmc8.android.urara.data.remote.model.PostEditException
+import com.rmc8.android.urara.data.remote.model.PostEditFailure
 import com.rmc8.android.urara.ui.bookmarks.BookmarksScreen
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
@@ -155,8 +157,12 @@ import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
+import com.rmc8.android.urara.ui.timeline.toUiModel
 import com.rmc8.android.urara.ui.util.BskyDeepLink
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.PostEditRules
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
+import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -168,6 +174,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import javax.inject.Inject
 
 sealed interface AuthState {
@@ -267,6 +274,12 @@ class AppViewModel
         val mutedThreadRoots: StateFlow<Set<String>> = _mutedThreadRoots.asStateFlow()
         private val _standardSiteReactions = MutableStateFlow<Map<String, StandardSiteReactionState>>(emptyMap())
         val standardSiteReactions: StateFlow<Map<String, StandardSiteReactionState>> = _standardSiteReactions.asStateFlow()
+        private val _postEditOverlays = MutableStateFlow<Map<String, PostEditOverlay>>(emptyMap())
+        val postEditOverlays: StateFlow<Map<String, PostEditOverlay>> = _postEditOverlays.asStateFlow()
+        private val _postEditUi = MutableStateFlow(PostEditUiState())
+        val postEditUi: StateFlow<PostEditUiState> = _postEditUi.asStateFlow()
+        private val _postEditHistoryUi = MutableStateFlow(PostEditHistoryUiState())
+        val postEditHistoryUi: StateFlow<PostEditHistoryUiState> = _postEditHistoryUi.asStateFlow()
 
         init {
             viewModelScope.launch {
@@ -529,5 +542,206 @@ class AppViewModel
                     }.isSuccess
                 onResult(ok)
             }
+        }
+
+        fun openPostEdit(post: PostUiModel) {
+            val canEdit =
+                PostEditRules.canEditPost(
+                    isOwnPost = true,
+                    editedAt = post.editedAt,
+                    indexedAt = post.indexedAtIso,
+                    createdAt = post.createdAtIso,
+                )
+            if (!canEdit) {
+                _postEditUi.value =
+                    PostEditUiState(
+                        visible = true,
+                        post = post,
+                        blocked = PostEditBlocked.EXPIRED,
+                    )
+                return
+            }
+            _postEditUi.value =
+                PostEditUiState(
+                    visible = true,
+                    loading = true,
+                    post = post,
+                )
+            viewModelScope.launch {
+                runCatching {
+                    val target = atProtoClient.getPostEditTarget(post.uri)
+                    val profile =
+                        runCatching { atProtoClient.getProfile(post.authorDid) }.getOrNull()
+                    val waitDays =
+                        PostEditRules.accountEditWaitDays(
+                            profile?.createdAt,
+                            System.currentTimeMillis(),
+                        )
+                    val blocked =
+                        when {
+                            PostEditRules.editTimeRemaining(post.indexedAtIso, post.createdAtIso) <= 0L -> {
+                                PostEditBlocked.EXPIRED
+                            }
+
+                            waitDays > 0 -> {
+                                PostEditBlocked.ACCOUNT_TOO_NEW
+                            }
+
+                            post.cid.isNotBlank() && target.cid != post.cid -> {
+                                PostEditBlocked.CHANGED
+                            }
+
+                            else -> {
+                                null
+                            }
+                        }
+                    _postEditUi.update { current ->
+                        if (current.post?.uri != post.uri) {
+                            current
+                        } else {
+                            current.copy(
+                                loading = false,
+                                target = target,
+                                blocked = blocked,
+                                waitDays = waitDays,
+                            )
+                        }
+                    }
+                }.onFailure { error ->
+                    _postEditUi.update { current ->
+                        if (current.post?.uri != post.uri) {
+                            current
+                        } else {
+                            current.copy(
+                                loading = false,
+                                error = error.toUiText(R.string.error_post_edit),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        fun closePostEdit() {
+            if (_postEditUi.value.saving) return
+            _postEditUi.value = PostEditUiState()
+        }
+
+        fun savePostEdit(
+            text: String,
+            langs: List<String>,
+            alts: List<String>?,
+            newLabels: List<String>,
+        ) {
+            val state = _postEditUi.value
+            val post = state.post ?: return
+            val target = state.target ?: return
+            if (state.saving) return
+            val trimmed = text.trim()
+            if (trimmed.isEmpty()) return
+            _postEditUi.update { it.copy(saving = true, error = null) }
+            viewModelScope.launch {
+                runCatching {
+                    val facets =
+                        RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                            atProtoClient.resolveHandle(handle)
+                        }
+                    atProtoClient.updatePostEdit(
+                        postUri = post.uri,
+                        expectedCid = target.cid,
+                        text = trimmed,
+                        facets = facets,
+                        langs = langs,
+                        alts = alts,
+                        newLabels = newLabels,
+                    )
+                }.onSuccess { response ->
+                    val overlay =
+                        PostEditOverlay(
+                            text = trimmed,
+                            cid = response.cid,
+                            editedAt = Instant.now().toString(),
+                            langs = langs,
+                            imageAlts = alts,
+                        )
+                    _postEditOverlays.update { it + (post.uri to overlay) }
+                    _postEditUi.value = PostEditUiState()
+                }.onFailure { error ->
+                    val blocked =
+                        when ((error as? PostEditException)?.failure) {
+                            PostEditFailure.EXPIRED -> {
+                                PostEditBlocked.EXPIRED
+                            }
+
+                            PostEditFailure.ACCOUNT_TOO_NEW -> {
+                                PostEditBlocked.ACCOUNT_TOO_NEW
+                            }
+
+                            PostEditFailure.CHANGED, PostEditFailure.NOT_CONFIRMED -> {
+                                PostEditBlocked.CHANGED
+                            }
+
+                            else -> {
+                                null
+                            }
+                        }
+                    _postEditUi.update { current ->
+                        if (!current.saving) {
+                            current
+                        } else {
+                            current.copy(
+                                saving = false,
+                                blocked = blocked ?: current.blocked,
+                                target = if (blocked != null) null else current.target,
+                                error =
+                                    if (blocked == null) {
+                                        error.toUiText(R.string.error_post_edit)
+                                    } else {
+                                        null
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        fun openPostEditHistory(post: PostUiModel) {
+            _postEditHistoryUi.value =
+                PostEditHistoryUiState(
+                    visible = true,
+                    loading = true,
+                    postUri = post.uri,
+                )
+            viewModelScope.launch {
+                runCatching { atProtoClient.getPostVersions(post.uri) }
+                    .onSuccess { versions ->
+                        _postEditHistoryUi.update { current ->
+                            if (current.postUri != post.uri) {
+                                current
+                            } else {
+                                current.copy(
+                                    loading = false,
+                                    versions = versions.map { it.toUiModel() },
+                                )
+                            }
+                        }
+                    }.onFailure { error ->
+                        _postEditHistoryUi.update { current ->
+                            if (current.postUri != post.uri) {
+                                current
+                            } else {
+                                current.copy(
+                                    loading = false,
+                                    error = error.toUiText(R.string.error_network),
+                                )
+                            }
+                        }
+                    }
+            }
+        }
+
+        fun closePostEditHistory() {
+            _postEditHistoryUi.value = PostEditHistoryUiState()
         }
     }

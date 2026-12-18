@@ -56,6 +56,8 @@ import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
+import com.rmc8.android.urara.ui.components.PostEditDialog
+import com.rmc8.android.urara.ui.components.PostEditHistoryDialog
 import com.rmc8.android.urara.ui.components.PostExtraActions
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -87,6 +89,9 @@ fun UraraApp(
     val hiddenPostUris by appViewModel.hiddenPostUris.collectAsStateWithLifecycle()
     val mutedThreadRoots by appViewModel.mutedThreadRoots.collectAsStateWithLifecycle()
     val standardSiteReactions by appViewModel.standardSiteReactions.collectAsStateWithLifecycle()
+    val postEditOverlays by appViewModel.postEditOverlays.collectAsStateWithLifecycle()
+    val postEditUi by appViewModel.postEditUi.collectAsStateWithLifecycle()
+    val postEditHistoryUi by appViewModel.postEditHistoryUi.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
         CompositionLocalProvider(
@@ -415,6 +420,9 @@ fun UraraApp(
                                                     }
                                                 }
                                             },
+                                            editedPosts = postEditOverlays,
+                                            onEditPost = { post -> appViewModel.openPostEdit(post) },
+                                            onOpenEditHistory = { post -> appViewModel.openPostEditHistory(post) },
                                         ),
                                     LocalAccountReportAction provides { did, reasonType, note ->
                                         appViewModel.reportAccount(did, reasonType, note) { ok ->
@@ -453,6 +461,17 @@ fun UraraApp(
                                 }
                             }
                         }
+                        PostEditDialog(
+                            state = postEditUi,
+                            onDismiss = { appViewModel.closePostEdit() },
+                            onSave = { text, langs, alts, labels ->
+                                appViewModel.savePostEdit(text, langs, alts, labels)
+                            },
+                        )
+                        PostEditHistoryDialog(
+                            state = postEditHistoryUi,
+                            onDismiss = { appViewModel.closePostEditHistory() },
+                        )
                         UraraGlobalDialogs(
                             expiredSession = activeSession?.takeIf { it.isSessionExpired },
                             isOnAddAccountRoute = currentDest?.hasRoute<AddAccountRoute>() == true,
