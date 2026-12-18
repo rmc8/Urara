@@ -16,6 +16,7 @@ import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
 import com.rmc8.android.urara.data.remote.model.PostEditException
 import com.rmc8.android.urara.data.remote.model.PostEditFailure
+import com.rmc8.android.urara.data.remote.model.PostEditLink
 import com.rmc8.android.urara.data.remote.model.PostEditTarget
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRef
@@ -48,6 +49,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,7 +77,67 @@ internal fun extractPostEditTarget(
         imageAlts = extractRecordImageAlts(record),
         labels = labels,
         canLabel = canAddSelfLabels(record),
+        links = extractRecordEditLinks(record, text),
     )
+}
+
+private fun extractRecordEditLinks(
+    record: JsonObject,
+    text: String,
+): List<PostEditLink> {
+    val facets = record["facets"] as? JsonArray ?: return emptyList()
+    return facets
+        .mapNotNull { facetElement ->
+            val facet = runCatching { facetElement.jsonObject }.getOrNull() ?: return@mapNotNull null
+            val index = facet["index"]?.jsonObject ?: return@mapNotNull null
+            val startByte = index["byteStart"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            val endByte = index["byteEnd"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            val uri =
+                facet["features"]
+                    ?.jsonArray
+                    ?.firstNotNullOfOrNull { featureElement ->
+                        val feature = runCatching { featureElement.jsonObject }.getOrNull() ?: return@firstNotNullOfOrNull null
+                        val type = feature["\$type"]?.jsonPrimitive?.contentOrNull
+                        if (type == "app.bsky.richtext.facet#link") {
+                            feature["uri"]?.jsonPrimitive?.contentOrNull
+                        } else {
+                            null
+                        }
+                    } ?: return@mapNotNull null
+            val startChar = utf8ByteOffsetToCharIndex(text, startByte)
+            val endChar = utf8ByteOffsetToCharIndex(text, endByte)
+            if (startChar !in 0 until endChar || endChar > text.length) return@mapNotNull null
+            if (text.substring(startChar, endChar) == uri) return@mapNotNull null
+            PostEditLink(startChar = startChar, endChar = endChar, uri = uri)
+        }.distinct()
+}
+
+private fun utf8ByteOffsetToCharIndex(
+    text: String,
+    byteOffset: Int,
+): Int {
+    if (byteOffset <= 0) return 0
+    var bytes = 0
+    var charIndex = 0
+    while (charIndex < text.length && bytes < byteOffset) {
+        val high = text[charIndex]
+        val isPair =
+            Character.isHighSurrogate(high) &&
+                charIndex + 1 < text.length &&
+                Character.isLowSurrogate(text[charIndex + 1])
+        val codePoint = if (isPair) Character.toCodePoint(high, text[charIndex + 1]) else high.code
+        val byteLength =
+            when {
+                codePoint <= 0x7F -> 1
+                codePoint <= 0x7FF -> 2
+                codePoint <= 0xFFFF -> 3
+                else -> 4
+            }
+        if (bytes + byteLength > byteOffset) break
+        bytes += byteLength
+        charIndex += if (isPair) 2 else 1
+    }
+    return charIndex
 }
 
 internal fun buildEditedPostRecord(

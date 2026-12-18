@@ -160,10 +160,13 @@ import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import com.rmc8.android.urara.ui.timeline.toUiModel
 import com.rmc8.android.urara.ui.util.BskyDeepLink
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -280,6 +283,9 @@ class AppViewModel
         val postEditUi: StateFlow<PostEditUiState> = _postEditUi.asStateFlow()
         private val _postEditHistoryUi = MutableStateFlow(PostEditHistoryUiState())
         val postEditHistoryUi: StateFlow<PostEditHistoryUiState> = _postEditHistoryUi.asStateFlow()
+        private val _postEditMentionSuggestions = MutableStateFlow<List<AuthorProfile>>(emptyList())
+        val postEditMentionSuggestions: StateFlow<List<AuthorProfile>> = _postEditMentionSuggestions.asStateFlow()
+        private var postEditMentionSearchJob: Job? = null
 
         init {
             viewModelScope.launch {
@@ -293,6 +299,7 @@ class AppViewModel
                         _postEditOverlays.value = emptyMap()
                         _postEditUi.value = PostEditUiState()
                         _postEditHistoryUi.value = PostEditHistoryUiState()
+                        clearPostEditMentionSuggestions()
                         if (did == null) {
                             _currentProfile.value = null
                             _hiddenPostUris.value = emptySet()
@@ -628,10 +635,36 @@ class AppViewModel
         fun closePostEdit() {
             if (_postEditUi.value.saving) return
             _postEditUi.value = PostEditUiState()
+            clearPostEditMentionSuggestions()
+        }
+
+        fun updatePostEditMentionQuery(query: String?) {
+            postEditMentionSearchJob?.cancel()
+            val trimmed = query?.trim().orEmpty()
+            if (trimmed.isEmpty()) {
+                _postEditMentionSuggestions.value = emptyList()
+                return
+            }
+            postEditMentionSearchJob =
+                viewModelScope.launch {
+                    delay(180)
+                    runCatching { atProtoClient.searchActorsTypeahead(query = trimmed, limit = 8) }
+                        .onSuccess { response ->
+                            _postEditMentionSuggestions.value = response.actors
+                        }.onFailure {
+                            _postEditMentionSuggestions.value = emptyList()
+                        }
+                }
+        }
+
+        private fun clearPostEditMentionSuggestions() {
+            postEditMentionSearchJob?.cancel()
+            _postEditMentionSuggestions.value = emptyList()
         }
 
         fun savePostEdit(
             text: String,
+            customLinks: List<CustomLinkSpan>,
             langs: List<String>,
             alts: List<String>?,
             newLabels: List<String>,
@@ -642,23 +675,32 @@ class AppViewModel
             if (state.saving) return
             val trimmed = text.trim()
             if (trimmed.isEmpty()) return
+            val leadingTrim = text.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
+            val adjustedLinks =
+                customLinks.mapNotNull { span ->
+                    val start = (span.startChar - leadingTrim).coerceAtLeast(0)
+                    val end = (span.endChar - leadingTrim).coerceAtMost(trimmed.length)
+                    if (start < end) span.copy(startChar = start, endChar = end) else null
+                }
             _postEditUi.update { it.copy(saving = true, error = null) }
             viewModelScope.launch {
                 runCatching {
                     val facets =
-                        RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                        RichTextFacetBuilder.buildFacets(trimmed, adjustedLinks) { handle ->
                             atProtoClient.resolveHandle(handle)
                         }
-                    atProtoClient.updatePostEdit(
-                        postUri = post.uri,
-                        expectedCid = target.cid,
-                        text = trimmed,
-                        facets = facets,
-                        langs = langs,
-                        alts = alts,
-                        newLabels = newLabels,
-                    )
-                }.onSuccess { response ->
+                    val response =
+                        atProtoClient.updatePostEdit(
+                            postUri = post.uri,
+                            expectedCid = target.cid,
+                            text = trimmed,
+                            facets = facets,
+                            langs = langs,
+                            alts = alts,
+                            newLabels = newLabels,
+                        )
+                    response to facets
+                }.onSuccess { (response, facets) ->
                     val overlay =
                         PostEditOverlay(
                             text = trimmed,
@@ -666,9 +708,11 @@ class AppViewModel
                             editedAt = Instant.now().toString(),
                             langs = langs,
                             imageAlts = alts,
+                            facets = facets,
                         )
                     _postEditOverlays.update { it + (post.uri to overlay) }
                     _postEditUi.value = PostEditUiState()
+                    clearPostEditMentionSuggestions()
                 }.onFailure { error ->
                     val blocked =
                         when ((error as? PostEditException)?.failure) {

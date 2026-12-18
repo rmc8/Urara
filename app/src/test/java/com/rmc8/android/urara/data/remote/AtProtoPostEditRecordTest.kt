@@ -1,5 +1,6 @@
 package com.rmc8.android.urara.data.remote
 
+import com.rmc8.android.urara.data.remote.model.PostEditLink
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -87,6 +88,47 @@ class AtProtoPostEditRecordTest {
         assertEquals(listOf("cat", ""), target.imageAlts)
         assertEquals(listOf("spam"), target.labels)
         assertTrue(target.canLabel)
+    }
+
+    @Test
+    fun `extractPostEditTarget reads custom link spans using utf8 byte offsets`() {
+        val record =
+            buildJsonObject {
+                put("\$type", JsonPrimitive("app.bsky.feed.post"))
+                put("text", JsonPrimitive("詳細はこちら"))
+                put(
+                    "facets",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put(
+                                    "index",
+                                    buildJsonObject {
+                                        put("byteStart", JsonPrimitive(9))
+                                        put("byteEnd", JsonPrimitive(18))
+                                    },
+                                )
+                                put(
+                                    "features",
+                                    buildJsonArray {
+                                        add(
+                                            buildJsonObject {
+                                                put("\$type", JsonPrimitive("app.bsky.richtext.facet#link"))
+                                                put("uri", JsonPrimitive("https://example.com"))
+                                            },
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
+        val target = extractPostEditTarget(record, "bafy")
+        assertEquals(
+            listOf(PostEditLink(startChar = 3, endChar = 6, uri = "https://example.com")),
+            target.links,
+        )
     }
 
     @Test

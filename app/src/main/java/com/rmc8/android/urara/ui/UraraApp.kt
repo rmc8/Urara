@@ -92,6 +92,7 @@ fun UraraApp(
     val postEditOverlays by appViewModel.postEditOverlays.collectAsStateWithLifecycle()
     val postEditUi by appViewModel.postEditUi.collectAsStateWithLifecycle()
     val postEditHistoryUi by appViewModel.postEditHistoryUi.collectAsStateWithLifecycle()
+    val postEditMentionSuggestions by appViewModel.postEditMentionSuggestions.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
         CompositionLocalProvider(
@@ -464,9 +465,13 @@ fun UraraApp(
                         }
                         PostEditDialog(
                             state = postEditUi,
+                            mentionSuggestions = postEditMentionSuggestions,
+                            onMentionQueryChange = { query ->
+                                appViewModel.updatePostEditMentionQuery(query)
+                            },
                             onDismiss = { appViewModel.closePostEdit() },
-                            onSave = { text, langs, alts, labels ->
-                                appViewModel.savePostEdit(text, langs, alts, labels)
+                            onSave = { text, customLinks, langs, alts, labels ->
+                                appViewModel.savePostEdit(text, customLinks, langs, alts, labels)
                             },
                         )
                         PostEditHistoryDialog(
