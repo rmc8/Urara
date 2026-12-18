@@ -123,6 +123,7 @@ data class PostUiModel(
     val quotedCollection: QuotedCollectionUiModel? = null,
     val relativeTime: UiText,
     val createdAtIso: String = "",
+    val editedAt: String? = null,
     val via: String? = null,
     val repostedBy: String?,
     val isPinned: Boolean = false,

@@ -446,4 +446,9 @@
     <string name="settings_section_experimental">Experimentelle Funktionen</string>
     <string name="error_rate_limited">Zu viele Anfragen. Bitte versuche es gleich noch einmal.</string>
     <string name="error_server">Serverfehler. Bitte versuche es später erneut.</string>
+    <string name="post_menu_edit">Beitrag bearbeiten</string>
+    <string name="post_edit_title">Beitrag bearbeiten</string>
+    <string name="post_edit_error">Beitrag konnte nicht bearbeitet werden.</string>
+    <string name="post_edited_notice">Beitrag bearbeitet</string>
+    <string name="post_edited_label">Bearbeitet</string>
 </resources>

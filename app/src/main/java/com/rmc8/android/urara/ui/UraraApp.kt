@@ -56,6 +56,7 @@ import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
 import com.rmc8.android.urara.ui.components.LocalPostExtraActions
+import com.rmc8.android.urara.ui.components.PostEditDialog
 import com.rmc8.android.urara.ui.components.PostExtraActions
 import com.rmc8.android.urara.ui.login.LoginScreen
 import com.rmc8.android.urara.ui.notifications.NotificationsViewModel
@@ -87,6 +88,7 @@ fun UraraApp(
     val hiddenPostUris by appViewModel.hiddenPostUris.collectAsStateWithLifecycle()
     val mutedThreadRoots by appViewModel.mutedThreadRoots.collectAsStateWithLifecycle()
     val standardSiteReactions by appViewModel.standardSiteReactions.collectAsStateWithLifecycle()
+    val editedPosts by appViewModel.editedPosts.collectAsStateWithLifecycle()
 
     UraraTheme(themeSettings = themeSettings) {
         CompositionLocalProvider(
@@ -133,6 +135,8 @@ fun UraraApp(
                         var showAccountSwitcher by remember { mutableStateOf(false) }
                         var showSignOutConfirm by remember { mutableStateOf(false) }
                         var pendingReportPost by remember { mutableStateOf<PostUiModel?>(null) }
+                        var editingPost by remember { mutableStateOf<PostUiModel?>(null) }
+                        var isSavingEdit by remember { mutableStateOf(false) }
                         val appSnackbarHostState = remember { SnackbarHostState() }
                         val context = LocalContext.current
                         val resources = LocalResources.current
@@ -365,6 +369,8 @@ fun UraraApp(
                                         PostExtraActions(
                                             bookmarkedUris = bookmarkedUris,
                                             standardSiteReactions = standardSiteReactions,
+                                            editedPosts = editedPosts,
+                                            onEditPost = { post -> editingPost = post },
                                             onStandardSiteReact = { link ->
                                                 appViewModel.toggleStandardSiteReaction(link)
                                             },
@@ -492,6 +498,36 @@ fun UraraApp(
                                 }
                             },
                         )
+                        val postBeingEdited = editingPost
+                        if (postBeingEdited != null) {
+                            PostEditDialog(
+                                post = postBeingEdited,
+                                isSaving = isSavingEdit,
+                                onDismiss = {
+                                    if (!isSavingEdit) editingPost = null
+                                },
+                                onSave = { text ->
+                                    isSavingEdit = true
+                                    appViewModel.editPost(postBeingEdited, text) { ok ->
+                                        isSavingEdit = false
+                                        if (ok) {
+                                            editingPost = null
+                                            drawerScope.launch {
+                                                appSnackbarHostState.showSnackbar(
+                                                    resources.getString(R.string.post_edited_notice),
+                                                )
+                                            }
+                                        } else {
+                                            drawerScope.launch {
+                                                appSnackbarHostState.showSnackbar(
+                                                    resources.getString(R.string.post_edit_error),
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

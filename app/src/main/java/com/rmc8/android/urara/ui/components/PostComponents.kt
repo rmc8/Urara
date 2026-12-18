@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
@@ -116,6 +117,7 @@ import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.ImageLayoutMode
+import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -127,6 +129,7 @@ import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import com.rmc8.android.urara.ui.util.canEditPost
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -138,6 +141,13 @@ val LocalImageLayoutMode = compositionLocalOf { ImageLayoutMode.GRID }
 data class StandardSiteReactionState(
     val reactionUri: String?,
     val likeCount: Int,
+)
+
+data class EditedPostState(
+    val cid: String,
+    val text: String,
+    val facets: List<Facet>,
+    val editedAt: String,
 )
 
 data class PostExtraActions(
@@ -153,6 +163,8 @@ data class PostExtraActions(
     val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
     val standardSiteReactions: Map<String, StandardSiteReactionState> = emptyMap(),
     val onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
+    val editedPosts: Map<String, EditedPostState> = emptyMap(),
+    val onEditPost: ((PostUiModel) -> Unit)? = null,
 )
 
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
@@ -160,6 +172,77 @@ val LocalAccountReportAction = compositionLocalOf<((did: String, reasonType: Str
 
 @Composable
 fun PostItem(
+    post: PostUiModel,
+    onPostClick: () -> Unit,
+    onLikeClick: () -> Unit,
+    onRepostClick: () -> Unit,
+    onImageClick: (List<PostImageUiModel>, Int) -> Unit,
+    onExternalLinkClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onReplyClick: () -> Unit = onPostClick,
+    onAuthorClick: ((String) -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
+    onMuteTag: ((String) -> Unit)? = null,
+    showPostInspector: Boolean = false,
+    zenMode: Boolean = false,
+    onVideoClick: ((String) -> Unit)? = null,
+    onQuoteClick: (() -> Unit)? = null,
+    onCollectionClick: ((QuotedCollectionUiModel) -> Unit)? = null,
+    onRepostCountClick: (() -> Unit)? = null,
+    onLikeCountClick: (() -> Unit)? = null,
+    onQuoteCountClick: (() -> Unit)? = null,
+    isOwnPost: Boolean = false,
+    onDeleteClick: (() -> Unit)? = null,
+    onMuteAuthorClick: (() -> Unit)? = null,
+    onBlockAuthorClick: (() -> Unit)? = null,
+    isFocused: Boolean = false,
+    showTopThreadLine: Boolean = false,
+    showBottomThreadLine: Boolean = false,
+) {
+    val overlay = LocalPostExtraActions.current.editedPosts[post.uri]
+    val resolvedPost =
+        if (overlay != null) {
+            post.copy(
+                cid = overlay.cid,
+                text = overlay.text,
+                facets = overlay.facets,
+                editedAt = overlay.editedAt,
+            )
+        } else {
+            post
+        }
+    PostItemContent(
+        post = resolvedPost,
+        onPostClick = onPostClick,
+        onLikeClick = onLikeClick,
+        onRepostClick = onRepostClick,
+        onImageClick = onImageClick,
+        onExternalLinkClick = onExternalLinkClick,
+        modifier = modifier,
+        onReplyClick = onReplyClick,
+        onAuthorClick = onAuthorClick,
+        onTagClick = onTagClick,
+        onMuteTag = onMuteTag,
+        showPostInspector = showPostInspector,
+        zenMode = zenMode,
+        onVideoClick = onVideoClick,
+        onQuoteClick = onQuoteClick,
+        onCollectionClick = onCollectionClick,
+        onRepostCountClick = onRepostCountClick,
+        onLikeCountClick = onLikeCountClick,
+        onQuoteCountClick = onQuoteCountClick,
+        isOwnPost = isOwnPost,
+        onDeleteClick = onDeleteClick,
+        onMuteAuthorClick = onMuteAuthorClick,
+        onBlockAuthorClick = onBlockAuthorClick,
+        isFocused = isFocused,
+        showTopThreadLine = showTopThreadLine,
+        showBottomThreadLine = showBottomThreadLine,
+    )
+}
+
+@Composable
+private fun PostItemContent(
     post: PostUiModel,
     onPostClick: () -> Unit,
     onLikeClick: () -> Unit,
@@ -335,6 +418,15 @@ fun PostItem(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = relativeTimeText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    if (!post.editedAt.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.post_edited_label),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -883,6 +975,22 @@ fun PostItem(
                                     onClick = {
                                         showMoreMenu = false
                                         extraActions.onTogglePinPost.invoke(post)
+                                    },
+                                )
+                            }
+                            if (isOwnPost && extraActions.onEditPost != null && canEditPost(post = post, isOwnPost = true)) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_menu_edit)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onEditPost.invoke(post)
                                     },
                                 )
                             }

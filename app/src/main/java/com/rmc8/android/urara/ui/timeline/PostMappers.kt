@@ -63,6 +63,7 @@ internal fun PostView.toUiModel(
         quotedCollection = quoteInfo.collection,
         relativeTime = formatRelativeTime(record.createdAt.ifBlank { indexedAt }),
         createdAtIso = record.createdAt.ifBlank { indexedAt },
+        editedAt = editedAt?.trim()?.takeIf { it.isNotBlank() },
         via = record.via?.trim()?.takeIf { it.isNotBlank() },
         repostedBy = repostedBy,
         isPinned = isPinned,

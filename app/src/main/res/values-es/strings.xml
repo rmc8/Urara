@@ -446,4 +446,9 @@
     <string name="settings_section_experimental">Funciones experimentales</string>
     <string name="error_rate_limited">Demasiadas solicitudes. Inténtalo de nuevo en un momento.</string>
     <string name="error_server">Error del servidor. Inténtalo de nuevo más tarde.</string>
+    <string name="post_menu_edit">Editar publicación</string>
+    <string name="post_edit_title">Editar publicación</string>
+    <string name="post_edit_error">No se pudo editar la publicación.</string>
+    <string name="post_edited_notice">Publicación editada</string>
+    <string name="post_edited_label">Editado</string>
 </resources>

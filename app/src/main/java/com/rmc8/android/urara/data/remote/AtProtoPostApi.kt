@@ -437,6 +437,46 @@ internal class AtProtoPostApi(
         }
     }
 
+    suspend fun editPost(
+        postUri: String,
+        text: String,
+        facets: List<Facet> = emptyList(),
+    ): CreateRecordResponse {
+        val parsed = AtUri.parse(postUri)
+        val rkey = parsed?.rkey
+        if (parsed == null || rkey == null || parsed.collection != "app.bsky.feed.post") {
+            throw AtProtoException(
+                message = "Invalid post URI.",
+                reason = AtProtoErrorReason.HTTP_ERROR,
+            )
+        }
+        val session =
+            t.sessionStore.getSession()
+                ?: throw AtProtoException(
+                    message = "No active login session found.",
+                    reason = AtProtoErrorReason.NO_SESSION,
+                )
+        if (parsed.authority != session.did) {
+            throw AtProtoException(
+                message = "Cannot edit another account's post.",
+                reason = AtProtoErrorReason.HTTP_ERROR,
+            )
+        }
+        val current =
+            t.getSelfRecordOrNull(collection = "app.bsky.feed.post", rkey = rkey)
+                ?: throw AtProtoException(
+                    message = "Post record not found.",
+                    reason = AtProtoErrorReason.HTTP_ERROR,
+                )
+        val updated = buildEditedPostRecord(current.value, text, facets, t.json)
+        return t.putSelfRecord(
+            collection = "app.bsky.feed.post",
+            rkey = rkey,
+            record = updated,
+            swapRecord = current.cid,
+        )
+    }
+
     suspend fun deletePost(postUri: String) {
         t.deleteRecord(collection = "app.bsky.feed.post", recordUri = postUri)
     }
