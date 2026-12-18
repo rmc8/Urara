@@ -134,6 +134,7 @@ fun SearchScreen(
 
     LaunchedEffect(queryFieldState) {
         snapshotFlow { queryFieldState.text.toString() }
+            .distinctUntilChanged()
             .collect { query -> viewModel.onQueryChange(query) }
     }
 
