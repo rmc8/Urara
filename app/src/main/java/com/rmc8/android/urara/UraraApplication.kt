@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
+import com.skydoves.compose.stability.runtime.ComposeStabilityAnalyzer
 import dagger.hilt.android.HiltAndroidApp
 import okio.Path.Companion.toOkioPath
 
@@ -14,6 +15,11 @@ import okio.Path.Companion.toOkioPath
 class UraraApplication :
     Application(),
     SingletonImageLoader.Factory {
+    override fun onCreate() {
+        super.onCreate()
+        ComposeStabilityAnalyzer.setEnabled(BuildConfig.DEBUG)
+    }
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader
             .Builder(context)

@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.stability.analyzer)
 }
 
 fun loadDotEnv(file: File): Map<String, String> {
@@ -164,4 +165,8 @@ dependencies {
 ktlint {
     android.set(true)
     version.set("1.8.0")
+}
+
+composeStabilityAnalyzer {
+    enabled.set(true)
 }

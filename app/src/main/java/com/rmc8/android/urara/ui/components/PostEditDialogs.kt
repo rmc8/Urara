@@ -79,6 +79,7 @@ import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import com.rmc8.android.urara.ui.util.asString
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import kotlinx.coroutines.delay
 
 private const val MAX_POST_LENGTH = 300
@@ -100,6 +101,7 @@ private val CustomLinkSpanListSaver =
         },
     )
 
+@TraceRecomposition(traceStates = true)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PostEditDialog(
@@ -669,6 +671,7 @@ internal fun PostEditDialog(
     }
 }
 
+@TraceRecomposition(traceStates = true)
 @Composable
 private fun PostEditRemainingTime(
     indexedAtIso: String,

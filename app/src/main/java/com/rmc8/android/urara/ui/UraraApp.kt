@@ -67,6 +67,7 @@ import com.rmc8.android.urara.ui.timeline.PostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionType
 import com.rmc8.android.urara.ui.timeline.QuotedCollectionUiModel
 import com.rmc8.android.urara.ui.util.BskyDeepLink
+import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -463,21 +464,42 @@ fun UraraApp(
                                 }
                             }
                         }
-                        PostEditDialog(
-                            state = postEditUi,
-                            mentionSuggestions = postEditMentionSuggestions,
-                            onMentionQueryChange = { query ->
-                                appViewModel.updatePostEditMentionQuery(query)
-                            },
-                            onDismiss = { appViewModel.closePostEdit() },
-                            onSave = { text, customLinks, langs, alts, labels ->
-                                appViewModel.savePostEdit(text, customLinks, langs, alts, labels)
-                            },
-                        )
-                        PostEditHistoryDialog(
-                            state = postEditHistoryUi,
-                            onDismiss = { appViewModel.closePostEditHistory() },
-                        )
+                        if (postEditUi.visible) {
+                            val onMentionQueryChange: (String?) -> Unit =
+                                remember(appViewModel) {
+                                    { query ->
+                                        appViewModel.updatePostEditMentionQuery(query)
+                                    }
+                                }
+                            val onPostEditDismiss =
+                                remember(appViewModel) {
+                                    { appViewModel.closePostEdit() }
+                                }
+                            val onPostEditSave:
+                                (String, List<CustomLinkSpan>, List<String>, List<String>?, List<String>) -> Unit =
+                                remember(appViewModel) {
+                                    { text, customLinks, langs, alts, labels ->
+                                        appViewModel.savePostEdit(text, customLinks, langs, alts, labels)
+                                    }
+                                }
+                            PostEditDialog(
+                                state = postEditUi,
+                                mentionSuggestions = postEditMentionSuggestions,
+                                onMentionQueryChange = onMentionQueryChange,
+                                onDismiss = onPostEditDismiss,
+                                onSave = onPostEditSave,
+                            )
+                        }
+                        if (postEditHistoryUi.visible) {
+                            val onPostEditHistoryDismiss =
+                                remember(appViewModel) {
+                                    { appViewModel.closePostEditHistory() }
+                                }
+                            PostEditHistoryDialog(
+                                state = postEditHistoryUi,
+                                onDismiss = onPostEditHistoryDismiss,
+                            )
+                        }
                         UraraGlobalDialogs(
                             expiredSession = activeSession?.takeIf { it.isSessionExpired },
                             isOnAddAccountRoute = currentDest?.hasRoute<AddAccountRoute>() == true,
