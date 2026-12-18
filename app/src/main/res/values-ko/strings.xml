@@ -248,6 +248,7 @@
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">%1$s 님이 리포스트함</string>
+    <string name="post_replying_to">@%1$s 님에게 답글</string>
     <string name="cd_reply">답글</string>
     <string name="cd_repost">리포스트</string>
     <string name="cd_like">좋아요</string>

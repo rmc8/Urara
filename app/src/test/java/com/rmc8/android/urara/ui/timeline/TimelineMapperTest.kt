@@ -11,6 +11,39 @@ class TimelineMapperTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun `toUiModel extracts reply parent author did`() {
+        val raw =
+            """
+            {
+              "post": {
+                "uri": "at://did:plc:1/app.bsky.feed.post/reply",
+                "cid": "cidReply",
+                "author": { "did": "did:plc:1", "handle": "alice.bsky.social" },
+                "record": {
+                  "text": "reply",
+                  "createdAt": "2026-12-15T00:00:00Z",
+                  "reply": {
+                    "root": {
+                      "uri": "at://did:plc:2/app.bsky.feed.post/root",
+                      "cid": "cidRoot"
+                    },
+                    "parent": {
+                      "uri": "at://did:plc:3/app.bsky.feed.post/parent",
+                      "cid": "cidParent"
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent()
+
+        val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
+
+        assertEquals("did:plc:3", model.replyParentAuthorDid)
+        assertEquals("at://did:plc:2/app.bsky.feed.post/root", model.replyRootRef?.uri)
+    }
+
+    @Test
     fun `toUiModel maps editedAt from post view`() {
         val raw =
             """

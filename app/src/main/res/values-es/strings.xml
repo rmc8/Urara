@@ -248,6 +248,7 @@
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">Reposteado por %1$s</string>
+    <string name="post_replying_to">Respondiendo a @%1$s</string>
     <string name="cd_reply">Responder</string>
     <string name="cd_repost">Repostear</string>
     <string name="cd_like">Me gusta</string>

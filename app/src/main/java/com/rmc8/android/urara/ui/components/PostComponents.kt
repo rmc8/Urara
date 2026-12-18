@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -87,6 +88,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -260,6 +262,7 @@ private fun PostItemContent(
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     val extraActions = LocalPostExtraActions.current
+    val currentOnPostClick by rememberUpdatedState(onPostClick)
     if (!isFocused && post.uri in extraActions.hiddenPostUris) {
         return
     }
@@ -310,6 +313,28 @@ private fun PostItemContent(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.post_reposted_by, post.repostedBy),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (!post.replyToHandle.isNullOrBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 34.dp, bottom = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Reply,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.post_replying_to, post.replyToHandle),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -446,6 +471,7 @@ private fun PostItemContent(
                         modifier =
                             Modifier.pointerInput(annotatedText) {
                                 detectTapGestures(
+                                    onTap = { currentOnPostClick() },
                                     onLongPress = { pos ->
                                         val layout = textLayoutResult ?: return@detectTapGestures
                                         val offset = layout.getOffsetForPosition(pos)
