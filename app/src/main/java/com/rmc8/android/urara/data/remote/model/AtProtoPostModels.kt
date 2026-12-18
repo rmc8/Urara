@@ -104,6 +104,28 @@ data class LinkAssociatedRef(
     val cid: String,
 )
 
+data class PostEditTarget(
+    val cid: String = "",
+    val text: String = "",
+    val langs: List<String> = emptyList(),
+    val imageAlts: List<String> = emptyList(),
+    val labels: List<String> = emptyList(),
+    val canLabel: Boolean = false,
+)
+
+enum class PostEditFailure {
+    CHANGED,
+    NOT_CONFIRMED,
+    EXPIRED,
+    ACCOUNT_TOO_NEW,
+    UNCHANGED,
+}
+
+class PostEditException(
+    val failure: PostEditFailure,
+    message: String,
+) : Exception(message)
+
 data class LinkPreview(
     val uri: String,
     val title: String,

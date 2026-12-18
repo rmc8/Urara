@@ -222,6 +222,29 @@
     <string name="error_timeline_load">Impossible de charger le fil d\'actualité.</string>
     <string name="error_post_create">Impossible de publier.</string>
     <string name="error_post_delete">Impossible de supprimer la publication.</string>
+    <string name="error_post_edit">Impossible de modifier la publication.</string>
+    <string name="action_edit">Modifier</string>
+    <string name="post_edited">Modifié</string>
+    <string name="post_edit_title">Modifier la publication</string>
+    <string name="post_edit_text">Texte de la publication</string>
+    <string name="post_edit_history">Historique des modifications</string>
+    <string name="post_edit_history_empty">Aucun historique de versions disponible</string>
+    <string name="post_edit_remaining">Modification possible encore %1$s</string>
+    <string name="post_edit_expired">La fenêtre de modification de cinq minutes est terminée.</string>
+    <string name="post_edit_account_too_new">Les comptes peuvent modifier des publications sept jours après leur création (%1$d jours restants).</string>
+    <string name="post_edit_stale">Cette publication a été modifiée ailleurs. Rouvrez-la pour modifier la dernière version.</string>
+    <string name="post_edit_image_alt">Texte ALT de l’image %1$d</string>
+    <string name="post_edit_labels">Étiquettes de contenu</string>
+    <string name="post_edit_labels_locked">Les étiquettes de contenu existantes ne peuvent pas être supprimées.</string>
+    <string name="post_edit_auto">Automatique</string>
+    <string name="post_edit_original">Original</string>
+    <string name="post_edit_previous">Modification précédente</string>
+    <string name="post_edit_alt_changed">ALT modifié</string>
+    <string name="post_edit_lang_changed">Langue modifiée</string>
+    <string name="post_edit_counts">%1$d réponses · %2$d reposts · %3$d j’aime</string>
+    <string name="post_edited_after_quote">Cette publication citée a été modifiée après avoir été citée.</string>
+    <string name="moderation_label_violence">Violence</string>
+    <string name="moderation_label_hate">Haine</string>
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">Reposté par %1$s</string>
@@ -446,9 +469,5 @@
     <string name="settings_section_experimental">Fonctionnalités expérimentales</string>
     <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer dans un instant.</string>
     <string name="error_server">Erreur du serveur. Veuillez réessayer plus tard.</string>
-    <string name="post_menu_edit">Modifier la publication</string>
-    <string name="post_edit_title">Modifier la publication</string>
-    <string name="post_edit_error">Impossible de modifier la publication.</string>
-    <string name="post_edited_notice">Publication modifiée</string>
-    <string name="post_edited_label">Modifié</string>
+
 </resources>

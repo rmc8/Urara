@@ -164,7 +164,7 @@ fun PostThreadScreen(
                     contentType = { _, it -> it.contentType },
                 ) { index, parent ->
                     PostItem(
-                        post = parent,
+                        postModel = parent,
                         onPostClick = { onPostClick(parent.uri) },
                         onLikeClick = { viewModel.toggleLike(parent) },
                         onRepostClick = { viewModel.toggleRepost(parent) },
@@ -187,7 +187,7 @@ fun PostThreadScreen(
                     item(key = "focus_${focus.uri}", contentType = focus.contentType) {
                         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             PostItem(
-                                post = focus,
+                                postModel = focus,
                                 onPostClick = {},
                                 onLikeClick = { viewModel.toggleLike(focus) },
                                 onRepostClick = { viewModel.toggleRepost(focus) },
@@ -220,7 +220,7 @@ fun PostThreadScreen(
                     contentType = { it.contentType },
                 ) { reply ->
                     PostItem(
-                        post = reply,
+                        postModel = reply,
                         onPostClick = { onPostClick(reply.uri) },
                         onLikeClick = { viewModel.toggleLike(reply) },
                         onRepostClick = { viewModel.toggleRepost(reply) },

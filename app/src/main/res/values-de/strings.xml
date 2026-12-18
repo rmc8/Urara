@@ -222,6 +222,29 @@
     <string name="error_timeline_load">Timeline konnte nicht geladen werden.</string>
     <string name="error_post_create">Beitrag konnte nicht gesendet werden.</string>
     <string name="error_post_delete">Beitrag konnte nicht gelöscht werden.</string>
+    <string name="error_post_edit">Beitrag konnte nicht bearbeitet werden.</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="post_edited">Bearbeitet</string>
+    <string name="post_edit_title">Beitrag bearbeiten</string>
+    <string name="post_edit_text">Beitragstext</string>
+    <string name="post_edit_history">Bearbeitungsverlauf</string>
+    <string name="post_edit_history_empty">Kein Versionsverlauf verfügbar</string>
+    <string name="post_edit_remaining">Bearbeitung endet in %1$s</string>
+    <string name="post_edit_expired">Das fünfminütige Bearbeitungsfenster ist beendet.</string>
+    <string name="post_edit_account_too_new">Konten können Beiträge sieben Tage nach Erstellung bearbeiten (%1$d Tage verbleibend).</string>
+    <string name="post_edit_stale">Dieser Beitrag wurde anderswo geändert. Öffne ihn erneut, um die neueste Version zu bearbeiten.</string>
+    <string name="post_edit_image_alt">ALT-Text für Bild %1$d</string>
+    <string name="post_edit_labels">Inhaltslabels</string>
+    <string name="post_edit_labels_locked">Bestehende Inhaltslabels können nicht entfernt werden.</string>
+    <string name="post_edit_auto">Automatisch</string>
+    <string name="post_edit_original">Original</string>
+    <string name="post_edit_previous">Vorherige Bearbeitung</string>
+    <string name="post_edit_alt_changed">ALT geändert</string>
+    <string name="post_edit_lang_changed">Sprache geändert</string>
+    <string name="post_edit_counts">%1$d Antworten · %2$d Reposts · %3$d Likes</string>
+    <string name="post_edited_after_quote">Dieser zitierte Beitrag wurde nach dem Zitieren bearbeitet.</string>
+    <string name="moderation_label_violence">Gewalt</string>
+    <string name="moderation_label_hate">Hass</string>
 
     <!-- Post &amp; Delete Dialog -->
     <string name="post_reposted_by">Repostet von %1$s</string>
@@ -446,9 +469,5 @@
     <string name="settings_section_experimental">Experimentelle Funktionen</string>
     <string name="error_rate_limited">Zu viele Anfragen. Bitte versuche es gleich noch einmal.</string>
     <string name="error_server">Serverfehler. Bitte versuche es später erneut.</string>
-    <string name="post_menu_edit">Beitrag bearbeiten</string>
-    <string name="post_edit_title">Beitrag bearbeiten</string>
-    <string name="post_edit_error">Beitrag konnte nicht bearbeitet werden.</string>
-    <string name="post_edited_notice">Beitrag bearbeitet</string>
-    <string name="post_edited_label">Bearbeitet</string>
+
 </resources>

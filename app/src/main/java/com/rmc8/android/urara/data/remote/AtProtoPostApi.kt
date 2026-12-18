@@ -8,10 +8,15 @@ import com.rmc8.android.urara.data.remote.model.CreateReportRequest
 import com.rmc8.android.urara.data.remote.model.DeleteBookmarkRequest
 import com.rmc8.android.urara.data.remote.model.Facet
 import com.rmc8.android.urara.data.remote.model.GetBookmarksResponse
+import com.rmc8.android.urara.data.remote.model.GetPostVersionsResponse
+import com.rmc8.android.urara.data.remote.model.GetPostsResponse
 import com.rmc8.android.urara.data.remote.model.LikeRecord
 import com.rmc8.android.urara.data.remote.model.LinkAssociatedRef
 import com.rmc8.android.urara.data.remote.model.LinkPreview
 import com.rmc8.android.urara.data.remote.model.NewPostRecord
+import com.rmc8.android.urara.data.remote.model.PostEditException
+import com.rmc8.android.urara.data.remote.model.PostEditFailure
+import com.rmc8.android.urara.data.remote.model.PostEditTarget
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
@@ -33,7 +38,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.delay
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -46,6 +54,190 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 
 private val URARA_USER_AGENT = "Urara/${BuildConfig.VERSION_NAME} (Android; +https://urara.rmc-8.com)"
+private const val POST_COLLECTION = "app.bsky.feed.post"
+
+internal fun extractPostEditTarget(
+    record: JsonObject,
+    cid: String,
+): PostEditTarget {
+    val text = record["text"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    val langs =
+        record["langs"]
+            ?.jsonArray
+            ?.mapNotNull { element ->
+                runCatching { element.jsonPrimitive.contentOrNull }.getOrNull()
+            }.orEmpty()
+    val labels = extractSelfLabelValues(record)
+    return PostEditTarget(
+        cid = cid,
+        text = text,
+        langs = langs,
+        imageAlts = extractRecordImageAlts(record),
+        labels = labels,
+        canLabel = canAddSelfLabels(record),
+    )
+}
+
+internal fun buildEditedPostRecord(
+    original: JsonObject,
+    text: String,
+    facets: JsonElement?,
+    langs: List<String>,
+    alts: List<String>?,
+    newLabels: List<String>,
+): JsonObject {
+    val record = original.toMutableMap()
+    record["text"] = JsonPrimitive(text)
+    if (facets == null || (facets is JsonArray && facets.isEmpty())) {
+        record.remove("facets")
+    } else {
+        record["facets"] = facets
+    }
+    if (langs.isEmpty()) {
+        record.remove("langs")
+    } else {
+        record["langs"] = buildJsonArray { langs.forEach { add(JsonPrimitive(it)) } }
+    }
+    if (alts != null) {
+        val updatedEmbed = applyRecordAlts(record["embed"] as? JsonObject, alts)
+        if (updatedEmbed == null) {
+            record.remove("embed")
+        } else {
+            record["embed"] = updatedEmbed
+        }
+    }
+    val mergedLabels = (extractSelfLabelValues(original) + newLabels).distinct()
+    if (mergedLabels.isNotEmpty()) {
+        record["labels"] =
+            buildJsonObject {
+                put("\$type", JsonPrimitive("com.atproto.label.defs#selfLabels"))
+                put(
+                    "values",
+                    buildJsonArray {
+                        mergedLabels.forEach { label ->
+                            add(buildJsonObject { put("val", JsonPrimitive(label)) })
+                        }
+                    },
+                )
+            }
+    }
+    return JsonObject(record)
+}
+
+private fun recordMedia(record: JsonObject): JsonObject? {
+    val embed = record["embed"] as? JsonObject ?: return null
+    val type = embed["\$type"]?.jsonPrimitive?.contentOrNull
+    return if (type == "app.bsky.embed.recordWithMedia") {
+        embed["media"] as? JsonObject
+    } else {
+        embed
+    }
+}
+
+private fun extractSelfLabelValues(record: JsonObject): List<String> {
+    val labels = record["labels"] as? JsonObject ?: return emptyList()
+    if (labels["\$type"]?.jsonPrimitive?.contentOrNull != "com.atproto.label.defs#selfLabels") {
+        return emptyList()
+    }
+    return labels["values"]
+        ?.jsonArray
+        ?.mapNotNull { element ->
+            runCatching { element.jsonObject["val"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+        }.orEmpty()
+}
+
+private fun extractRecordImageAlts(record: JsonObject): List<String> {
+    val media = recordMedia(record) ?: return emptyList()
+    val type = media["\$type"]?.jsonPrimitive?.contentOrNull ?: return emptyList()
+    val field =
+        when (type) {
+            "app.bsky.embed.images" -> "images"
+            "app.bsky.embed.gallery" -> "items"
+            else -> return emptyList()
+        }
+    val skipMissingAlt = type == "app.bsky.embed.gallery"
+    return media[field]
+        ?.jsonArray
+        ?.mapNotNull { element ->
+            runCatching {
+                val obj = element.jsonObject
+                if (skipMissingAlt && !obj.containsKey("alt")) return@runCatching null
+                obj["alt"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            }.getOrNull()
+        }.orEmpty()
+}
+
+private fun canAddSelfLabels(record: JsonObject): Boolean {
+    val labels = record["labels"] as? JsonObject
+    if (labels != null && labels["\$type"]?.jsonPrimitive?.contentOrNull != "com.atproto.label.defs#selfLabels") {
+        return false
+    }
+    val media = recordMedia(record) ?: return false
+    val type = media["\$type"]?.jsonPrimitive?.contentOrNull ?: return false
+    return type in
+        setOf(
+            "app.bsky.embed.images",
+            "app.bsky.embed.gallery",
+            "app.bsky.embed.video",
+            "app.bsky.embed.external",
+        )
+}
+
+private fun applyRecordAlts(
+    embed: JsonObject?,
+    alts: List<String>,
+): JsonObject? {
+    if (embed == null || alts.isEmpty()) return embed
+    val embedType = embed["\$type"]?.jsonPrimitive?.contentOrNull
+    if (embedType == "app.bsky.embed.recordWithMedia") {
+        val media = embed["media"] as? JsonObject ?: return embed
+        val updatedMedia = applyMediaAlts(media, alts)
+        if (updatedMedia === media) return embed
+        val map = embed.toMutableMap()
+        map["media"] = updatedMedia
+        return JsonObject(map)
+    }
+    return applyMediaAlts(embed, alts)
+}
+
+private fun applyMediaAlts(
+    media: JsonObject,
+    alts: List<String>,
+): JsonObject {
+    val type = media["\$type"]?.jsonPrimitive?.contentOrNull ?: return media
+    val field =
+        when (type) {
+            "app.bsky.embed.images" -> "images"
+            "app.bsky.embed.gallery" -> "items"
+            else -> return media
+        }
+    val items = media[field]?.jsonArray ?: return media
+    val skipMissingAlt = type == "app.bsky.embed.gallery"
+    var altIndex = 0
+    val updated =
+        buildJsonArray {
+            items.forEach { element ->
+                val obj = runCatching { element.jsonObject }.getOrNull()
+                if (obj == null || (skipMissingAlt && !obj.containsKey("alt"))) {
+                    add(element)
+                    return@forEach
+                }
+                val alt = alts.getOrNull(altIndex)
+                if (alt == null) {
+                    add(element)
+                    return@forEach
+                }
+                altIndex += 1
+                val map = obj.toMutableMap()
+                val trimmed = alt.trim()
+                if (trimmed.isEmpty()) map.remove("alt") else map["alt"] = JsonPrimitive(trimmed)
+                add(JsonObject(map))
+            }
+        }
+    val map = media.toMutableMap()
+    map[field] = updated
+    return JsonObject(map)
+}
 
 internal class AtProtoPostApi(
     private val t: AtProtoTransport,
@@ -479,6 +671,86 @@ internal class AtProtoPostApi(
 
     suspend fun deletePost(postUri: String) {
         t.deleteRecord(collection = "app.bsky.feed.post", recordUri = postUri)
+    }
+
+    suspend fun getPostEditTarget(postUri: String): PostEditTarget {
+        val rkey = AtUri.rkeyOf(postUri) ?: throw PostEditException(PostEditFailure.CHANGED, "Invalid post URI")
+        val current =
+            t.getSelfRecordOrNull(POST_COLLECTION, rkey)
+                ?: throw PostEditException(PostEditFailure.CHANGED, "Post not found")
+        val cid = current.cid ?: throw PostEditException(PostEditFailure.CHANGED, "Post record has no cid")
+        return extractPostEditTarget(current.value, cid)
+    }
+
+    suspend fun updatePostEdit(
+        postUri: String,
+        expectedCid: String,
+        text: String,
+        facets: List<Facet>,
+        langs: List<String>,
+        alts: List<String>? = null,
+        newLabels: List<String> = emptyList(),
+    ): CreateRecordResponse {
+        val rkey = AtUri.rkeyOf(postUri) ?: throw PostEditException(PostEditFailure.CHANGED, "Invalid post URI")
+        val current =
+            t.getSelfRecordOrNull(POST_COLLECTION, rkey)
+                ?: throw PostEditException(PostEditFailure.CHANGED, "Post not found")
+        if (current.cid != expectedCid) {
+            throw PostEditException(PostEditFailure.CHANGED, "Post changed")
+        }
+        val facetsJson: JsonElement? =
+            if (facets.isEmpty()) {
+                null
+            } else {
+                t.json.encodeToJsonElement(ListSerializer(Facet.serializer()), facets)
+            }
+        val record = buildEditedPostRecord(current.value, text, facetsJson, langs, alts, newLabels)
+        val response =
+            try {
+                t.putSelfRecord(
+                    collection = POST_COLLECTION,
+                    rkey = rkey,
+                    record = record,
+                    swapRecord = expectedCid,
+                )
+            } catch (e: AtProtoException) {
+                if (e.errorCode == "InvalidSwap") {
+                    throw PostEditException(PostEditFailure.CHANGED, "Post changed")
+                }
+                throw e
+            }
+        val delays = listOf(500L, 1000L, 1000L, 1500L, 2000L, 2000L, 3000L, 4000L)
+        for (delayMs in delays) {
+            delay(delayMs)
+            val confirmed =
+                runCatching { getPosts(postUri) }
+                    .getOrNull()
+                    ?.any { it.uri == postUri && it.cid == response.cid } == true
+            if (confirmed) return response
+        }
+        throw PostEditException(PostEditFailure.NOT_CONFIRMED, "Edit not confirmed")
+    }
+
+    suspend fun getPostVersions(postUri: String): List<PostView> {
+        val response: GetPostVersionsResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getPostVersions") {
+                    applyAuth(t, session)
+                    parameter("uri", postUri)
+                }
+            }
+        return response.versions
+    }
+
+    private suspend fun getPosts(postUri: String): List<PostView> {
+        val response: GetPostsResponse =
+            t.executeAuthorized { session ->
+                t.httpClient.get("${session.serviceUrl}/xrpc/app.bsky.feed.getPosts") {
+                    applyAuth(t, session)
+                    parameter("uris", postUri)
+                }
+            }
+        return response.posts
     }
 
     suspend fun likePost(

@@ -225,6 +225,29 @@
     <string name="error_timeline_load">Failed to load timeline.</string>
     <string name="error_post_create">Failed to create post.</string>
     <string name="error_post_delete">Failed to delete post.</string>
+    <string name="error_post_edit">Failed to edit post.</string>
+    <string name="action_edit">Edit</string>
+    <string name="post_edited">Edited</string>
+    <string name="post_edit_title">Edit post</string>
+    <string name="post_edit_text">Post text</string>
+    <string name="post_edit_history">Edit history</string>
+    <string name="post_edit_history_empty">No version history available</string>
+    <string name="post_edit_remaining">Edits close in %1$s</string>
+    <string name="post_edit_expired">The five-minute editing window has ended.</string>
+    <string name="post_edit_account_too_new">Accounts can edit posts seven days after creation (%1$d days remaining).</string>
+    <string name="post_edit_stale">This post changed elsewhere. Reopen it to edit the latest version.</string>
+    <string name="post_edit_image_alt">Image %1$d ALT text</string>
+    <string name="post_edit_labels">Content labels</string>
+    <string name="post_edit_labels_locked">Existing content labels cannot be removed.</string>
+    <string name="post_edit_auto">Auto</string>
+    <string name="post_edit_original">Original</string>
+    <string name="post_edit_previous">Previous edit</string>
+    <string name="post_edit_alt_changed">ALT changed</string>
+    <string name="post_edit_lang_changed">Language changed</string>
+    <string name="post_edit_counts">%1$d replies · %2$d reposts · %3$d likes</string>
+    <string name="post_edited_after_quote">This quoted post was edited after it was quoted.</string>
+    <string name="moderation_label_violence">Violence</string>
+    <string name="moderation_label_hate">Hate</string>
 
     <!-- Post &amp; Delete Dialog -->
     <string name="post_reposted_by">Reposted by %1$s</string>
@@ -449,9 +472,5 @@
     <string name="settings_section_experimental">Experimental &amp; Power Features</string>
     <string name="error_rate_limited">Too many requests. Please try again in a moment.</string>
     <string name="error_server">Server error. Please try again later.</string>
-    <string name="post_menu_edit">Edit post</string>
-    <string name="post_edit_title">Edit post</string>
-    <string name="post_edit_error">Failed to edit post.</string>
-    <string name="post_edited_notice">Post edited</string>
-    <string name="post_edited_label">Edited</string>
+
 </resources>

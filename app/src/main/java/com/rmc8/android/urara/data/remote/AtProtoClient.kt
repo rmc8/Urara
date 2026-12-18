@@ -31,6 +31,7 @@ import com.rmc8.android.urara.data.remote.model.ListConvosResponse
 import com.rmc8.android.urara.data.remote.model.MutedWord
 import com.rmc8.android.urara.data.remote.model.NotificationPreferencesBody
 import com.rmc8.android.urara.data.remote.model.NotificationsResponse
+import com.rmc8.android.urara.data.remote.model.PostEditTarget
 import com.rmc8.android.urara.data.remote.model.PostThreadResponse
 import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ProfileLink
@@ -493,6 +494,29 @@ class AtProtoClient
         ): CreateRecordResponse = postApi.editPost(postUri, text, facets)
 
         suspend fun deletePost(postUri: String) = postApi.deletePost(postUri)
+
+        suspend fun getPostEditTarget(postUri: String): PostEditTarget = postApi.getPostEditTarget(postUri)
+
+        suspend fun updatePostEdit(
+            postUri: String,
+            expectedCid: String,
+            text: String,
+            facets: List<Facet>,
+            langs: List<String>,
+            alts: List<String>? = null,
+            newLabels: List<String> = emptyList(),
+        ): CreateRecordResponse =
+            postApi.updatePostEdit(
+                postUri = postUri,
+                expectedCid = expectedCid,
+                text = text,
+                facets = facets,
+                langs = langs,
+                alts = alts,
+                newLabels = newLabels,
+            )
+
+        suspend fun getPostVersions(postUri: String): List<PostView> = postApi.getPostVersions(postUri)
 
         suspend fun likePost(
             uri: String,

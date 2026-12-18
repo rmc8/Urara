@@ -222,6 +222,29 @@
     <string name="error_timeline_load">タイムラインの取得に失敗しました</string>
     <string name="error_post_create">投稿に失敗しました</string>
     <string name="error_post_delete">投稿の削除に失敗しました</string>
+    <string name="error_post_edit">投稿の編集に失敗しました</string>
+    <string name="action_edit">編集</string>
+    <string name="post_edited">編集済み</string>
+    <string name="post_edit_title">投稿を編集</string>
+    <string name="post_edit_text">投稿本文</string>
+    <string name="post_edit_history">編集履歴</string>
+    <string name="post_edit_history_empty">バージョン履歴はありません</string>
+    <string name="post_edit_remaining">編集可能時間 残り%1$s</string>
+    <string name="post_edit_expired">5分間の編集可能時間が終了しました。</string>
+    <string name="post_edit_account_too_new">アカウント作成から7日経過すると編集できます（あと%1$d日）。</string>
+    <string name="post_edit_stale">この投稿は別の場所で更新されました。最新の状態にするため開き直してください。</string>
+    <string name="post_edit_image_alt">画像%1$dのALTテキスト</string>
+    <string name="post_edit_labels">コンテンツラベル</string>
+    <string name="post_edit_labels_locked">既存のコンテンツラベルは削除できません。</string>
+    <string name="post_edit_auto">自動</string>
+    <string name="post_edit_original">元の投稿</string>
+    <string name="post_edit_previous">以前の編集</string>
+    <string name="post_edit_alt_changed">ALT変更</string>
+    <string name="post_edit_lang_changed">言語変更</string>
+    <string name="post_edit_counts">返信 %1$d · リポスト %2$d · いいね %3$d</string>
+    <string name="post_edited_after_quote">この引用元の投稿は引用後に編集されました。</string>
+    <string name="moderation_label_violence">暴力</string>
+    <string name="moderation_label_hate">ヘイト</string>
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">%1$sがリポスト</string>
@@ -446,9 +469,5 @@
     <string name="settings_section_experimental">実験的・拡張機能</string>
     <string name="error_rate_limited">リクエストが多すぎます。しばらくしてからお試しください。</string>
     <string name="error_server">サーバー側で一時的な問題が発生しています。しばらくしてからお試しください。</string>
-    <string name="post_menu_edit">投稿を編集</string>
-    <string name="post_edit_title">投稿を編集</string>
-    <string name="post_edit_error">投稿の編集に失敗しました</string>
-    <string name="post_edited_notice">投稿を編集しました</string>
-    <string name="post_edited_label">編集済み</string>
+
 </resources>

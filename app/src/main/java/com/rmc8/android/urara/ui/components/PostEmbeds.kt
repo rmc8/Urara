@@ -525,7 +525,13 @@ fun ExternalLinkCard(
 fun QuotedPostCard(
     quoted: QuotedPostUiModel,
     onImageClick: (Int) -> Unit,
+    quotedCid: String? = null,
 ) {
+    val editedAfterQuote =
+        !quoted.editedAt.isNullOrBlank() &&
+            !quotedCid.isNullOrBlank() &&
+            !quoted.cid.isNullOrBlank() &&
+            quoted.cid != quotedCid
     OutlinedCard(
         shape = RoundedCornerShape(12.dp),
         colors =
@@ -566,6 +572,14 @@ fun QuotedPostCard(
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 6,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (editedAfterQuote) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.post_edited_after_quote),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (quoted.images.isNotEmpty()) {

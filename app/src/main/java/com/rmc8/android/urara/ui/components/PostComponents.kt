@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircleFilled
@@ -117,7 +118,8 @@ import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.rmc8.android.urara.R
 import com.rmc8.android.urara.data.local.ImageLayoutMode
-import com.rmc8.android.urara.data.remote.model.Facet
+import com.rmc8.android.urara.ui.PostEditOverlay
+import com.rmc8.android.urara.ui.applyEditOverlay
 import com.rmc8.android.urara.ui.timeline.ExternalLinkUiModel
 import com.rmc8.android.urara.ui.timeline.PostImageUiModel
 import com.rmc8.android.urara.ui.timeline.PostUiModel
@@ -127,9 +129,9 @@ import com.rmc8.android.urara.ui.timeline.QuotedPostUiModel
 import com.rmc8.android.urara.ui.timeline.QuotedUnavailableReason
 import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.PostEditRules
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
-import com.rmc8.android.urara.ui.util.canEditPost
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -141,13 +143,6 @@ val LocalImageLayoutMode = compositionLocalOf { ImageLayoutMode.GRID }
 data class StandardSiteReactionState(
     val reactionUri: String?,
     val likeCount: Int,
-)
-
-data class EditedPostState(
-    val cid: String,
-    val text: String,
-    val facets: List<Facet>,
-    val editedAt: String,
 )
 
 data class PostExtraActions(
@@ -163,8 +158,9 @@ data class PostExtraActions(
     val onTogglePinPost: ((PostUiModel) -> Unit)? = null,
     val standardSiteReactions: Map<String, StandardSiteReactionState> = emptyMap(),
     val onStandardSiteReact: ((ExternalLinkUiModel) -> Unit)? = null,
-    val editedPosts: Map<String, EditedPostState> = emptyMap(),
+    val editedPosts: Map<String, PostEditOverlay> = emptyMap(),
     val onEditPost: ((PostUiModel) -> Unit)? = null,
+    val onOpenEditHistory: ((PostUiModel) -> Unit)? = null,
 )
 
 val LocalPostExtraActions = compositionLocalOf { PostExtraActions() }
@@ -172,7 +168,7 @@ val LocalAccountReportAction = compositionLocalOf<((did: String, reasonType: Str
 
 @Composable
 fun PostItem(
-    post: PostUiModel,
+    postModel: PostUiModel,
     onPostClick: () -> Unit,
     onLikeClick: () -> Unit,
     onRepostClick: () -> Unit,
@@ -199,20 +195,10 @@ fun PostItem(
     showTopThreadLine: Boolean = false,
     showBottomThreadLine: Boolean = false,
 ) {
-    val overlay = LocalPostExtraActions.current.editedPosts[post.uri]
-    val resolvedPost =
-        if (overlay != null) {
-            post.copy(
-                cid = overlay.cid,
-                text = overlay.text,
-                facets = overlay.facets,
-                editedAt = overlay.editedAt,
-            )
-        } else {
-            post
-        }
+    val extraActions = LocalPostExtraActions.current
+    val post = extraActions.editedPosts[postModel.uri]?.let { postModel.applyEditOverlay(it) } ?: postModel
     PostItemContent(
-        post = resolvedPost,
+        post = post,
         onPostClick = onPostClick,
         onLikeClick = onLikeClick,
         onRepostClick = onRepostClick,
@@ -424,12 +410,16 @@ private fun PostItemContent(
                         )
                     }
                     if (!post.editedAt.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.post_edited_label),
+                            text = stringResource(R.string.post_edited),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            modifier =
+                                Modifier.clickable(enabled = extraActions.onOpenEditHistory != null) {
+                                    extraActions.onOpenEditHistory?.invoke(post)
+                                },
                         )
                     }
                 }
@@ -582,6 +572,7 @@ private fun PostItemContent(
                     QuotedPostCard(
                         quoted = post.quotedPost,
                         onImageClick = { index -> onImageClick(post.quotedPost.images, index) },
+                        quotedCid = post.quotedRecordCid,
                     )
                 } else if (post.quotedCollection != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -978,9 +969,17 @@ private fun PostItemContent(
                                     },
                                 )
                             }
-                            if (isOwnPost && extraActions.onEditPost != null && canEditPost(post = post, isOwnPost = true)) {
+                            if (isOwnPost &&
+                                extraActions.onEditPost != null &&
+                                PostEditRules.canEditPost(
+                                    isOwnPost = true,
+                                    editedAt = post.editedAt,
+                                    indexedAt = post.indexedAtIso,
+                                    createdAt = post.createdAtIso,
+                                )
+                            ) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.post_menu_edit)) },
+                                    text = { Text(stringResource(R.string.action_edit)) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.Edit,
@@ -991,6 +990,22 @@ private fun PostItemContent(
                                     onClick = {
                                         showMoreMenu = false
                                         extraActions.onEditPost.invoke(post)
+                                    },
+                                )
+                            }
+                            if (!post.editedAt.isNullOrBlank() && extraActions.onOpenEditHistory != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.post_edit_history)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        extraActions.onOpenEditHistory.invoke(post)
                                     },
                                 )
                             }

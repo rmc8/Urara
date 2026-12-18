@@ -222,6 +222,29 @@
     <string name="error_timeline_load">Falha ao carregar a timeline.</string>
     <string name="error_post_create">Falha ao publicar.</string>
     <string name="error_post_delete">Falha ao excluir a publicação.</string>
+    <string name="error_post_edit">Falha ao editar a publicação.</string>
+    <string name="action_edit">Editar</string>
+    <string name="post_edited">Editado</string>
+    <string name="post_edit_title">Editar publicação</string>
+    <string name="post_edit_text">Texto da publicação</string>
+    <string name="post_edit_history">Histórico de edições</string>
+    <string name="post_edit_history_empty">Nenhum histórico de versões disponível</string>
+    <string name="post_edit_remaining">Edição encerra em %1$s</string>
+    <string name="post_edit_expired">A janela de edição de cinco minutos terminou.</string>
+    <string name="post_edit_account_too_new">As contas podem editar publicações sete dias após a criação (%1$d dias restantes).</string>
+    <string name="post_edit_stale">Esta publicação foi alterada em outro lugar. Reabra-a para editar a versão mais recente.</string>
+    <string name="post_edit_image_alt">Texto ALT da imagem %1$d</string>
+    <string name="post_edit_labels">Rótulos de conteúdo</string>
+    <string name="post_edit_labels_locked">Os rótulos de conteúdo existentes não podem ser removidos.</string>
+    <string name="post_edit_auto">Automático</string>
+    <string name="post_edit_original">Original</string>
+    <string name="post_edit_previous">Edição anterior</string>
+    <string name="post_edit_alt_changed">ALT alterado</string>
+    <string name="post_edit_lang_changed">Idioma alterado</string>
+    <string name="post_edit_counts">%1$d respostas · %2$d reposts · %3$d curtidas</string>
+    <string name="post_edited_after_quote">Esta publicação citada foi editada depois de ser citada.</string>
+    <string name="moderation_label_violence">Violência</string>
+    <string name="moderation_label_hate">Ódio</string>
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">Republicado por %1$s</string>
@@ -446,9 +469,5 @@
     <string name="settings_section_experimental">Recursos experimentais</string>
     <string name="error_rate_limited">Muitas solicitações. Tente novamente em instantes.</string>
     <string name="error_server">Erro no servidor. Tente novamente mais tarde.</string>
-    <string name="post_menu_edit">Editar publicação</string>
-    <string name="post_edit_title">Editar publicação</string>
-    <string name="post_edit_error">Falha ao editar a publicação.</string>
-    <string name="post_edited_notice">Publicação editada</string>
-    <string name="post_edited_label">Editado</string>
+
 </resources>
