@@ -27,6 +27,7 @@ data class PostView(
     val likeCount: Int = 0,
     val quoteCount: Int = 0,
     val indexedAt: String = "",
+    val editedAt: String? = null,
     val viewer: ViewerState? = null,
 )
 

@@ -114,6 +114,7 @@ import com.rmc8.android.urara.data.remote.model.AuthorProfile
 import com.rmc8.android.urara.ui.bookmarks.BookmarksScreen
 import com.rmc8.android.urara.ui.chat.ChatConvoScreen
 import com.rmc8.android.urara.ui.chat.ChatScreen
+import com.rmc8.android.urara.ui.components.EditedPostState
 import com.rmc8.android.urara.ui.components.LocalAccountReportAction
 import com.rmc8.android.urara.ui.components.LocalHideReactionCounts
 import com.rmc8.android.urara.ui.components.LocalImageLayoutMode
@@ -157,6 +158,7 @@ import com.rmc8.android.urara.ui.timeline.TimelineScreen
 import com.rmc8.android.urara.ui.timeline.TimelineViewModel
 import com.rmc8.android.urara.ui.util.BskyDeepLink
 import com.rmc8.android.urara.ui.util.CountFormatter
+import com.rmc8.android.urara.ui.util.RichTextFacetBuilder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -168,6 +170,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import javax.inject.Inject
 
 sealed interface AuthState {
@@ -267,6 +270,8 @@ class AppViewModel
         val mutedThreadRoots: StateFlow<Set<String>> = _mutedThreadRoots.asStateFlow()
         private val _standardSiteReactions = MutableStateFlow<Map<String, StandardSiteReactionState>>(emptyMap())
         val standardSiteReactions: StateFlow<Map<String, StandardSiteReactionState>> = _standardSiteReactions.asStateFlow()
+        private val _editedPosts = MutableStateFlow<Map<String, EditedPostState>>(emptyMap())
+        val editedPosts: StateFlow<Map<String, EditedPostState>> = _editedPosts.asStateFlow()
 
         init {
             viewModelScope.launch {
@@ -277,6 +282,7 @@ class AppViewModel
                     .map { it?.did }
                     .distinctUntilChanged()
                     .collect { did ->
+                        _editedPosts.value = emptyMap()
                         if (did == null) {
                             _currentProfile.value = null
                             _hiddenPostUris.value = emptySet()
@@ -465,6 +471,44 @@ class AppViewModel
                         }
                 }
                 onResult(!wasBookmarked, result.isSuccess)
+            }
+        }
+
+        fun editPost(
+            post: PostUiModel,
+            text: String,
+            onResult: (Boolean) -> Unit,
+        ) {
+            val trimmed = text.trim()
+            if (trimmed.isEmpty()) {
+                onResult(false)
+                return
+            }
+            viewModelScope.launch {
+                runCatching {
+                    val facets =
+                        RichTextFacetBuilder.buildFacets(trimmed) { handle ->
+                            atProtoClient.resolveHandle(handle)
+                        }
+                    val updated = atProtoClient.editPost(post.uri, trimmed, facets)
+                    val editedAt = Instant.now().toString()
+                    _editedPosts.update { current ->
+                        current +
+                            (
+                                post.uri to
+                                    EditedPostState(
+                                        cid = updated.cid,
+                                        text = trimmed,
+                                        facets = facets,
+                                        editedAt = editedAt,
+                                    )
+                            )
+                    }
+                }.onSuccess {
+                    onResult(true)
+                }.onFailure {
+                    onResult(false)
+                }
             }
         }
 

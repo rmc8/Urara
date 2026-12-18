@@ -446,4 +446,9 @@
     <string name="settings_section_experimental">実験的・拡張機能</string>
     <string name="error_rate_limited">リクエストが多すぎます。しばらくしてからお試しください。</string>
     <string name="error_server">サーバー側で一時的な問題が発生しています。しばらくしてからお試しください。</string>
+    <string name="post_menu_edit">投稿を編集</string>
+    <string name="post_edit_title">投稿を編集</string>
+    <string name="post_edit_error">投稿の編集に失敗しました</string>
+    <string name="post_edited_notice">投稿を編集しました</string>
+    <string name="post_edited_label">編集済み</string>
 </resources>

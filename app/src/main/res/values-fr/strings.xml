@@ -446,4 +446,9 @@
     <string name="settings_section_experimental">Fonctionnalités expérimentales</string>
     <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer dans un instant.</string>
     <string name="error_server">Erreur du serveur. Veuillez réessayer plus tard.</string>
+    <string name="post_menu_edit">Modifier la publication</string>
+    <string name="post_edit_title">Modifier la publication</string>
+    <string name="post_edit_error">Impossible de modifier la publication.</string>
+    <string name="post_edited_notice">Publication modifiée</string>
+    <string name="post_edited_label">Modifié</string>
 </resources>

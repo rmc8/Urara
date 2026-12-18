@@ -11,6 +11,26 @@ class TimelineMapperTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun `toUiModel maps editedAt from post view`() {
+        val raw =
+            """
+            {
+              "post": {
+                "uri": "at://did:plc:1/app.bsky.feed.post/edited",
+                "cid": "cidEdited",
+                "author": { "did": "did:plc:1", "handle": "alice.bsky.social" },
+                "record": { "text": "edited", "createdAt": "2026-12-15T00:00:00Z" },
+                "editedAt": "2026-12-15T00:02:00Z"
+              }
+            }
+            """.trimIndent()
+
+        val model = json.decodeFromString<FeedViewPost>(raw).toUiModel()
+
+        assertEquals("2026-12-15T00:02:00Z", model.editedAt)
+    }
+
+    @Test
     fun `toUiModel extracts external link card`() {
         val raw =
             """
