@@ -84,7 +84,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,6 +124,7 @@ import com.rmc8.android.urara.ui.timeline.StandardSiteKind
 import com.rmc8.android.urara.ui.util.CountFormatter
 import com.rmc8.android.urara.ui.util.asString
 import com.rmc8.android.urara.ui.util.buildRichText
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -244,8 +247,11 @@ internal fun ZoomableFullscreenImagePage(
         }
     }
 
-    LaunchedEffect(scale) {
-        onZoomChanged(scale > 1.01f)
+    val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
+    LaunchedEffect(Unit) {
+        snapshotFlow { scale > 1.01f }
+            .distinctUntilChanged()
+            .collect { currentOnZoomChanged(it) }
     }
 
     fun clampOffset(
