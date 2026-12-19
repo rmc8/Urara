@@ -248,6 +248,7 @@
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">%1$sがリポスト</string>
+    <string name="post_replying_to">@%1$s への返信</string>
     <string name="cd_reply">返信</string>
     <string name="cd_repost">リポスト</string>
     <string name="cd_like">いいね</string>

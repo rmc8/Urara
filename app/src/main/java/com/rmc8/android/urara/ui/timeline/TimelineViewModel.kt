@@ -21,6 +21,7 @@ import com.rmc8.android.urara.data.remote.model.PostView
 import com.rmc8.android.urara.data.remote.model.ReplyRef
 import com.rmc8.android.urara.data.remote.model.ReplyRestriction
 import com.rmc8.android.urara.data.remote.model.StrongRef
+import com.rmc8.android.urara.data.remote.model.TimelineResponse
 import com.rmc8.android.urara.ui.util.CustomLinkSpan
 import com.rmc8.android.urara.ui.util.ImageAttachmentProcessor
 import com.rmc8.android.urara.ui.util.MuteFilter
@@ -31,6 +32,9 @@ import com.rmc8.android.urara.ui.util.replacePost
 import com.rmc8.android.urara.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -134,6 +138,8 @@ data class PostUiModel(
     val repostedBy: String?,
     val isPinned: Boolean = false,
     val replyRootRef: StrongRef? = null,
+    val replyParentAuthorDid: String? = null,
+    val replyToHandle: String? = null,
     val replyCount: Int,
     val repostCount: Int,
     val likeCount: Int,
@@ -180,6 +186,16 @@ enum class TimelineQuickFilter {
 }
 
 private val JAPANESE_CHAR_REGEX = Regex("[\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF]")
+
+internal fun shouldShowFollowingTimelinePost(
+    post: PostUiModel,
+    viewerDid: String,
+    isFollowingParent: (String) -> Boolean?,
+): Boolean {
+    val parentDid = post.replyParentAuthorDid ?: return true
+    if (parentDid == viewerDid || parentDid == post.authorDid) return true
+    return isFollowingParent(parentDid) != false
+}
 
 data class TimelineUiState(
     val posts: List<PostUiModel> = emptyList(),
@@ -253,6 +269,8 @@ class TimelineViewModel
         )
 
         private val feedCache = mutableMapOf<String, FeedCacheEntry>()
+        private val followingStatusCache = mutableMapOf<String, Boolean>()
+        private val replyParentHandleCache = mutableMapOf<String, String>()
         private var mentionSearchJob: Job? = null
 
         companion object {
@@ -280,6 +298,8 @@ class TimelineViewModel
                     .distinctUntilChangedBy { it?.did }
                     .collect { session ->
                         feedCache.clear()
+                        followingStatusCache.clear()
+                        replyParentHandleCache.clear()
                         _uiState.update {
                             it.copy(
                                 currentUserDid = session?.did,
@@ -409,6 +429,8 @@ class TimelineViewModel
             val targetFeedUri = _uiState.value.selectedFeedUri
             viewModelScope.launch {
                 _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                followingStatusCache.clear()
+                replyParentHandleCache.clear()
                 fetchTimeline(cursor = null, append = false, targetFeedUri = targetFeedUri)
                 loadSavedFeeds()
                 loadServerMutedWords()
@@ -473,7 +495,16 @@ class TimelineViewModel
                     atProtoClient.getFeed(feedUri = targetFeedUri, cursor = cursor)
                 }
             }.onSuccess { response ->
-                val mapped = response.feed.map { it.toUiModel() }
+                val mapped: List<PostUiModel>
+                val responseForCache: TimelineResponse
+                if (targetFeedUri == null) {
+                    val filtered = filterFollowingTimeline(response)
+                    mapped = filtered.second
+                    responseForCache = response.copy(feed = filtered.first)
+                } else {
+                    mapped = response.feed.map { it.toUiModel() }
+                    responseForCache = response
+                }
                 val existingPosts = feedCache[key]?.posts.orEmpty()
                 val merged =
                     if (append) {
@@ -485,7 +516,7 @@ class TimelineViewModel
                 if (!append) {
                     val did = _uiState.value.currentUserDid
                     if (did != null) {
-                        runCatching { timelineCacheStore.saveTimeline(did, key, response) }
+                        runCatching { timelineCacheStore.saveTimeline(did, key, responseForCache) }
                     }
                 }
 
@@ -517,6 +548,65 @@ class TimelineViewModel
                     }
                 }
             }
+        }
+
+        private suspend fun filterFollowingTimeline(response: TimelineResponse): Pair<List<FeedViewPost>, List<PostUiModel>> {
+            val mapped = response.feed.map { it.toUiModel() }
+            val viewerDid = _uiState.value.currentUserDid ?: return response.feed to mapped
+            val unresolvedParentDids =
+                mapped
+                    .mapNotNull { post ->
+                        post.replyParentAuthorDid?.takeIf { did ->
+                            did != viewerDid &&
+                                did != post.authorDid &&
+                                did !in followingStatusCache
+                        }
+                    }.distinct()
+            if (unresolvedParentDids.isNotEmpty()) {
+                val profiles =
+                    coroutineScope {
+                        unresolvedParentDids
+                            .map { did ->
+                                async {
+                                    did to runCatching { atProtoClient.getProfile(did) }.getOrNull()
+                                }
+                            }.awaitAll()
+                    }
+                profiles.forEach { (did, profile) ->
+                    if (profile != null) {
+                        followingStatusCache[did] = profile.viewer?.following != null
+                        profile.handle
+                            .takeIf { it.isNotBlank() }
+                            ?.let { replyParentHandleCache[did] = it }
+                    }
+                }
+            }
+            val keptIndices =
+                mapped.indices.filter { index ->
+                    shouldShowFollowingTimelinePost(
+                        post = mapped[index],
+                        viewerDid = viewerDid,
+                        isFollowingParent = { followingStatusCache[it] },
+                    )
+                }
+            val visibleFeed = keptIndices.map { response.feed[it] }
+            val visiblePosts =
+                keptIndices.map { index ->
+                    val post = mapped[index]
+                    val parentDid = post.replyParentAuthorDid
+                    if (parentDid == null) {
+                        post
+                    } else {
+                        val handle =
+                            when (parentDid) {
+                                viewerDid -> _uiState.value.currentUserHandle
+                                post.authorDid -> post.authorHandle
+                                else -> replyParentHandleCache[parentDid]
+                            }
+                        post.copy(replyToHandle = handle)
+                    }
+                }
+            return visibleFeed to visiblePosts
         }
 
         fun toggleLike(post: PostUiModel) {

@@ -248,6 +248,7 @@
 
     <!-- Post & Delete Dialog -->
     <string name="post_reposted_by">Republicado por %1$s</string>
+    <string name="post_replying_to">Respondendo a @%1$s</string>
     <string name="cd_reply">Responder</string>
     <string name="cd_repost">Republicar</string>
     <string name="cd_like">Curtir</string>

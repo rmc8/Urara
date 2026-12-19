@@ -43,6 +43,8 @@ internal fun PostView.toUiModel(
 ): PostUiModel {
     val videoInfo = extractVideoInfo(embed)
     val quoteInfo = extractQuotedEmbed(embed)
+    val replyParentUri = record.reply?.parent?.uri
+    val replyParentAuthorDid = replyParentUri?.let { AtUri.parse(it)?.authority }
     return PostUiModel(
         uri = uri,
         cid = cid,
@@ -71,6 +73,7 @@ internal fun PostView.toUiModel(
         repostedBy = repostedBy,
         isPinned = isPinned,
         replyRootRef = record.reply?.root,
+        replyParentAuthorDid = replyParentAuthorDid,
         replyCount = replyCount,
         repostCount = repostCount,
         likeCount = likeCount,
