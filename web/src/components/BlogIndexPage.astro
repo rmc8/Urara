@@ -1,44 +1,55 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
-import type { Locale } from '../i18n/translations';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+import type { Locale } from "../i18n/translations";
 
 interface Props {
-  lang?: Locale;
+    lang?: Locale;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = "en" } = Astro.props;
 
 const SUBTITLES: Record<Locale, string> = {
-  en: 'Release notes and updates from Urara',
-  ja: 'Urara のリリース情報や開発ノート',
-  de: 'Versionshinweise und Neuigkeiten zu Urara',
-  es: 'Notas de lanzamiento y novedades de Urara',
-  fr: 'Notes de version et actualités d’Urara',
-  ko: 'Urara 릴리스 소식 및 개발 노트',
-  pt: 'Notas de lançamento e novidades do Urara',
+    en: "Release notes and updates from Urara",
+    ja: "Urara のリリース情報や開発ノート",
+    de: "Versionshinweise und Neuigkeiten zu Urara",
+    es: "Notas de lanzamiento y novedades de Urara",
+    fr: "Notes de version et actualités d’Urara",
+    ko: "Urara 릴리스 소식 및 개발 노트",
+    pt: "Notas de lançamento e novidades do Urara",
 };
 
-const posts = (await getCollection('blog'))
-  .filter((post) => post.data.lang === lang)
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = (await getCollection("blog"))
+    .filter((post) => post.data.lang === lang && !post.data.draft)
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
 
 <BaseLayout title="Blog | Urara" lang={lang}>
-  <div class="py-12 space-y-12">
-    <header class="space-y-4">
-      <h1 class="text-3xl font-semibold tracking-tight text-white">Blog</h1>
-      <p class="text-sm text-slate-400">{SUBTITLES[lang]}</p>
-    </header>
+    <div class="py-12 space-y-12">
+        <header class="space-y-4">
+            <h1 class="text-3xl font-semibold tracking-tight text-white">
+                Blog
+            </h1>
+            <p class="text-sm text-slate-400">{SUBTITLES[lang]}</p>
+        </header>
 
-    <div class="space-y-8">
-      {posts.map((post) => (
-        <a href={`/blog/${post.id}/`} class="block border-t border-slate-800 pt-8 space-y-3 group">
-          <p class="text-xs text-slate-400">{post.data.pubDate.toISOString().slice(0, 10)}</p>
-          <h2 class="text-lg font-semibold text-white group-hover:underline underline-offset-4">{post.data.title}</h2>
-          <p class="text-sm text-slate-300 leading-relaxed">{post.data.description}</p>
-        </a>
-      ))}
+        <div class="space-y-8">
+            {posts.map((post) => (
+                <a
+                    href={`/blog/${post.id}/`}
+                    class="block border-t border-slate-800 pt-8 space-y-3 group"
+                >
+                    <p class="text-xs text-slate-400">
+                        {post.data.pubDate.toISOString().slice(0, 10)}
+                    </p>
+                    <h2 class="text-lg font-semibold text-white group-hover:underline underline-offset-4">
+                        {post.data.title}
+                    </h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        {post.data.description}
+                    </p>
+                </a>
+            ))}
+        </div>
     </div>
-  </div>
 </BaseLayout>
