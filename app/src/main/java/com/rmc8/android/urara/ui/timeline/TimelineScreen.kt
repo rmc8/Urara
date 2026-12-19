@@ -1,6 +1,8 @@
 package com.rmc8.android.urara.ui.timeline
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
@@ -107,6 +110,24 @@ fun TimelineScreen(
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var activeListState by remember { mutableStateOf<LazyListState?>(null) }
+    var showComposeFab by remember { mutableStateOf(true) }
+
+    LaunchedEffect(activeListState) {
+        showComposeFab = true
+        val listState = activeListState ?: return@LaunchedEffect
+        var lastIndex = listState.firstVisibleItemIndex
+        var lastOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            val atTop = index == 0 && offset == 0
+            val scrollingDown = index > lastIndex || (index == lastIndex && offset > lastOffset)
+            showComposeFab = atTop || !scrollingDown
+            lastIndex = index
+            lastOffset = offset
+        }
+    }
 
     val tabCount = 1 + uiState.feeds.size
     val initialVirtualPage =
@@ -156,12 +177,20 @@ fun TimelineScreen(
                         }
                     },
                     title = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_urara_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp),
-                        )
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    activeListState?.animateScrollToItem(0)
+                                }
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_urara_logo),
+                                contentDescription = stringResource(R.string.cd_scroll_to_top),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     },
                     actions = {
                         IconButton(onClick = onOwnProfileClick) {
@@ -267,6 +296,9 @@ fun TimelineScreen(
                 val pagePosts =
                     if (isActivePage) uiState.visiblePosts else viewModel.getCachedPosts(pageFeedUri).orEmpty()
                 val pageListState = rememberLazyListState()
+                LaunchedEffect(pageListState, isActivePage) {
+                    if (isActivePage) activeListState = pageListState
+                }
                 val showScrollToTop by remember(pageListState) {
                     derivedStateOf {
                         pageListState.firstVisibleItemIndex > 0 || pageListState.firstVisibleItemScrollOffset > 400
@@ -434,21 +466,27 @@ fun TimelineScreen(
                     )
                 }
             }
-            FloatingActionButton(
-                onClick = onComposeClick,
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+            AnimatedVisibility(
+                visible = showComposeFab,
+                enter = fadeIn(),
+                exit = fadeOut(),
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 16.dp, bottom = 16.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.cd_new_post),
-                )
+                FloatingActionButton(
+                    onClick = onComposeClick,
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.cd_new_post),
+                    )
+                }
             }
         }
     }

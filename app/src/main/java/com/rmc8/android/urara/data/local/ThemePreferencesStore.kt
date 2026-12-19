@@ -50,8 +50,8 @@ enum class AccentColorOption {
 
 data class ThemeSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val lightAccentColor: AccentColorOption = AccentColorOption.DYNAMIC,
-    val darkAccentColor: AccentColorOption = AccentColorOption.DYNAMIC,
+    val lightAccentColor: AccentColorOption = AccentColorOption.TEAL,
+    val darkAccentColor: AccentColorOption = AccentColorOption.TEAL,
     val fontScale: Float = 1.0f,
 ) {
     companion object {
@@ -99,11 +99,11 @@ class DataStoreThemePreferencesStore
                 val lightAccent =
                     prefs[Keys.LIGHT_ACCENT_COLOR]?.let { raw ->
                         runCatching { AccentColorOption.valueOf(raw) }.getOrNull()
-                    } ?: legacyAccent ?: AccentColorOption.DYNAMIC
+                    } ?: legacyAccent ?: AccentColorOption.TEAL
                 val darkAccent =
                     prefs[Keys.DARK_ACCENT_COLOR]?.let { raw ->
                         runCatching { AccentColorOption.valueOf(raw) }.getOrNull()
-                    } ?: legacyAccent ?: AccentColorOption.DYNAMIC
+                    } ?: legacyAccent ?: AccentColorOption.TEAL
                 val scale =
                     (prefs[Keys.FONT_SCALE] ?: 1.0f)
                         .coerceIn(ThemeSettings.MIN_FONT_SCALE, ThemeSettings.MAX_FONT_SCALE)
