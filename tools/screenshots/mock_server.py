@@ -462,6 +462,105 @@ POSTS, TIMELINE, PROFILE_FEED = build_posts()
 PROFILE_POSTS_BY_AUTHOR = {"urara": PROFILE_FEED}
 
 
+def build_notifications() -> list[dict]:
+    p1_uri = f"at://{AUTHORS['urara']['did']}/app.bsky.feed.post/p1"
+    p3_uri = f"at://{AUTHORS['ren']['did']}/app.bsky.feed.post/p3"
+
+    def notification(
+        key: str,
+        author_key: str,
+        reason: str,
+        minutes_ago: int,
+        *,
+        record_text: str | None = None,
+        reason_subject: str | None = None,
+        is_read: bool = True,
+    ) -> dict:
+        if reason in ("reply", "mention", "quote"):
+            record_type = "app.bsky.feed.post"
+        elif reason == "follow":
+            record_type = "app.bsky.graph.follow"
+        else:
+            record_type = f"app.bsky.feed.{reason}"
+        record: dict = {"$type": record_type, "createdAt": iso(minutes_ago)}
+        if record_text is not None:
+            record["text"] = record_text
+        return {
+            "uri": f"at://{AUTHORS[author_key]['did']}/app.bsky.feed.{reason}/{key}",
+            "cid": f"bafyreinotif{key}",
+            "author": profile(author_key),
+            "reason": reason,
+            "reasonSubject": reason_subject,
+            "record": record,
+            "isRead": is_read,
+            "indexedAt": iso(minutes_ago),
+        }
+
+    return [
+        notification(
+            "reply-1",
+            "mina",
+            "reply",
+            3,
+            record_text=text(
+                "本当にそう思います。余白は大切です。",
+                "I completely agree. Whitespace matters.",
+            ),
+            is_read=False,
+        ),
+        notification(
+            "like-1",
+            "aoi",
+            "like",
+            8,
+            reason_subject=p1_uri,
+            is_read=False,
+        ),
+        notification(
+            "like-2",
+            "kai",
+            "like",
+            9,
+            reason_subject=p1_uri,
+            is_read=True,
+        ),
+        notification(
+            "like-3",
+            "sora",
+            "like",
+            10,
+            reason_subject=p1_uri,
+            is_read=True,
+        ),
+        notification("follow-1", "sora", "follow", 16),
+        notification(
+            "mention-1",
+            "kai",
+            "mention",
+            24,
+            record_text=text(
+                "余白と文字サイズを少し変えるだけで、読む心地よさが随分変わる。",
+                "A small change to spacing and type size makes reading feel so much better.",
+            ),
+            reason_subject=p3_uri,
+        ),
+        notification(
+            "quote-1",
+            "ren",
+            "quote",
+            40,
+            record_text=text(
+                "国際化と余白の話、とても読みやすかったです。",
+                "Loved the piece on i18n and whitespace.",
+            ),
+            reason_subject=p1_uri,
+        ),
+    ]
+
+
+NOTIFICATIONS = build_notifications()
+
+
 def get_post(uri: str) -> dict | None:
     return POSTS.get(uri)
 
@@ -709,14 +808,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"did": AUTHORS[key]["did"]})
             return
 
-        if method in (
-            "app.bsky.notification.listNotifications",
-        ):
-            self._send_json({"notifications": []})
+        if method == "app.bsky.notification.listNotifications":
+            reasons = query.get("reasons")
+            items = NOTIFICATIONS
+            if reasons:
+                wanted = set(reasons)
+                items = [n for n in items if n["reason"] in wanted]
+            self._send_json({"notifications": items})
             return
 
         if method == "app.bsky.notification.getUnreadCount":
-            self._send_json({"count": 0})
+            self._send_json({"count": sum(1 for n in NOTIFICATIONS if not n["isRead"])})
             return
 
         if method in (
