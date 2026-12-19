@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -26,10 +27,10 @@ class MainDispatcherRule(
 }
 
 /**
- * Cancels background work started by a ViewModel before the test resets
- * `Dispatchers.Main`, preventing late coroutine resumptions from leaking into
- * the next test.
+ * Cancels background work started by a ViewModel and waits for it to finish
+ * before the test resets `Dispatchers.Main`, preventing late coroutine
+ * resumptions from leaking into the next test.
  */
-fun ViewModel.cancelScopeForTest() {
-    viewModelScope.cancel()
+suspend fun ViewModel.cancelScopeForTest() {
+    viewModelScope.coroutineContext.job.cancelAndJoin()
 }

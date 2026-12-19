@@ -13,6 +13,7 @@ import com.rmc8.android.urara.ui.theme.UraraTheme
 import com.rmc8.android.urara.util.cancelScopeForTest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +54,6 @@ class LoginScreenTest {
         composeRule.onNodeWithText("Sign in with App Password").performScrollTo().performClick()
         composeRule.onNodeWithText("Sign in").performScrollTo().performClick()
         composeRule.onNodeWithText("Please enter your handle and App Password.").performScrollTo().assertIsDisplayed()
-        viewModel.cancelScopeForTest()
+        runBlocking { viewModel.cancelScopeForTest() }
     }
 }
