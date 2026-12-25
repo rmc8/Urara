@@ -1,11 +1,11 @@
 ---
-title: "Urara オープンテストに参加しませんか"
+title: "Uraraオープンテストに参加しませんか"
 description: "Android向けBlueskyクライアントUraraのオープンテストを開始しました。テスト参加ページから「テスターになる」を押し、Google Playでインストールしてください。"
 pubDate: 2026-12-25T10:00:00+09:00
 lang: "ja"
 ---
 
-**Urara** は、Bluesky・AT Protocol向けのオープンソース（GPLv3）Androidクライアントです。このたび、どなたでも参加できる**オープンテスト**を開始しました。Googleグループへの参加は不要です。
+**Urara**は、Bluesky・AT Protocol向けのオープンソース（GPLv3）Androidクライアントです。このたび、どなたでも参加できる**オープンテスト**を開始しました。Googleグループへの参加は不要です。
 
 ### 参加条件
 - Android 8.0以上
