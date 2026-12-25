@@ -1,0 +1,21 @@
+---
+import BlogPostPage from "../../../components/BlogPostPage.astro";
+import { getCollection } from "astro:content";
+
+export async function getStaticPaths() {
+    const posts = await getCollection("blog");
+    return posts
+        .filter((post) => post.data.lang !== "en" && !post.data.draft)
+        .map((post) => ({
+            params: {
+                lang: post.data.lang,
+                slug: post.id.replace(/^[a-z]{2}\//, ""),
+            },
+            props: { post },
+        }));
+}
+
+const { post } = Astro.props;
+---
+
+<BlogPostPage post={post} />

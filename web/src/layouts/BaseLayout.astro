@@ -115,9 +115,14 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
         margin: 0;
       }
 
-      a {
+      .site-header a {
         color: inherit;
         text-decoration: none;
+        transition: color 150ms ease-out;
+      }
+
+      .site-footer a {
+        color: inherit;
         transition: color 150ms ease-out;
       }
 
@@ -242,8 +247,10 @@ const privacyHref = lang === 'en' ? '/privacy/' : `/${lang}/privacy/`;
                 } else if (/^\/(?:[a-z]{2}\/)?blog\/?$/.test(path)) {
                   window.location.href = nextLang === 'en' ? '/blog/' : '/' + nextLang + '/blog/';
                 } else {
-                  var blogPostMatch = path.match(/^\/blog\/[a-z]{2}\/(.+)$/);
-                  window.location.href = blogPostMatch ? '/blog/' + nextLang + '/' + blogPostMatch[1] : val;
+                  var blogPostMatch = path.match(/^\/(?:[a-z]{2}\/)?blog\/(.+)$/);
+                  window.location.href = blogPostMatch
+                    ? (nextLang === 'en' ? '/blog/' : '/' + nextLang + '/blog/') + blogPostMatch[1]
+                    : val;
                 }
               }
               document.addEventListener('starwind-select:change', function (e) {
