@@ -1,0 +1,183 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { render, type CollectionEntry } from "astro:content";
+
+interface Props {
+    post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const slug = post.id.replace(/^[a-z]{2}\//, "");
+const ogpName = slug.split("/").pop();
+const blogHref = post.data.lang === "en" ? "/blog/" : `/${post.data.lang}/blog/`;
+---
+
+<BaseLayout
+    title={`${post.data.title} | Urara Blog`}
+    description={post.data.description}
+    lang={post.data.lang}
+    ogImage={`https://urara.rmc-8.com/ogp-blog-${ogpName}.png`}
+    standardDocumentUri={post.data.standardDocumentUri}
+>
+    <div class="blog-post">
+        <a href={blogHref} class="blog-back">← Blog</a>
+        <h1 class="blog-title">{post.data.title}</h1>
+        <p class="blog-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+                {post.data.pubDate.toISOString().slice(0, 10)}
+            </time>
+        </p>
+        <article class="blog-article">
+            <Content />
+        </article>
+    </div>
+</BaseLayout>
+
+<style>
+    .blog-post {
+        max-width: 42rem;
+        padding: 48px 0 24px;
+    }
+
+    .blog-back {
+        display: inline-block;
+        margin-bottom: 24px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 150ms ease-out;
+    }
+
+    .blog-back:hover {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+    }
+
+    .blog-title {
+        margin: 0;
+        font-size: 1.875rem;
+        line-height: 1.45;
+        font-weight: 700;
+        letter-spacing: 0;
+        color: var(--text);
+        text-wrap: balance;
+    }
+
+    .blog-meta {
+        margin: 12px 0 0;
+        font-size: 0.8125rem;
+        line-height: 1.6;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .blog-article {
+        margin-top: 28px;
+        padding-top: 32px;
+        border-top: 1px solid var(--border);
+        max-width: 40rem;
+        font-size: 1rem;
+        line-height: 1.75;
+        color: var(--secondary);
+    }
+
+    .blog-article > :global(*) {
+        margin: 0;
+    }
+
+    .blog-article > :global(* + *) {
+        margin-top: 1.25em;
+    }
+
+    .blog-article :global(h2),
+    .blog-article :global(h3) {
+        margin: 2em 0 0.6em;
+        color: var(--text);
+        line-height: 1.5;
+        letter-spacing: 0;
+        text-wrap: balance;
+    }
+
+    .blog-article :global(h2) {
+        font-size: 1.1875rem;
+        font-weight: 700;
+    }
+
+    .blog-article :global(h3) {
+        font-size: 1.0625rem;
+        font-weight: 700;
+    }
+
+    .blog-article :global(h2 + *),
+    .blog-article :global(h3 + *) {
+        margin-top: 0;
+    }
+
+    .blog-article :global(strong) {
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .blog-article :global(a) {
+        color: var(--accent);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+        transition: color 150ms ease-out;
+    }
+
+    .blog-article :global(a:hover) {
+        color: var(--accent-hover);
+        text-decoration-thickness: 2px;
+    }
+
+    .blog-article :global(ul),
+    .blog-article :global(ol) {
+        margin: 0;
+        padding-inline-start: 1.5em;
+    }
+
+    .blog-article :global(ul) {
+        list-style: disc;
+    }
+
+    .blog-article :global(ol) {
+        list-style: decimal;
+    }
+
+    .blog-article :global(li) {
+        padding-inline-start: 0.25em;
+    }
+
+    .blog-article :global(li + li) {
+        margin-top: 0.4em;
+    }
+
+    .blog-article :global(li::marker) {
+        color: var(--muted);
+    }
+
+    .blog-article :global(code) {
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+        background: var(--surface-2);
+        font-size: 0.9em;
+    }
+
+    .blog-article :global(blockquote) {
+        margin: 0;
+        padding-inline-start: 1em;
+        border-inline-start: 2px solid var(--border);
+        color: var(--muted);
+    }
+
+    .blog-article :global(hr) {
+        margin: 2em 0;
+        border: 0;
+        border-top: 1px solid var(--border);
+    }
+</style>

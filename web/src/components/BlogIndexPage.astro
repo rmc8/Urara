@@ -22,6 +22,8 @@ const SUBTITLES: Record<Locale, string> = {
 const posts = (await getCollection("blog"))
     .filter((post) => post.data.lang === lang && !post.data.draft)
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const blogBase = lang === "en" ? "/blog/" : `/${lang}/blog/`;
 ---
 
 <BaseLayout title="Blog | Urara" lang={lang}>
@@ -36,7 +38,7 @@ const posts = (await getCollection("blog"))
         <div class="space-y-8">
             {posts.map((post) => (
                 <a
-                    href={`/blog/${post.id}/`}
+                    href={`${blogBase}${post.id.replace(/^[a-z]{2}\//, "")}/`}
                     class="block border-t border-slate-800 pt-8 space-y-3 group"
                 >
                     <p class="text-xs text-slate-400">
